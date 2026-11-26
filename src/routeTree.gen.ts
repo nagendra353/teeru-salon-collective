@@ -10,33 +10,102 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AiPreviewRouteImport } from './routes/ai-preview'
+import { Route as PriveRouteImport } from './routes/prive'
+import { Route as BookSalonIdRouteImport } from './routes/book.$salonId'
+import { Route as SalonsIndexRouteImport } from './routes/salons.index'
+import { Route as SalonsSalonIdRouteImport } from './routes/salons.$salonId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AiPreviewRoute = AiPreviewRouteImport.update({
+  id: '/ai-preview',
+  path: '/ai-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PriveRoute = PriveRouteImport.update({
+  id: '/prive',
+  path: '/prive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookSalonIdRoute = BookSalonIdRouteImport.update({
+  id: '/book/$salonId',
+  path: '/book/$salonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SalonsIndexRoute = SalonsIndexRouteImport.update({
+  id: '/salons/',
+  path: '/salons/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SalonsSalonIdRoute = SalonsSalonIdRouteImport.update({
+  id: '/salons/$salonId',
+  path: '/salons/$salonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ai-preview': typeof AiPreviewRoute
+  '/prive': typeof PriveRoute
+  '/book/$salonId': typeof BookSalonIdRoute
+  '/salons/$salonId': typeof SalonsSalonIdRoute
+  '/salons/': typeof SalonsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai-preview': typeof AiPreviewRoute
+  '/prive': typeof PriveRoute
+  '/book/$salonId': typeof BookSalonIdRoute
+  '/salons/$salonId': typeof SalonsSalonIdRoute
+  '/salons': typeof SalonsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ai-preview': typeof AiPreviewRoute
+  '/prive': typeof PriveRoute
+  '/book/$salonId': typeof BookSalonIdRoute
+  '/salons/$salonId': typeof SalonsSalonIdRoute
+  '/salons/': typeof SalonsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ai-preview'
+    | '/prive'
+    | '/book/$salonId'
+    | '/salons/$salonId'
+    | '/salons/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ai-preview'
+    | '/prive'
+    | '/book/$salonId'
+    | '/salons/$salonId'
+    | '/salons'
+  id:
+    | '__root__'
+    | '/'
+    | '/ai-preview'
+    | '/prive'
+    | '/book/$salonId'
+    | '/salons/$salonId'
+    | '/salons/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AiPreviewRoute: typeof AiPreviewRoute
+  PriveRoute: typeof PriveRoute
+  BookSalonIdRoute: typeof BookSalonIdRoute
+  SalonsSalonIdRoute: typeof SalonsSalonIdRoute
+  SalonsIndexRoute: typeof SalonsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +117,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ai-preview': {
+      id: '/ai-preview'
+      path: '/ai-preview'
+      fullPath: '/ai-preview'
+      preLoaderRoute: typeof AiPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prive': {
+      id: '/prive'
+      path: '/prive'
+      fullPath: '/prive'
+      preLoaderRoute: typeof PriveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/book/$salonId': {
+      id: '/book/$salonId'
+      path: '/book/$salonId'
+      fullPath: '/book/$salonId'
+      preLoaderRoute: typeof BookSalonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salons/': {
+      id: '/salons/'
+      path: '/salons'
+      fullPath: '/salons/'
+      preLoaderRoute: typeof SalonsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salons/$salonId': {
+      id: '/salons/$salonId'
+      path: '/salons/$salonId'
+      fullPath: '/salons/$salonId'
+      preLoaderRoute: typeof SalonsSalonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AiPreviewRoute: AiPreviewRoute,
+  PriveRoute: PriveRoute,
+  BookSalonIdRoute: BookSalonIdRoute,
+  SalonsSalonIdRoute: SalonsSalonIdRoute,
+  SalonsIndexRoute: SalonsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

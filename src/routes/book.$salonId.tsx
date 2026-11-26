@@ -1,0 +1,91 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DemoBadge } from "@/components/site/Reveal";
+import { formatINR, getSalon, slotsFor } from "@/data/teeru";
+import { customerSchema, pointsFor } from "@/lib/booking-schema";
+import { makeRef, saveBooking, type DemoBooking } from "@/lib/demo-store";
+
+export const Route = createFileRoute("/book/$salonId")({
+  validateSearch: (s: Record<string, unknown>): { service?: string } => ({ service: typeof s.service === "string" ? s.service : undefined }),
+  loader: ({ params }) => { const s = getSalon(params.salonId); if (!s) throw notFound(); return s; },
+  head: ({ loaderData }) => ({ meta: [
+    { title: `Book ${loaderData?.name ?? "a salon"} — TEERU` },
+    { name: "description", content: "Choose a service, stylist, date and time slot." },
+    { property: "og:title", content: `Book ${loaderData?.name ?? "a salon"} — TEERU` },
+    { property: "og:description", content: "Demo booking flow." },
+  ] }),
+  component: Book,
+});
+
+const days = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
+
+function Book() {
+  const salon = Route.useLoaderData();
+  const { service } = Route.useSearch();
+  const [svc, setSvc] = useState(service ?? "");
+  const [sty, setSty] = useState<string | null>(null);
+  const [date, setDate] = useState(() => days()[0]!.toISOString().slice(0, 10));
+  const [time, setTime] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [done, setDone] = useState<DemoBooking | null>(null);
+  const slots = useMemo(() => slotsFor(salon, date, sty), [salon, date, sty]);
+  const chosen = salon.services.find((x) => x.id === svc);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const er: Record<string, string> = {};
+    if (!chosen) er.svc = "Choose a service";
+    if (!time) er.time = "Choose a time slot";
+    const r = customerSchema.safeParse({ name, phone });
+    if (!r.success) for (const i of r.error.issues) er[String(i.path[0])] = i.message;
+    setErrs(er);
+    if (Object.keys(er).length || !chosen) return;
+    const b: DemoBooking = { ref: makeRef(), salonId: salon.id, salonName: salon.name, serviceName: chosen.name, price: chosen.price,
+      stylist: salon.stylists.find((s) => s.id === sty)?.name ?? "Any available", date, time, name: name.trim(), phone: phone.trim(), createdAt: new Date().toISOString() };
+    saveBooking(b); setDone(b);
+  };
+
+  if (done) return (
+    <div className="mx-auto max-w-xl px-5 py-16">
+      <div className="surface p-8 text-center">
+        <CheckCircle2 className="mx-auto size-12 text-primary" />
+        <h1 className="mt-4 text-4xl">Booking request saved</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Reference <span className="font-semibold text-primary">{done.ref}</span></p>
+        <dl className="mt-6 space-y-2 text-left text-sm">
+          {[["Salon", done.salonName], ["Service", `${done.serviceName} · ${formatINR(done.price)}`], ["Stylist", done.stylist], ["When", `${done.date} at ${done.time}`], ["Name", done.name], ["Phone", done.phone], ["Privé points (demo)", `+${pointsFor(done.price)}`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-border pb-2"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+        <p className="mt-6 rounded-xl bg-accent/10 p-3 text-xs text-accent">Demo only: this booking is saved in your browser and has not been sent to the salon.</p>
+        <div className="mt-6 flex justify-center gap-3"><Button asChild variant="line"><Link to="/salons">More salons</Link></Button><Button asChild variant="gold"><Link to="/prive">View Privé</Link></Button></div>
+      </div>
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="mx-auto max-w-3xl space-y-8 px-5 py-12">
+      <div><DemoBadge>Demo booking</DemoBadge><h1 className="mt-3 text-5xl">Book {salon.name}</h1><p className="text-muted-foreground">{salon.locality} · {salon.hours.label}</p></div>
+      <fieldset><legend className="eyebrow">1 · Service</legend>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">{salon.services.map((x) => (
+          <button type="button" key={x.id} aria-pressed={svc === x.id} onClick={() => setSvc(x.id)} className={`surface p-4 text-left ${svc === x.id ? "border-primary" : ""}`}>
+            <p className="font-medium">{x.name}</p><p className="text-xs text-muted-foreground">{x.durationMin} min · {formatINR(x.price)}</p></button>))}</div>
+        {errs.svc && <p className="mt-2 text-sm text-destructive">{errs.svc}</p>}</fieldset>
+      <fieldset><legend className="eyebrow">2 · Stylist (optional)</legend>
+        <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="chip" data-active={!sty} onClick={() => { setSty(null); setTime(""); }}>Any available</button>
+          {salon.stylists.map((s) => <button type="button" key={s.id} className="chip" data-active={sty === s.id} onClick={() => { setSty(s.id); setTime(""); }}>{s.name}</button>)}</div></fieldset>
+      <fieldset><legend className="eyebrow">3 · Date & time</legend>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{days().map((d) => { const iso = d.toISOString().slice(0, 10); return (
+          <button type="button" key={iso} className="chip shrink-0" data-active={date === iso} onClick={() => { setDate(iso); setTime(""); }}>{d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</button>); })}</div>
+        <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6">{slots.map((s) => (
+          <button type="button" key={s.time} disabled={!s.available} className="chip justify-center disabled:opacity-30 disabled:line-through" data-active={time === s.time} onClick={() => setTime(s.time)}>{s.time}</button>))}</div>
+        {errs.time && <p className="mt-2 text-sm text-destructive">{errs.time}</p>}</fieldset>
+      <fieldset className="grid gap-4 sm:grid-cols-2"><legend className="eyebrow mb-3">4 · Your details</legend>
+        <label className="text-sm">Name<Input className="mt-2" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errs.name} />{errs.name && <span className="text-destructive">{errs.name}</span>}</label>
+        <label className="text-sm">Mobile<Input className="mt-2" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={!!errs.phone} />{errs.phone && <span className="text-destructive">{errs.phone}</span>}</label></fieldset>
+      <Button type="submit" variant="gold" size="xl" className="w-full">Confirm booking{chosen ? ` · ${formatINR(chosen.price)}` : ""}</Button>
+    </form>
+  );
+}

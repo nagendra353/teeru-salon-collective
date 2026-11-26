@@ -1,0 +1,49 @@
+import { Link } from "@tanstack/react-router";
+import { Menu, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Logo } from "./Logo";
+
+const NAV = [
+  { to: "/salons", label: "Discover salons" },
+  { to: "/ai-preview", label: "AI hairstyle" },
+  { to: "/prive", label: "Teeru Privé" },
+] as const;
+
+export function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
+        <Logo />
+        <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
+          {NAV.map((n) => (
+            <Link key={n.to} to={n.to} className="text-sm text-muted-foreground transition-colors hover:text-foreground" activeProps={{ className: "text-sm text-primary" }}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="hidden md:block">
+          <Button asChild variant="gold"><Link to="/salons">Book now</Link></Button>
+        </div>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <button className="rounded-full border border-border p-2.5 md:hidden" aria-label="Open menu"><Menu className="size-5" /></button>
+          </SheetTrigger>
+          <SheetContent side="right" className="border-border bg-background">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <div className="mt-10 flex flex-col gap-6 px-2">
+              {NAV.map((n) => (
+                <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="font-display text-3xl">{n.label}</Link>
+              ))}
+              <div className="hairline my-2" />
+              <Button asChild variant="gold" size="xl"><Link to="/salons" onClick={() => setOpen(false)}>Book an appointment</Link></Button>
+              <Button asChild variant="line" size="xl"><Link to="/ai-preview" onClick={() => setOpen(false)}><Sparkles /> Try AI hairstyle</Link></Button>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </header>
+  );
+}
