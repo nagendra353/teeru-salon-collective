@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoBadge } from "@/components/site/Reveal";
 import { HAIRSTYLES, images, type StyleGroup } from "@/data/teeru";
+import { MEN_STYLE_CATEGORIES } from "@/data/mens-hairstyles";
 import { ALLOWED_MIME, HAIR_COLORS, MAX_IMAGE_BYTES, STYLE_TO_TARGET, label } from "@/lib/hair-change";
 import { generateHairPreview } from "@/lib/hair-change.functions";
 
@@ -30,6 +31,8 @@ function Preview() {
   const [group, setGroup] = useState<StyleGroup>("men");
   const [photo, setPhoto] = useState<string | null>(null);
   const [style, setStyle] = useState<string | null>(null);
+  const [menCategory, setMenCategory] = useState<string>("All styles");
+  const [styleSearch, setStyleSearch] = useState("");
   const [color, setColor] = useState<string>("natural");
   const [after, setAfter] = useState<{ url: string; requestId: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,9 +78,41 @@ function Preview() {
             <input type="file" accept={ALLOWED_MIME.join(",")} className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
             <span className="text-xs text-muted-foreground">JPG, PNG or WebP · up to 6 MB · clear, front-facing portrait</span>
           </label>
-          <div className="grid gap-2 sm:grid-cols-2">{HAIRSTYLES[group].map((h) => (
-            <button key={h.id} aria-pressed={style === h.id} onClick={() => { setStyle(h.id); setAfter(null); }} className={`surface p-4 text-left ${style === h.id ? "border-primary" : ""}`}>
-              <p className="font-medium">{h.name}</p><p className="text-xs text-muted-foreground">{h.note}</p></button>))}</div>
+          {group === "men" && (
+            <section aria-label="Men's hairstyle categories" className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {(["All styles", ...MEN_STYLE_CATEGORIES] as const).map((category) => (
+                  <button key={category} type="button" aria-pressed={menCategory === category}
+                    className="chip" data-active={menCategory === category}
+                    onClick={() => { setMenCategory(category); setStyle(null); setAfter(null); }}>
+                    {category}
+                    <span className="ml-1 text-[10px] opacity-70">{category === "All styles" ? HAIRSTYLES.men.length : HAIRSTYLES.men.filter((h) => h.category === category).length}</span>
+                  </button>
+                ))}
+              </div>
+              <input type="search" value={styleSearch} onChange={(e) => setStyleSearch(e.target.value)}
+                placeholder="Search men's hairstyles…" aria-label="Search men's hairstyles"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
+            </section>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {HAIRSTYLES[group].filter((h) => group !== "men" || (menCategory === "All styles" || h.category === menCategory))
+              .filter((h) => group !== "men" || h.name.toLowerCase().includes(styleSearch.toLowerCase()))
+              .map((h) => (
+                <button key={h.id} aria-pressed={style === h.id} onClick={() => { setStyle(h.id); setAfter(null); }}
+                  className={`surface p-4 text-left transition-colors ${style === h.id ? "border-primary bg-primary/5" : "hover:border-primary/50"}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium">{h.name}</p>
+                    {style === h.id && <span className="text-xs text-primary">Selected</span>}
+                  </div>
+                  <p className="text-xs text-muted-foreground">{h.note}</p>
+                  {group === "men" && h.category && <p className="mt-2 text-[10px] uppercase tracking-wider text-primary/80">{h.category}</p>}
+                </button>
+              ))}
+          </div>
+          {group === "men" && HAIRSTYLES.men.filter((h) => (menCategory === "All styles" || h.category === menCategory) && h.name.toLowerCase().includes(styleSearch.toLowerCase())).length === 0 && (
+            <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No men's hairstyles match that search.</p>
+          )}
           <label className="block text-sm">Hair colour
             <select value={color} onChange={(e) => setColor(e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background p-3">
               {HAIR_COLORS.map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></label>
