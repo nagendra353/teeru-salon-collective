@@ -79,6 +79,11 @@ function Preview() {
             <span className="text-xs text-muted-foreground">JPG, PNG or WebP · up to 6 MB · clear, front-facing portrait</span>
           </label>
           {group === "men" && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Choose from 52 barber-style references. The AI uses the closest supported hair-shape preset, so the generated result may not reproduce every cut detail exactly.
+            </p>
+          )}
+          {group === "men" && (
             <section aria-label="Men's hairstyle categories" className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 {(["All styles", ...MEN_STYLE_CATEGORIES] as const).map((category) => (
