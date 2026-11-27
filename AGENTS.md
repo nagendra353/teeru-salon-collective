@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- fal.ai hair-change runs server-side in src/lib/hair-change.functions.ts (TanStack server function); FAL_KEY read only inside the handler; no accounts yet, so limits are best-effort per visitor.

@@ -25,15 +25,15 @@ function Prive() {
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [err, setErr] = useState("");
   useEffect(() => setM(getMember()), []);
   const pts = m?.points ?? 1940;
-  const tierIdx = TIERS.findLastIndex((t) => pts >= t.min);
+  const tierIdx = TIERS.reduce((a, t, i) => (pts >= t.min ? i : a), 0);
   const tier = TIERS[tierIdx]!; const next = TIERS[tierIdx + 1];
   const pct = next ? ((pts - tier.min) / (next.min - tier.min)) * 100 : 100;
 
   const join = (e: React.FormEvent) => { e.preventDefault(); const r = customerSchema.safeParse({ name, phone });
     if (!r.success) return setErr(r.error.issues[0]?.message ?? "Invalid");
     const nm = { name: name.trim(), phone: phone.trim(), points: 1940, joinedAt: new Date().toISOString(), redeemed: [] }; saveMember(nm); setM(nm); setErr(""); toast.success("Welcome to Teeru Privé (demo)"); };
-  const redeem = (id: string, cost: number, label: string) => { if (!m) return toast("Join Privé first to redeem");
-    if (m.points < cost) return toast.error("Not enough points yet");
+  const redeem = (id: string, cost: number, label: string) => { if (!m) { toast("Join Privé first to redeem"); return; }
+    if (m.points < cost) { toast.error("Not enough points yet"); return; }
     const nm = { ...m, points: m.points - cost, redeemed: [...m.redeemed, id] }; saveMember(nm); setM(nm); toast.success(`${label} reserved (demo — not yet fulfilled)`); };
 
   return (

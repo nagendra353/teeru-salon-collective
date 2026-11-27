@@ -5,11 +5,11 @@ import { SalonCard } from "@/components/site/SalonCard";
 import { DemoBadge } from "@/components/site/Reveal";
 import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, startingPrice } from "@/data/teeru";
 
-type S = { locality?: string; category?: string };
+type S = { locality?: string | undefined; category?: string | undefined };
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): S => ({
-    locality: typeof s.locality === "string" ? s.locality : undefined,
-    category: typeof s.category === "string" ? s.category : undefined,
+    locality: typeof s["locality"] === "string" ? s["locality"] : undefined,
+    category: typeof s["category"] === "string" ? s["category"] : undefined,
   }),
   head: () => ({ meta: [
     { title: "Discover salons in Hyderabad — TEERU" },

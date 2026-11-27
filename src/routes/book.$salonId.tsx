@@ -9,7 +9,7 @@ import { customerSchema, pointsFor } from "@/lib/booking-schema";
 import { makeRef, saveBooking, type DemoBooking } from "@/lib/demo-store";
 
 export const Route = createFileRoute("/book/$salonId")({
-  validateSearch: (s: Record<string, unknown>): { service?: string } => ({ service: typeof s.service === "string" ? s.service : undefined }),
+  validateSearch: (s: Record<string, unknown>): { service?: string | undefined } => ({ service: typeof s["service"] === "string" ? s["service"] : undefined }),
   loader: ({ params }) => { const s = getSalon(params.salonId); if (!s) throw notFound(); return s; },
   head: ({ loaderData }) => ({ meta: [
     { title: `Book ${loaderData?.name ?? "a salon"} — TEERU` },
@@ -20,6 +20,7 @@ export const Route = createFileRoute("/book/$salonId")({
   component: Book,
 });
 
+type Errs = { svc?: string; time?: string; name?: string; phone?: string };
 const days = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
 
 function Book() {
@@ -31,18 +32,18 @@ function Book() {
   const [time, setTime] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [errs, setErrs] = useState<Errs>({});
   const [done, setDone] = useState<DemoBooking | null>(null);
   const slots = useMemo(() => slotsFor(salon, date, sty), [salon, date, sty]);
   const chosen = salon.services.find((x) => x.id === svc);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const er: Record<string, string> = {};
+    const er: Errs = {};
     if (!chosen) er.svc = "Choose a service";
     if (!time) er.time = "Choose a time slot";
     const r = customerSchema.safeParse({ name, phone });
-    if (!r.success) for (const i of r.error.issues) er[String(i.path[0])] = i.message;
+    if (!r.success) for (const i of r.error.issues) (er as Record<string, string>)[String(i.path[0])] = i.message;
     setErrs(er);
     if (Object.keys(er).length || !chosen) return;
     const b: DemoBooking = { ref: makeRef(), salonId: salon.id, salonName: salon.name, serviceName: chosen.name, price: chosen.price,
