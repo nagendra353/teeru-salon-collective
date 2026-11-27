@@ -9,11 +9,76 @@ export const ASPECT_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"] as const;
 export const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 
-/** Maps TEERU curated styles to the model's hairstyle enum. */
+/** Maps each curated TEERU style to the closest target supported by fal.ai. */
 export const STYLE_TO_TARGET: Record<string, (typeof TARGET_HAIRSTYLES)[number]> = {
-  fade: "buzz_cut", crop: "short_hair", pompadour: "short_hair", buzz: "buzz_cut", quiff: "side_part",
-  layers: "medium_long_hair", bob: "bob_cut", bangs: "bangs", lob: "wavy_hair", pixie: "pixie_cut",
-  kclassic: "short_hair", kbowl: "bob_cut", kcrew: "buzz_cut", kbraid: "braids",
+  // Men — short / classic
+  buzz: "buzz_cut",
+  "crew-cut": "short_hair",
+  "caesar-cut": "short_hair",
+  "french-crop": "short_hair",
+  "textured-crop": "short_hair",
+  "ivy-league": "side_part",
+  "butch-cut": "buzz_cut",
+  "regulation-cut": "side_part",
+  // Men — fade / taper
+  "skin-fade": "buzz_cut",
+  "high-fade": "buzz_cut",
+  "mid-fade": "buzz_cut",
+  "low-fade": "buzz_cut",
+  "taper-fade": "short_hair",
+  "drop-fade": "short_hair",
+  "burst-fade": "short_hair",
+  "shadow-fade": "short_hair",
+  "temple-fade": "short_hair",
+  "bald-fade": "buzz_cut",
+  "high-taper": "short_hair",
+  "low-taper": "short_hair",
+  // Men — medium
+  quiff: "short_hair",
+  "textured-quiff": "short_hair",
+  pompadour: "short_hair",
+  "side-part": "side_part",
+  "comb-over": "side_part",
+  "slick-back": "medium_long_hair",
+  "textured-fringe": "bangs",
+  "messy-hair": "medium_long_hair",
+  "bro-flow": "medium_long_hair",
+  "middle-part": "middle_part",
+  curtains: "middle_part",
+  "modern-mullet": "medium_long_hair",
+  // Men — long
+  "shoulder-length": "long_hair",
+  "long-layers": "long_hair",
+  "man-bun": "bun",
+  "top-knot": "bun",
+  ponytail: "high_ponytail",
+  "slicked-back-long": "long_hair",
+  "long-wavy": "wavy_hair",
+  "long-straight": "straight_hair",
+  // Men — curly / textured
+  "curly-top-fade": "curly_hair",
+  "curly-fringe": "curly_hair",
+  afro: "afro",
+  "short-afro": "afro",
+  "textured-waves": "wavy_hair",
+  perm: "curly_hair",
+  "wavy-quiff": "wavy_hair",
+  "coiled-curls": "curly_hair",
+  // Men — vintage / statement
+  "flat-top": "short_hair",
+  "faux-hawk": "mohawk",
+  mohawk: "mohawk",
+  "shag-haircut": "medium_long_hair",
+  // Women and kids
+  layers: "medium_long_hair",
+  bob: "bob_cut",
+  bangs: "bangs",
+  lob: "wavy_hair",
+  pixie: "pixie_cut",
+  kclassic: "short_hair",
+  kbowl: "bob_cut",
+  kcrew: "buzz_cut",
+  kbraid: "braids",
 };
 
 export const label = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
