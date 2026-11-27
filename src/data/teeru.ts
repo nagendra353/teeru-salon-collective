@@ -3,6 +3,7 @@
  * DEMO data for the prototype — not real businesses or partnerships.
  * Replace with a real inventory source (API / database) later.
  */
+import { MEN_HAIRSTYLES } from "./mens-hairstyles";
 import salon1 from "@/assets/salon-1.jpg";
 import salon2 from "@/assets/salon-2.jpg";
 import salon3 from "@/assets/salon-3.jpg";
@@ -290,15 +291,9 @@ export function slotsFor(salon: Salon, dateISO: string, stylistId: string | null
 }
 
 export type StyleGroup = "men" | "women" | "kids";
-export interface Hairstyle { id: string; name: string; note: string; hue: number }
+export interface Hairstyle { id: string; name: string; note: string; hue: number; category?: string }
 export const HAIRSTYLES: Record<StyleGroup, Hairstyle[]> = {
-  men: [
-    { id: "fade", name: "Skin fade", note: "Clean taper, short sides", hue: 30 },
-    { id: "crop", name: "Textured crop", note: "Choppy fringe, low maintenance", hue: 40 },
-    { id: "pompadour", name: "Pompadour", note: "Volume swept up and back", hue: 20 },
-    { id: "buzz", name: "Buzz cut", note: "Even, ultra-short all over", hue: 50 },
-    { id: "quiff", name: "Side-part quiff", note: "Polished office classic", hue: 35 },
-  ],
+  men: MEN_HAIRSTYLES,
   women: [
     { id: "layers", name: "Soft layers", note: "Movement through the lengths", hue: 25 },
     { id: "bob", name: "Blunt bob", note: "Chin-length, sharp line", hue: 15 },
