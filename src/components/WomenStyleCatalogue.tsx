@@ -1,0 +1,3 @@
+import type { WomenStyle } from "./women-style-catalogue"; import "./catalogue.css";
+export function WomenStyleCatalogue({styles,onSelect}:{styles:WomenStyle[];onSelect?:(style:WomenStyle)=>void}){return <section className="teeru-catalogue"><h2>Women’s hairstyles</h2><p>Browse styles by occasion, texture and personality.</p><div className="grid">{styles.map(style=><button className="card" key={style.id} onClick={()=>onSelect?.(style)}><span className="photo" role="img" aria-label={style.name} style={{backgroundImage:"url("+style.image+")",backgroundPosition:style.imagePosition}}/><span className="copy"><strong>{style.name}</strong><span>{style.category}</span><small>{style.description}</small></span></button>)}</div></section>}
+
