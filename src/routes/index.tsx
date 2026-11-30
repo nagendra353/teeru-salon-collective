@@ -166,10 +166,10 @@ function Home() {
           <span className="absolute left-3 top-3"><DemoBadge>Demo preview</DemoBadge></span>
         </Reveal>
         <div>
-          <SectionHead eyebrow="AI hairstyle preview" title={<>See it <em className="text-gold">before</em> you book it.</>} sub="Upload a photo, pick from curated styles for men, women and kids, and compare before and after. Currently a demo preview — real AI rendering is on the way." />
+          <SectionHead eyebrow="AI hairstyle preview" title={<>See it <em className="text-gold">before</em> you book it.</>} sub="Upload a photo, pick from curated styles for men, women and kids, and compare before and after. Browse category-wise references and try the closest supported AI hair shape." />
           <ul className="mt-6 space-y-3 text-sm">
             <li className="flex gap-3"><Wand2 className="size-4 text-primary" /> Curated styles: fades, crops, layers, bobs, kids' cuts</li>
-            <li className="flex gap-3"><ShieldCheck className="size-4 text-primary" /> Your photo stays on your device — never uploaded or stored</li>
+            <li className="flex gap-3"><ShieldCheck className="size-4 text-primary" /> Photos are sent to fal.ai only when you generate; child photos require guardian consent</li>
           </ul>
           <Button asChild variant="gold" size="xl" className="mt-8"><Link to="/ai-preview"><Sparkles /> Try it now</Link></Button>
         </div>

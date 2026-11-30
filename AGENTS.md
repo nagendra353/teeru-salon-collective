@@ -30,3 +30,6 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - fal.ai hair-change runs server-side in src/lib/hair-change.functions.ts (TanStack server function); FAL_KEY read only inside the handler; no accounts yet, so limits are best-effort per visitor.
+
+- Catalogue data is grouped by audience with category-qualified IDs; shared catalogue rendering uses the asset URL registry so missing sheets never produce broken image requests.
+- Catalogue preview shape mapping and child-photo consent gating live in a client-safe helper; keep the existing Fal server contract and booking flow unchanged.

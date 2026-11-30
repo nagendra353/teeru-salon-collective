@@ -13,5 +13,5 @@ const categories:Record<string,string[]>= {
   "Short and Low-Maintenance":["Pixie Cut","French Bob","Blunt Bob","Textured Crop","Tapered Pixie","Graduated Bob","Boyish Crop","Short Feathered Cut"],
   "Statement and Fashion":["Undercut Bob","Wolf Cut","Razor Cut","Shaved Side","Asymmetrical Bob","Neon or Coloured Bob","Dramatic Layers","Micro Bangs"]};
 const files=["formal-professional","military-inspired","police-uniformed","modern-gen-z","casual-everyday","smart-casual","curly-textured","long-elegant","traditional-conservative","bridal-festive","short-low-maintenance","statement-fashion"];
-export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatMap(([category,names],ci)=>names.map((name,i)=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,category,description:name+" style reference for Teeru salon discovery.",image:"/images/"+files[ci]+".png",imagePosition:(i%4*33.33)+"% "+(i<4?"0%":"100%")})));
+export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatMap(([category,names],ci)=>names.map((name,i)=>({id:(category+"-"+name).toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,category,description:name+" style reference for Teeru salon discovery.",image:"/images/teeru/women/"+files[ci]+".png",imagePosition:(i%4*33.33)+"% "+(i<4?"0%":"100%")})));
 

@@ -3,7 +3,9 @@
  * DEMO data for the prototype — not real businesses or partnerships.
  * Replace with a real inventory source (API / database) later.
  */
-import { MEN_HAIRSTYLES } from "./mens-hairstyles";
+import { MEN_STYLE_CATALOGUE } from "./mens-hairstyles";
+import { WOMEN_STYLE_CATALOGUE } from "./womens-hairstyles";
+import { KIDS_STYLE_CATALOGUE } from "./kids-hairstyles";
 import salon1 from "@/assets/salon-1.jpg";
 import salon2 from "@/assets/salon-2.jpg";
 import salon3 from "@/assets/salon-3.jpg";
@@ -293,20 +295,9 @@ export function slotsFor(salon: Salon, dateISO: string, stylistId: string | null
 export type StyleGroup = "men" | "women" | "kids";
 export interface Hairstyle { id: string; name: string; note: string; hue: number; category?: string }
 export const HAIRSTYLES: Record<StyleGroup, Hairstyle[]> = {
-  men: MEN_HAIRSTYLES,
-  women: [
-    { id: "layers", name: "Soft layers", note: "Movement through the lengths", hue: 25 },
-    { id: "bob", name: "Blunt bob", note: "Chin-length, sharp line", hue: 15 },
-    { id: "bangs", name: "Curtain bangs", note: "Face-framing, parted centre", hue: 35 },
-    { id: "lob", name: "Textured lob", note: "Shoulder-grazing waves", hue: 45 },
-    { id: "pixie", name: "Pixie", note: "Short, cropped, confident", hue: 10 },
-  ],
-  kids: [
-    { id: "kclassic", name: "Classic short", note: "Neat and easy to manage", hue: 40 },
-    { id: "kbowl", name: "Rounded bob", note: "Soft rounded shape", hue: 30 },
-    { id: "kcrew", name: "Crew cut", note: "Cool for warm weather", hue: 50 },
-    { id: "kbraid", name: "Simple braids", note: "Tidy for school days", hue: 20 },
-  ],
+  men: MEN_STYLE_CATALOGUE.map(style => ({ ...style, note: style.description, hue: 0 })),
+  women: WOMEN_STYLE_CATALOGUE.map(style => ({ ...style, note: style.description, hue: 0 })),
+  kids: KIDS_STYLE_CATALOGUE.map(style => ({ ...style, note: style.description, hue: 0 })),
 };
 
 export const TIERS = [

@@ -5,8 +5,14 @@ import { Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoBadge } from "@/components/site/Reveal";
 import { HAIRSTYLES, images, type StyleGroup } from "@/data/teeru";
-import { MEN_STYLE_CATEGORIES } from "@/data/mens-hairstyles";
-import { ALLOWED_MIME, HAIR_COLORS, MAX_IMAGE_BYTES, STYLE_TO_TARGET, label } from "@/lib/hair-change";
+import { MEN_STYLE_CATALOGUE } from "@/data/mens-hairstyles";
+import { WOMEN_STYLE_CATALOGUE } from "@/data/womens-hairstyles";
+import { KIDS_STYLE_CATALOGUE } from "@/data/kids-hairstyles";
+import { MenStyleCatalogue } from "@/components/MenStyleCatalogue";
+import { WomenStyleCatalogue } from "@/components/WomenStyleCatalogue";
+import { KidsStyleCatalogue } from "@/components/KidsStyleCatalogue";
+import { canHandlePhoto, catalogueTarget } from "@/lib/catalogue-preview";
+import { ALLOWED_MIME, HAIR_COLORS, MAX_IMAGE_BYTES, label } from "@/lib/hair-change";
 import { generateHairPreview } from "@/lib/hair-change.functions";
 
 export const Route = createFileRoute("/ai-preview")({
@@ -31,7 +37,8 @@ function Preview() {
   const [group, setGroup] = useState<StyleGroup>("men");
   const [photo, setPhoto] = useState<string | null>(null);
   const [style, setStyle] = useState<string | null>(null);
-  const [menCategory, setMenCategory] = useState<string>("All styles");
+  const [category, setCategory] = useState<string>("All styles");
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [styleSearch, setStyleSearch] = useState("");
   const [color, setColor] = useState<string>("natural");
   const [after, setAfter] = useState<{ url: string; requestId: string } | null>(null);
@@ -44,10 +51,16 @@ function Preview() {
 
   const sample = { men: images.man, women: images.woman, kids: images.kid }[group];
   const src = photo ?? sample;
+  const catalogue = { men: MEN_STYLE_CATALOGUE, women: WOMEN_STYLE_CATALOGUE, kids: KIDS_STYLE_CATALOGUE }[group];
+  const categories = [...new Set(catalogue.map(h => h.category))];
+  const visibleStyles = catalogue.filter(h => (category === "All styles" || h.category === category) && h.name.toLowerCase().includes(styleSearch.toLowerCase()));
+  const Catalogue = { men: MenStyleCatalogue, women: WomenStyleCatalogue, kids: KidsStyleCatalogue }[group];
+  const photoAllowed = canHandlePhoto(group, guardianConsent);
   const chosen = HAIRSTYLES[group].find((h) => h.id === style);
 
   const onFile = async (f?: File) => {
     setErr(null); setAfter(null);
+    if (!photoAllowed) return setErr("Parent or guardian consent is required before uploading a child’s photo.");
     if (!f) return;
     if (!(ALLOWED_MIME as readonly string[]).includes(f.type)) return setErr("Please upload a JPG, PNG or WebP photo.");
     if (f.size > MAX_IMAGE_BYTES) return setErr("Photo must be 6 MB or smaller.");
@@ -55,11 +68,12 @@ function Preview() {
   };
 
   const run = async () => {
+    if (!photoAllowed) return setErr("Parent or guardian consent is required before generating a child’s preview.");
     if (!photo) return setErr("Upload your own photo to generate a preview.");
     if (!style) return setErr("Pick a style first.");
     setBusy(true); setErr(null); setAfter(null);
     try {
-      const r = await gen({ data: { image: photo, target_hairstyle: STYLE_TO_TARGET[style], hair_color: color as (typeof HAIR_COLORS)[number] } });
+      const r = await gen({ data: { image: photo, target_hairstyle: catalogueTarget(chosen?.name ?? ""), hair_color: color as (typeof HAIR_COLORS)[number] } });
       if (r.ok) setAfter({ url: r.url, requestId: r.requestId }); else setErr(r.error);
     } catch { setErr("Something went wrong. Please try again."); }
     finally { setBusy(false); }
@@ -70,60 +84,32 @@ function Preview() {
       <DemoBadge>AI Style Studio · pilot</DemoBadge>
       <h1 className="mt-3 text-5xl">AI hairstyle preview</h1>
       <div role="tablist" className="mt-6 flex gap-2">{(["men", "women", "kids"] as const).map((g) => (
-        <button key={g} role="tab" aria-selected={group === g} className="chip capitalize" data-active={group === g} onClick={() => { setGroup(g); setStyle(null); setAfter(null); }}>{g}</button>))}</div>
+        <Button variant="ghost" key={g} role="tab" aria-selected={group === g} className="chip capitalize" data-active={group === g} disabled={busy} onClick={() => { setGroup(g); setStyle(null); setAfter(null); setPhoto(null); setGuardianConsent(false); setCategory("All styles"); setStyleSearch(""); setErr(null); }}>{g}</Button>))}</div>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-6">
+          {group === "kids" && <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={guardianConsent} disabled={busy} onChange={e => { setGuardianConsent(e.target.checked); setPhoto(null); setAfter(null); setErr(null); }} className="mt-1 accent-primary" />I am the child’s parent or guardian and consent to uploading their photo and sending it to fal.ai for this preview.</label>}
           <label className="surface flex cursor-pointer flex-col items-center gap-2 p-6 text-center focus-within:ring-2 focus-within:ring-ring">
             <Upload className="size-6 text-primary" /><span>{photo ? "Change photo" : "Upload your photo"}</span>
-            <input type="file" accept={ALLOWED_MIME.join(",")} className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+            <input type="file" disabled={!photoAllowed || busy} accept={ALLOWED_MIME.join(",")} className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
             <span className="text-xs text-muted-foreground">JPG, PNG or WebP · up to 6 MB · clear, front-facing portrait</span>
           </label>
-          {group === "men" && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Choose from 52 barber-style references. The AI uses the closest supported hair-shape preset, so the generated result may not reproduce every cut detail exactly.
-            </p>
-          )}
-          {group === "men" && (
-            <section aria-label="Men's hairstyle categories" className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {(["All styles", ...MEN_STYLE_CATEGORIES] as const).map((category) => (
-                  <button key={category} type="button" aria-pressed={menCategory === category}
-                    className="chip" data-active={menCategory === category}
-                    onClick={() => { setMenCategory(category); setStyle(null); setAfter(null); }}>
-                    {category}
-                    <span className="ml-1 text-[10px] opacity-70">{category === "All styles" ? HAIRSTYLES.men.length : HAIRSTYLES.men.filter((h) => h.category === category).length}</span>
-                  </button>
-                ))}
-              </div>
-              <input type="search" value={styleSearch} onChange={(e) => setStyleSearch(e.target.value)}
-                placeholder="Search men's hairstyles…" aria-label="Search men's hairstyles"
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm" />
-            </section>
-          )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {HAIRSTYLES[group].filter((h) => group !== "men" || (menCategory === "All styles" || h.category === menCategory))
-              .filter((h) => group !== "men" || h.name.toLowerCase().includes(styleSearch.toLowerCase()))
-              .map((h) => (
-                <button key={h.id} aria-pressed={style === h.id} onClick={() => { setStyle(h.id); setAfter(null); }}
-                  className={`surface p-4 text-left transition-colors ${style === h.id ? "border-primary bg-primary/5" : "hover:border-primary/50"}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium">{h.name}</p>
-                    {style === h.id && <span className="text-xs text-primary">Selected</span>}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{h.note}</p>
-                  {group === "men" && h.category && <p className="mt-2 text-[10px] uppercase tracking-wider text-primary/80">{h.category}</p>}
-                </button>
-              ))}
-          </div>
-          {group === "men" && HAIRSTYLES.men.filter((h) => (menCategory === "All styles" || h.category === menCategory) && h.name.toLowerCase().includes(styleSearch.toLowerCase())).length === 0 && (
-            <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No men's hairstyles match that search.</p>
-          )}
+          <section aria-label="Hairstyle catalogue" className="space-y-4">
+            <label className="block text-sm">Category
+              <select aria-label="Hairstyle category" value={category} onChange={e => setCategory(e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-background p-3">
+                {["All styles", ...categories].map(c => <option key={c}>{c}</option>)}
+              </select>
+            </label>
+            <input type="search" value={styleSearch} onChange={e => setStyleSearch(e.target.value)} placeholder="Search hairstyles…" aria-label="Search hairstyles" className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" />
+            <p className="text-xs text-muted-foreground">{visibleStyles.length} styles · AI previews use the closest supported hair shape, not an exact reproduction.</p>
+            <div className="max-h-[36rem] overflow-y-auto"><Catalogue styles={visibleStyles} selectedId={style} onSelect={h => { setStyle(h.id); setAfter(null); }} /></div>
+            {visibleStyles.length === 0 && <p className="text-sm text-muted-foreground">No hairstyles match that search.</p>}
+          </section>
           <label className="block text-sm">Hair colour
             <select value={color} onChange={(e) => setColor(e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background p-3">
               {HAIR_COLORS.map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></label>
-          <Button variant="gold" size="xl" className="w-full" disabled={busy} onClick={run}>{busy ? <><Loader2 className="animate-spin" />Generating — this can take up to a minute</> : "Generate preview"}</Button>
+          <Button variant="gold" size="xl" className="w-full" disabled={busy || !photoAllowed} onClick={run}>{busy ? <><Loader2 className="animate-spin" />Generating — this can take up to a minute</> : "Generate preview"}</Button>
           {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-          <p className="flex gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />When you press Generate, your photo is sent securely to our image partner (fal.ai) only to create this preview. TEERU doesn't keep your photo; saved looks stay in this browser until you delete them.</p>
+          <p className="flex gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />When you press Generate, your photo is sent securely to our image partner (fal.ai) only to create this preview. The photo and result are hosted by fal.ai under its retention policy. Saved looks stay in this browser until you delete them.</p>
         </div>
         <div>
           <div className="surface relative aspect-[3/4] overflow-hidden">

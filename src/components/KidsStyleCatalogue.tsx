@@ -1,3 +1,2 @@
-import type {KidsStyle} from './kids-style-catalogue'; import './catalogue.css';
-export function KidsStyleCatalogue({styles,onSelect}:{styles:KidsStyle[];onSelect?:(style:KidsStyle)=>void}){return <section className='teeru-catalogue'><h2>Kids hairstyles</h2><p>Age-appropriate styles for school, play, family occasions and teenagers.</p><div className='grid'>{styles.map(style=><button className='card' key={style.id} onClick={()=>onSelect?.(style)}><span className='photo' role='img' aria-label={style.name} style={{backgroundImage:'url('+style.image+')',backgroundPosition:style.imagePosition}}/><span className='copy'><strong>{style.name}</strong><span>{style.category}</span><small>{style.description}</small></span></button>)}</div></section>}
-
+import { StyleCatalogue, type CatalogueProps } from './StyleCatalogue';
+export function KidsStyleCatalogue(props: CatalogueProps) { return <StyleCatalogue {...props} />; }

@@ -16,6 +16,8 @@ export const Route = createFileRoute("/prive")({
     { name: "description", content: "Earn points on salon visits and climb Silver, Gold and Black tiers." },
     { property: "og:title", content: "Teeru Privé — TEERU" },
     { property: "og:description", content: "Salon loyalty rewards in Hyderabad." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: Prive,
 });

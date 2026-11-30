@@ -11,6 +11,8 @@ export const Route = createFileRoute("/salons/$salonId")({
     { name: "description", content: loaderData?.blurb ?? "Salon details" },
     { property: "og:title", content: loaderData ? `${loaderData.name} — TEERU` : "Salon — TEERU" },
     { property: "og:description", content: loaderData?.blurb ?? "Salon details" },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: Detail,
 });

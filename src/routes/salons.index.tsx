@@ -16,6 +16,8 @@ export const Route = createFileRoute("/salons/")({
     { name: "description", content: "Browse salons in Gachibowli, Kondapur, Tellapur, Madhapur and more. Filter by service, rating and price." },
     { property: "og:title", content: "Discover salons in Hyderabad — TEERU" },
     { property: "og:description", content: "Filter salons by locality, service, rating and price." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: Salons,
 });
