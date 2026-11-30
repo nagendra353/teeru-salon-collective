@@ -1,7 +1,7 @@
 .teeru-catalogue .catalogue-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .teeru-catalogue .catalogue-card { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; height: 100%; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--card-foreground); text-align: left; white-space: normal; }
 .teeru-catalogue .catalogue-card[aria-pressed="true"] { border-color: var(--primary); background: var(--secondary); }
-.teeru-catalogue .catalogue-photo { display: block; aspect-ratio: 1; background-size: 400% 200%; background-repeat: no-repeat; }
+.teeru-catalogue .catalogue-photo { display: block; width: 100%; height: 180px; min-height: 180px; flex: 0 0 180px; background-size: 400% 200%; background-repeat: no-repeat; background-color: var(--muted); }
 .teeru-catalogue .catalogue-placeholder { display: grid; place-items: center; height: 3rem; background: var(--muted); color: var(--muted-foreground); }
 .teeru-catalogue .catalogue-copy { display: grid; gap: .5rem; padding: .875rem; overflow-wrap: anywhere; }
 .teeru-catalogue .catalogue-copy strong { font-size: .875rem; }
