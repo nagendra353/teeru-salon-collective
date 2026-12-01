@@ -1,5 +1,7 @@
 export type MenStyle = { id: string; name: string; category: string; description: string; image: string; imagePosition: string };
 const items: Record<string,string[]> = {
+  'Formal and Professional': ['Classic Side Part','Slick Back','Ivy League','Modern Comb Over','Executive Contour','Side Swept','Pompadour','Business Cut'],
+  'Military Inspired': ['Buzz Cut','High and Tight','Regulation Cut','Flat Top','Crew Cut','Induction Cut','Burr Cut','High Fade'],
   'Police and Uniformed Services': ['Regulation Side Part','Short Back and Sides','Buzz Cut','Taper Fade','Crew Cut','Military Crop','Flat Top','Neat Caesar'],
   'Modern Gen Z': ['Textured Crop','French Crop','Curtains','Modern Mullet','Wolf Cut','Burst Fade','Textured Fringe','Edgar Cut'],
   'Casual Everyday': ['Messy Hair','Low Taper','Textured Crop','Caesar Cut','Short Quiff','Side Swept','Bro Flow','Medium Layers'],
