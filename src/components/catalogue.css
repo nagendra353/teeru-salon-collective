@@ -6,4 +6,4 @@
 .teeru-catalogue .catalogue-copy { display: grid; gap: .5rem; padding: .875rem; overflow-wrap: anywhere; }
 .teeru-catalogue .catalogue-copy strong { font-size: .875rem; }
 .teeru-catalogue .catalogue-copy span { font-size: .7rem; color: var(--muted-foreground); }
-.teeru-catalogue .catalogue-scroll { min-width: 0; padding-right: .75rem; scrollbar-gutter: stable; }\n
+.teeru-catalogue .catalogue-scroll { min-width: 0; padding-right: .75rem; scrollbar-gutter: stable; }
