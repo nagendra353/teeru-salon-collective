@@ -101,7 +101,7 @@ function Preview() {
             </label>
             <input type="search" value={styleSearch} onChange={e => setStyleSearch(e.target.value)} placeholder="Search hairstyles…" aria-label="Search hairstyles" className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" />
             <p className="text-xs text-muted-foreground">{visibleStyles.length} styles · AI previews use the closest supported hair shape, not an exact reproduction.</p>
-            <div className="max-h-[36rem] overflow-y-auto"><Catalogue styles={visibleStyles} selectedId={style} onSelect={h => { setStyle(h.id); setAfter(null); }} /></div>
+            <div className="catalogue-scroll max-h-[36rem] overflow-y-auto"><Catalogue styles={visibleStyles} selectedId={style} onSelect={h => { setStyle(h.id); setAfter(null); }} /></div>
             {visibleStyles.length === 0 && <p className="text-sm text-muted-foreground">No hairstyles match that search.</p>}
           </section>
           <label className="block text-sm">Hair colour
