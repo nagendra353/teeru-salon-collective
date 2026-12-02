@@ -28,7 +28,7 @@ function CataloguePhoto({ style }: { style: CatalogueStyle }) {
     return () => { active = false; };
   }, [sheet, style.id]);
   if (state === 'error') return <span className="catalogue-placeholder" role="img" aria-label={style.name}><Scissors /><small>{style.name}</small></span>;
-  return <span className={state === 'loading' ? 'catalogue-photo catalogue-photo-loading' : 'catalogue-photo'} role="img" aria-label={style.name} style={{ backgroundImage: `url(${sheet})`, backgroundPosition: style.imagePosition, backgroundSize: '800% 400%', backgroundRepeat: 'no-repeat', backgroundPositionX: style.imagePosition.split(' ')[0], backgroundPositionY: style.imagePosition.split(' ')[1] }} />;
+  return <span className={state === 'loading' ? 'catalogue-photo catalogue-photo-loading' : 'catalogue-photo'} role="img" aria-label={style.name} style={{ backgroundImage: `url(${sheet})`, backgroundPosition: style.imagePosition, backgroundSize: '400% 200%', backgroundRepeat: 'no-repeat', backgroundPositionX: style.imagePosition.split(' ')[0], backgroundPositionY: style.imagePosition.split(' ')[1] }} />;
 }
 
 export function StyleCatalogue({ styles, selectedId, onSelect }: CatalogueProps) {
