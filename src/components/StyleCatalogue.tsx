@@ -1,31 +1,20 @@
-import { useState } from 'react';
 import { Scissors, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import modelWoman from '@/assets/model-woman.jpg';
-import modelMan from '@/assets/model-man.jpg';
-import modelKid from '@/assets/model-kid.jpg';
 import './catalogue.css';
 
 export interface CatalogueStyle { id: string; name: string; category: string; description: string; image: string; imagePosition: string }
 export interface CatalogueProps { styles: CatalogueStyle[]; selectedId?: string | null; onSelect?: (style: CatalogueStyle) => void }
 
-function audienceImage(style: CatalogueStyle) {
-  if (style.image.includes('/women/')) return modelWoman;
-  if (style.image.includes('/kids/')) return modelKid;
-  return modelMan;
-}
-
-function CataloguePhoto({ style }: { style: CatalogueStyle }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <span className="catalogue-placeholder" role="img" aria-label={style.name}><Scissors /><small>{style.name}</small></span>;
-  return <img className="catalogue-photo" src={audienceImage(style)} loading="lazy" alt={style.name} onError={() => { setFailed(true); if (import.meta.env.DEV) console.warn('[Teeru] Missing catalogue portrait', style.id); }} />;
+function localSheetUrl(value: string) {
+  return value.replace('https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public', '');
 }
 
 export function StyleCatalogue({ styles, selectedId, onSelect }: CatalogueProps) {
-  return <div className="teeru-catalogue"><div className="catalogue-grid">{styles.map(style => (
-    <Button variant="ghost" key={style.id} aria-pressed={selectedId === style.id} onClick={() => onSelect?.(style)} className="catalogue-card">
-      <CataloguePhoto style={style} />
+  return <div className="teeru-catalogue"><div className="catalogue-grid">{styles.map(style => {
+    const sheet = localSheetUrl(style.image);
+    return <Button variant="ghost" key={style.id} aria-pressed={selectedId === style.id} onClick={() => onSelect?.(style)} className="catalogue-card">
+      {sheet ? <span className="catalogue-photo" role="img" aria-label={style.name} style={{ backgroundImage: `url(${sheet})`, backgroundPosition: style.imagePosition, backgroundSize: '400% 200%', backgroundRepeat: 'no-repeat', backgroundPositionX: style.imagePosition.split(' ')[0], backgroundPositionY: style.imagePosition.split(' ')[1] }} /> : <span className="catalogue-placeholder" aria-hidden="true"><Scissors /></span>}
       <span className="catalogue-copy"><strong>{style.name}</strong><span>{style.category}</span>{selectedId === style.id && <Check className="text-primary" aria-label="Selected" />}</span>
-    </Button>
-  ))}</div></div>;
+    </Button>;
+  })}</div></div>;
 }
