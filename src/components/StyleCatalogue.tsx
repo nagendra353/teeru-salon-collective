@@ -18,7 +18,8 @@ function audiencePortrait(style: CatalogueStyle) {
 function CataloguePhoto({ style }: { style: CatalogueStyle }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <span className="catalogue-placeholder" role="img" aria-label={style.name}><Scissors /><small>{style.name}</small></span>;
-  return <img className="catalogue-photo" src={audiencePortrait(style)} loading="lazy" alt={style.name} onError={() => { setFailed(true); if (import.meta.env.DEV) console.warn('[Teeru] Missing portrait', style.id); }} />;
+  const source = style.image || audiencePortrait(style);
+  return <img className="catalogue-photo" src={source} loading="lazy" alt={style.name} style={{ objectPosition: style.imagePosition || 'center' }} onError={() => { setFailed(true); if (import.meta.env.DEV) console.warn('[Teeru] Missing portrait', style.id); }} />;
 }
 
 export function StyleCatalogue({ styles, selectedId, onSelect }: CatalogueProps) {
