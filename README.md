@@ -1,4 +1,5 @@
 # TEERU Salon Collective
+TEERU is a Hyderabad salon discovery and booking prototype with hairstyle previews and demo loyalty rewards.
 
 Build a polished, premium, mobile-first website for TEERU, a Hyderabad salon discovery and booking marketplace. This should be a complete, coherent customer-facing website, not a generic template.
 
