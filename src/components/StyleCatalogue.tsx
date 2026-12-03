@@ -23,11 +23,17 @@ function CataloguePhoto({ style }: { style: CatalogueStyle }) {
   if (sheetPosition) {
     const column = Math.round(Number.parseFloat(sheetPosition[1]) / 33.33);
     const row = sheetPosition[2] === '100%' ? 1 : 0;
-    return <span className="catalogue-photo catalogue-photo-sheet">
-      <img className="catalogue-photo-sheet-image" src={source} loading="lazy" alt={style.name}
-        style={{ position: 'absolute', display: 'block', width: '400%', height: '200%', maxWidth: 'none', left: (column * -100) + '%', top: (row * -100) + '%' }}
-        onError={() => setFailed(true)} />
-    </span>;
+    return <span
+      className="catalogue-photo catalogue-photo-sheet"
+      role="img"
+      aria-label={style.name}
+      style={{
+        backgroundImage: 'url(' + source + ')',
+        backgroundSize: '400% 200%',
+        backgroundPosition: (column * 33.3333) + '% ' + (row * 100) + '%',
+        backgroundRepeat: 'no-repeat'
+      }}
+    />;
   }
   return <img className="catalogue-photo" src={source} loading="lazy" alt={style.name}
     style={{ objectFit: 'contain', objectPosition: style.imagePosition || 'center' }}
