@@ -39,7 +39,7 @@ const schoolGirlsFiles: Record<string, string> = {
   "Classic Bob": "classic-bob.png",
   "Shoulder-Length Layers": "shoulder-length-layers.png",
   "Straight Cut": "straight-cut.png",
-  "Long Layers": "long-layers..png",
+  "Long Layers": "long-layers.png",
   "Half-Up Ponytail": "half-up-ponytail.png",
   "Twin Braids": "twin-braids.png",
   "Simple Plait": "simple-plait.png",
