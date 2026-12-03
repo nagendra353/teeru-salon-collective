@@ -7,3 +7,6 @@
 .teeru-catalogue .catalogue-copy strong { font-size: .875rem; }
 .teeru-catalogue .catalogue-copy span { font-size: .7rem; color: var(--muted-foreground); }
 .teeru-catalogue .catalogue-scroll { min-width: 0; padding-right: .75rem; scrollbar-gutter: stable; }
+
+.teeru-catalogue .catalogue-photo-sheet { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; overflow: hidden; }
+.teeru-catalogue .catalogue-photo-sheet-image { position: absolute; display: block; max-width: none; }
