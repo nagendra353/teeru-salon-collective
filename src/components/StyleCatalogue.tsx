@@ -19,7 +19,34 @@ function CataloguePhoto({ style }: { style: CatalogueStyle }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <span className="catalogue-placeholder" role="img" aria-label={style.name}><Scissors /><small>{style.name}</small></span>;
   const source = style.image || audiencePortrait(style);
-  return <img className="catalogue-photo" src={source} loading="lazy" alt={style.name} style={{ objectPosition: style.imagePosition || 'center' }} onError={() => { setFailed(true); if (import.meta.env.DEV) console.warn('[Teeru] Missing portrait', style.id); }} />;
+  const sheetPosition = /^([\d.]+%) (0%|100%)$/.exec(style.imagePosition);
+  if (sheetPosition) {
+    const column = Math.round(Number.parseFloat(sheetPosition[1]) / 33.33);
+    const row = sheetPosition[2] === '100%' ? 1 : 0;
+    return (
+      <span className="catalogue-photo relative overflow-hidden">
+        <img
+          className="absolute block max-w-none"
+          src={source}
+          loading="lazy"
+          alt={style.name}
+          style={{ width: '400%', height: '200%', left: `${column * -100}%`, top: `${row * -100}%` }}
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
+  }
+
+  return (
+    <img
+      className="catalogue-photo"
+      src={source}
+      loading="lazy"
+      alt={style.name}
+      style={{ objectFit: 'contain', objectPosition: style.imagePosition || 'center' }}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export function StyleCatalogue({ styles, selectedId, onSelect }: CatalogueProps) {
