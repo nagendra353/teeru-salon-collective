@@ -21,7 +21,10 @@ function CataloguePhoto({ style }: { style: CatalogueStyle }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <span className="catalogue-placeholder" role="img" aria-label={style.name}><Scissors /><small>{style.name}</small></span>;
 
-  const fallback = CATALOGUE_SHEET_URLS[style.image];
+  const githubImageFallback = style.image.startsWith('/images/teeru/')
+    ? 'https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public' + style.image
+    : undefined;
+  const fallback = CATALOGUE_SHEET_URLS[style.image] || githubImageFallback;
   const source = usingFallback && fallback ? fallback : style.image || audiencePortrait(style);
   const sheetPosition = /^([\\d.]+%) (0%|100%)$/.exec(style.imagePosition);
   const handleImageError = () => {
