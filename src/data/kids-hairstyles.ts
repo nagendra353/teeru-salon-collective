@@ -66,6 +66,17 @@ const toddlerGirlsFiles: Record<string, string> = {
   "Soft Fringe Bob": "soft-fringe-bob"
 };
 
+const modernBoysFiles: Record<string, string> = {
+  "Textured Crop": "textured-crop",
+  "Mini Quiff": "mini-quiff",
+  "Curly Top": "curly-top",
+  "Messy Fringe": "messy-fringe",
+  "Soft Mohawk": "soft-mohawk",
+  "Two Block": "two-block",
+  "Short Curtains": "short-curtains",
+  "Low Fade": "low-fade"
+};
+
 const activeSportsFiles: Record<string, string> = {
   "Short Buzz Cut": "short-buzz-cut",
   "Crew Cut": "crew-cut",
@@ -113,6 +124,9 @@ export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flat
       imagePosition = "center center";
     } else if (category === "Toddler Girls") {
       image = "/images/teeru/kids/toddler-girls/" + toddlerGirlsFiles[name] + ".png";
+      imagePosition = "center center";
+    } else if (category === "Modern Boys") {
+      image = "/images/teeru/kids/modern-boys/" + modernBoysFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
       image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
