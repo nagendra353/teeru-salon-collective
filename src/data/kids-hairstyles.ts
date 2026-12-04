@@ -55,6 +55,17 @@ const toddlerBoysFiles: Record<string, string> = {
   "Gentle Taper": "gentle-taper"
 };
 
+const toddlerGirlsFiles: Record<string, string> = {
+  "Baby Bob": "baby-bob",
+  "Short Layers": "short-layers",
+  "Soft Pixie": "soft-pixie",
+  "Mini Ponytail": "mini-ponytail",
+  "Two Small Pigtails": "two-small-pigtails",
+  "Simple Bob with Fringe": "simple-bob-with-fringe",
+  "Short Plait": "short-plait",
+  "Soft Fringe Bob": "soft-fringe-bob"
+};
+
 const activeSportsFiles: Record<string, string> = {
   "Short Buzz Cut": "short-buzz-cut",
   "Crew Cut": "crew-cut",
@@ -99,6 +110,9 @@ export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flat
       imagePosition = "center center";
     } else if (category === "Toddler Boys") {
       image = "/images/teeru/kids/toddler-boys/" + toddlerBoysFiles[name] + ".png";
+      imagePosition = "center center";
+    } else if (category === "Toddler Girls") {
+      image = "/images/teeru/kids/toddler-girls/" + toddlerGirlsFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
       image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
