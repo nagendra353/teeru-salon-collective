@@ -88,6 +88,17 @@ const modernGirlsFiles: Record<string, string> = {
   "Short Wolf Cut": "short-wolf-cut"
 };
 
+const festivalCelebrationFiles: Record<string, string> = {
+  "Side-Swept Hair": "side-swept-hair",
+  "Festive Braids": "festive-braids",
+  "Floral Ponytail": "floral-ponytail",
+  "Curled Bob": "curled-bob",
+  "Traditional Plait": "traditional-plait",
+  "Mini Bun": "mini-bun",
+  "Decorative Braid": "decorative-braid",
+  "Half-Up Curls": "half-up-curls"
+};
+
 const activeSportsFiles: Record<string, string> = {
   "Short Buzz Cut": "short-buzz-cut",
   "Crew Cut": "crew-cut",
@@ -141,6 +152,9 @@ export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flat
       imagePosition = "center center";
     } else if (category === "Modern Girls") {
       image = "/images/teeru/kids/modern-girls/" + modernGirlsFiles[name] + ".png";
+      imagePosition = "center center";
+    } else if (category === "Festival and Celebration") {
+      image = "/images/teeru/kids/festival-celebration/" + festivalCelebrationFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
       image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
