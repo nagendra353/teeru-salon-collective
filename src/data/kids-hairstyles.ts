@@ -10,7 +10,7 @@ export type KidsStyle = {
 const categories: Record<string, string[]> = {
   "School Boys": ["Classic Crew Cut", "Short Side Part", "Caesar Cut", "Ivy League", "Low Taper", "Textured Crop", "Regulation Cut", "Short Fringe"],
   "School Girls": ["Classic Bob", "Shoulder-Length Layers", "Straight Cut", "Long Layers", "Half-Up Ponytail", "Twin Braids", "Simple Plait", "Low Ponytail"],
-  "Toddler Boys": ["Baby Crop", "Soft Buzz Cut", "Rounded Scissor Cut", "Short Fringe", "Mini Crew Cut", "Gentle Taper", "Soft Side Part", "Mini Caesar"],
+  "Toddler Boys": ["Baby Crop", "Soft Buzz Cut", "Rounded Scissor Cut", "Short Fringe", "Mini Crew Cut", "Gentle Taper"],
   "Toddler Girls": ["Baby Bob", "Short Layers", "Soft Pixie", "Mini Ponytail", "Two Small Pigtails", "Simple Bob with Fringe", "Short Plait", "Soft Fringe Bob"],
   "Modern Boys": ["Textured Crop", "Mini Quiff", "Curly Top", "Messy Fringe", "Soft Mohawk", "Two Block", "Short Curtains", "Low Fade"],
   "Modern Girls": ["Layered Bob", "Curtain Bangs", "Butterfly Layers", "Soft Shag", "Wavy Lob", "Wispy Fringe", "Braided Half-Up", "Short Wolf Cut"],
@@ -44,6 +44,15 @@ const schoolGirlsFiles: Record<string, string> = {
   "Twin Braids": "twin-braids.png",
   "Simple Plait": "simple-plait.png",
   "Low Ponytail": "low-ponytail.png"
+};
+
+const toddlerBoysFiles: Record<string, string> = {
+  "Baby Crop": "baby-crop",
+  "Soft Buzz Cut": "soft-buzz-cut",
+  "Rounded Scissor Cut": "rounded-scissor-cut",
+  "Short Fringe": "short-fringe",
+  "Mini Crew Cut": "mini-crew-cut",
+  "Gentle Taper": "gentle-taper"
 };
 
 const activeSportsFiles: Record<string, string> = {
@@ -87,6 +96,9 @@ export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flat
       imagePosition = "center center";
     } else if (category === "School Girls") {
       image = "/images/teeru/kids/school-girls/" + schoolGirlsFiles[name];
+      imagePosition = "center center";
+    } else if (category === "Toddler Boys") {
+      image = "/images/teeru/kids/toddler-boys/" + toddlerBoysFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
       image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
