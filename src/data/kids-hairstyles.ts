@@ -179,10 +179,10 @@ export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flat
       image = "/images/teeru/kids/festival-celebration/" + festivalCelebrationFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Traditional Styles") {
-      image = "/images/teeru/kids/traditional-styles/" + traditionalStylesFiles[name] + ".png";
+      image = "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/kids/traditional-styles/" + traditionalStylesFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Teen Styles") {
-      image = "/images/teeru/kids/teen-styles/" + teenStylesFiles[name] + ".png";
+      image = "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/kids/teen-styles/" + teenStylesFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
       image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
