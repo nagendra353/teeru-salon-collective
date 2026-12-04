@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoBadge } from "@/components/site/Reveal";
@@ -13,7 +12,6 @@ import { WomenStyleCatalogue } from "@/components/WomenStyleCatalogue";
 import { KidsStyleCatalogue } from "@/components/KidsStyleCatalogue";
 import { canHandlePhoto, catalogueTarget } from "@/lib/catalogue-preview";
 import { ALLOWED_MIME, HAIR_COLORS, MAX_IMAGE_BYTES, label } from "@/lib/hair-change";
-import { generateHairPreview } from "@/lib/hair-change.functions";
 
 export const Route = createFileRoute("/ai-preview")({
   head: () => ({ meta: [
@@ -33,8 +31,14 @@ const SK = "teeru.saved-looks";
 const toDataUrl = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(f); });
 
 function Preview() {
-  const gen = useServerFn(generateHairPreview);
   const [group, setGroup] = useState<StyleGroup>("men");
+  const [account, setAccount] = useState<{id:string;email:string;credits:number}|null>(null);
+  const [authMode, setAuthMode] = useState<"signup"|"login">("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [packs, setPacks] = useState<{id:string;name:string;credits:number;amountPaise:number}[]>([]);
+  const [billingEnabled, setBillingEnabled] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [style, setStyle] = useState<string | null>(null);
   const [category, setCategory] = useState<string>("All styles");
@@ -46,7 +50,39 @@ function Preview() {
   const [err, setErr] = useState<string | null>(null);
   const [split, setSplit] = useState(50);
   const [saved, setSaved] = useState<SavedLook[]>([]);
-  useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem(SK) ?? "[]")); } catch { /* ignore */ } }, []);
+  useEffect(() => {
+    try { setSaved(JSON.parse(localStorage.getItem(SK) ?? "[]")); } catch { /* ignore */ }
+    void fetch("/api/teeru/account").then(r => r.json()).then((d: {account?: typeof account}) => setAccount(d.account ?? null)).catch(() => undefined);
+    void fetch("/api/teeru/billing/packs").then(r => r.json()).then((d: {packs?: typeof packs;enabled?:boolean}) => { setPacks(d.packs ?? []); setBillingEnabled(Boolean(d.enabled)); }).catch(() => undefined);
+  }, []);
+  const submitAuth = async (e: FormEvent) => {
+    e.preventDefault(); setAuthBusy(true); setErr(null);
+    try {
+      const response = await fetch("/api/teeru/auth/" + authMode, { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({email,password}) });
+      const data = await response.json() as {account?:typeof account;error?:string};
+      if (!response.ok) throw new Error(data.error ?? "Could not sign in.");
+      setAccount(data.account ?? null); setPassword("");
+    } catch (e) { setErr(e instanceof Error ? e.message : "Could not sign in."); }
+    finally { setAuthBusy(false); }
+  };
+  const logout = async () => { await fetch("/api/teeru/auth/logout",{method:"POST"}); setAccount(null); };
+  const buyPack = async (packId:string) => {
+    setErr(null);
+    try {
+      const response = await fetch("/api/teeru/billing/order",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({packId})});
+      const order = await response.json() as {orderId?:string;keyId?:string;amount?:number;currency?:string;name?:string;description?:string;error?:string};
+      if (!response.ok || !order.orderId || !order.keyId) throw new Error(order.error ?? "Could not start checkout.");
+      const win = window as typeof window & { Razorpay?: new (o:Record<string,unknown>)=>{open:()=>void} };
+      if (!win.Razorpay) await new Promise<void>((resolve,reject) => { const s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=()=>resolve();s.onerror=()=>reject(new Error("Payment window did not load."));document.body.append(s); });
+      const Razorpay = win.Razorpay!;
+      new Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:"TEERU",description:order.description,order_id:order.orderId,handler:async (p: {razorpay_order_id:string;razorpay_payment_id:string;razorpay_signature:string}) => {
+        const done=await fetch("/api/teeru/billing/confirm",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:p.razorpay_order_id,paymentId:p.razorpay_payment_id,signature:p.razorpay_signature})});
+        const result=await done.json() as {account?:typeof account;error?:string};
+        if (!done.ok) { setErr(result.error ?? "Payment confirmation is pending."); return; }
+        setAccount(result.account ?? null);
+      }}).open();
+    } catch(e) { setErr(e instanceof Error ? e.message : "Checkout unavailable."); }
+  };
   const persist = (v: SavedLook[]) => { setSaved(v); localStorage.setItem(SK, JSON.stringify(v)); };
 
   const sample = { men: images.man, women: images.woman, kids: images.kid }[group];
@@ -73,8 +109,10 @@ function Preview() {
     if (!style) return setErr("Pick a style first.");
     setBusy(true); setErr(null); setAfter(null);
     try {
-      const r = await gen({ data: { image: photo, target_hairstyle: catalogueTarget(chosen?.name ?? ""), hair_color: color as (typeof HAIR_COLORS)[number] } });
-      if (r.ok) setAfter({ url: r.url, requestId: r.requestId }); else setErr(r.error);
+      const r = await fetch("/api/teeru/preview",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({image:photo,target_hairstyle:catalogueTarget(chosen?.name ?? ""),hair_color:color,audience:group,guardianConsent})});
+      const result = await r.json() as {url?:string;requestId?:string;account?:typeof account;error?:string};
+      if (!r.ok || !result.url || !result.requestId) throw new Error(result.error ?? "Could not create preview.");
+      setAfter({url:result.url,requestId:result.requestId}); setAccount(result.account ?? null);
     } catch { setErr("Something went wrong. Please try again."); }
     finally { setBusy(false); }
   };
@@ -85,6 +123,17 @@ function Preview() {
       <h1 className="mt-3 text-5xl">AI hairstyle preview</h1>
       <div role="tablist" className="mt-6 flex gap-2">{(["men", "women", "kids"] as const).map((g) => (
         <Button variant="ghost" key={g} role="tab" aria-selected={group === g} className="chip capitalize" data-active={group === g} disabled={busy} onClick={() => { setGroup(g); setStyle(null); setAfter(null); setPhoto(null); setGuardianConsent(false); setCategory("All styles"); setStyleSearch(""); setErr(null); }}>{g}</Button>))}</div>
+      <section className="surface mt-6 p-5" aria-label="Teeru account">
+        {account ? <div className="flex flex-wrap items-center justify-between gap-3"><p><strong>{account.email}</strong> · {account.credits} preview credit{account.credits===1?"":"s"}</p><button className="text-sm underline" onClick={logout}>Sign out</button></div> :
+          <form onSubmit={submitAuth} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <label className="sr-only" htmlFor="teeru-email">Email</label><input id="teeru-email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address" className="rounded-lg border border-border bg-background p-3 text-sm"/>
+            <label className="sr-only" htmlFor="teeru-password">Password</label><input id="teeru-password" type="password" required minLength={12} autoComplete={authMode==="signup"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (12+ characters)" className="rounded-lg border border-border bg-background p-3 text-sm"/>
+            <Button variant="gold" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signup"?"Create account":"Sign in"}</Button>
+            <button type="button" className="text-left text-xs underline sm:col-span-3" onClick={()=>setAuthMode(authMode==="signup"?"login":"signup")}>{authMode==="signup"?"Already have an account? Sign in":"New to TEERU? Create an account"}</button>
+          </form>}
+        {!account && authMode==="signup" && <p className="mt-3 text-xs text-muted-foreground">New accounts receive 1 preview credit. Email verification and password recovery are not enabled in this pilot; use an email and password you can safely remember.</p>}
+        {account && billingEnabled && <div className="mt-4 flex flex-wrap gap-2">{packs.map(p=><Button key={p.id} variant="line" onClick={()=>void buyPack(p.id)}>Buy {p.credits} credits · ₹{(p.amountPaise/100).toFixed(0)}</Button>)}</div>}
+      </section>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-6">
           {group === "kids" && <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={guardianConsent} disabled={busy} onChange={e => { setGuardianConsent(e.target.checked); setPhoto(null); setAfter(null); setErr(null); }} className="mt-1 accent-primary" />I am the child’s parent or guardian and consent to uploading their photo and sending it to fal.ai for this preview.</label>}
@@ -107,9 +156,9 @@ function Preview() {
           <label className="block text-sm">Hair colour
             <select value={color} onChange={(e) => setColor(e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background p-3">
               {HAIR_COLORS.map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></label>
-          <Button variant="gold" size="xl" className="w-full" disabled={busy || !photoAllowed} onClick={run}>{busy ? <><Loader2 className="animate-spin" />Generating — this can take up to a minute</> : "Generate preview"}</Button>
+          <Button variant="gold" size="xl" className="w-full" disabled={busy || !photoAllowed || !account || account.credits<1} onClick={run}>{busy ? <><Loader2 className="animate-spin" />Generating — this can take up to a minute</> : !account ? "Create account to continue" : account.credits<1 ? "No preview credits left" : "Generate preview"}</Button>
           {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-          <p className="flex gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />When you press Generate, your photo is sent securely to our image partner (fal.ai) only to create this preview. The photo and result are hosted by fal.ai under its retention policy. Saved looks stay in this browser until you delete them.</p>
+          <p className="flex gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />Your photo is sent securely to our image partner (fal.ai) only to create this preview. The photo and result are hosted by fal.ai under its retention policy. Saved looks stay in this browser until you delete them.</p>
         </div>
         <div>
           <div className="surface relative aspect-[3/4] overflow-hidden">
