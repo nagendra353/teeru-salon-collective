@@ -99,6 +99,28 @@ const festivalCelebrationFiles: Record<string, string> = {
   "Half-Up Curls": "half-up-curls"
 };
 
+const traditionalStylesFiles: Record<string, string> = {
+  "Classic Bowl Cut": "classic-bowl-cut",
+  "Centre-Parted Hair": "centre-parted-hair",
+  "Simple Plait": "simple-plait",
+  "Twin Braids": "twin-braids",
+  "Low Bun": "low-bun",
+  "Long Straight Cut": "long-straight-cut",
+  "Traditional Fringe": "traditional-fringe",
+  "Neat Side Part": "neat-side-part"
+};
+
+const teenStylesFiles: Record<string, string> = {
+  "French Crop": "french-crop",
+  "Mid Fade": "mid-fade",
+  "Curtain Hair": "curtain-hair",
+  "Textured Quiff": "textured-quiff",
+  "Wolf Cut": "wolf-cut",
+  "Layered Lob": "layered-lob",
+  "Curtain Bangs": "curtain-bangs",
+  "Korean Bob": "korean-bob"
+};
+
 const activeSportsFiles: Record<string, string> = {
   "Short Buzz Cut": "short-buzz-cut",
   "Crew Cut": "crew-cut",
@@ -155,6 +177,12 @@ export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flat
       imagePosition = "center center";
     } else if (category === "Festival and Celebration") {
       image = "/images/teeru/kids/festival-celebration/" + festivalCelebrationFiles[name] + ".png";
+      imagePosition = "center center";
+    } else if (category === "Traditional Styles") {
+      image = "/images/teeru/kids/traditional-styles/" + traditionalStylesFiles[name] + ".png";
+      imagePosition = "center center";
+    } else if (category === "Teen Styles") {
+      image = "/images/teeru/kids/teen-styles/" + teenStylesFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
       image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
