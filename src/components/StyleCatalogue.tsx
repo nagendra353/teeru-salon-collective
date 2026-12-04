@@ -17,28 +17,43 @@ function audiencePortrait(style: CatalogueStyle) {
 }
 
 function CataloguePhoto({ style }: { style: CatalogueStyle }) {
+  const [usingFallback, setUsingFallback] = useState(false);
   const [failed, setFailed] = useState(false);
   if (failed) return <span className="catalogue-placeholder" role="img" aria-label={style.name}><Scissors /><small>{style.name}</small></span>;
-  const source = style.image || audiencePortrait(style);
-  const sheetPosition = /^([\d.]+%) (0%|100%)$/.exec(style.imagePosition);
+
+  const fallback = CATALOGUE_SHEET_URLS[style.image];
+  const source = usingFallback && fallback ? fallback : style.image || audiencePortrait(style);
+  const sheetPosition = /^([\\d.]+%) (0%|100%)$/.exec(style.imagePosition);
+  const handleImageError = () => {
+    if (!usingFallback && fallback && fallback !== source) setUsingFallback(true);
+    else setFailed(true);
+  };
+
   if (sheetPosition) {
     const column = Math.round(Number.parseFloat(sheetPosition[1]) / 33.33);
     const row = sheetPosition[2] === '100%' ? 1 : 0;
-    return <span
-      className="catalogue-photo catalogue-photo-sheet"
-      role="img"
-      aria-label={style.name}
-      style={{
-        backgroundImage: 'url(' + source + ')',
-        backgroundSize: '400% 200%',
-        backgroundPosition: (column * 33.3333) + '% ' + (row * 100) + '%',
-        backgroundRepeat: 'no-repeat'
-      }}
-    />;
+    return <span className="catalogue-photo catalogue-photo-sheet" role="img" aria-label={style.name}>
+      <img
+        className="catalogue-photo-sheet-image"
+        src={source}
+        loading="lazy"
+        alt={style.name}
+        onError={handleImageError}
+        style={{
+          width: '400%',
+          height: '200%',
+          maxWidth: 'none',
+          left: '-' + (column * 100) + '%',
+          top: '-' + (row * 100) + '%',
+          objectFit: 'fill'
+        }}
+      />
+    </span>;
   }
+
   return <img className="catalogue-photo" src={source} loading="lazy" alt={style.name}
     style={{ objectFit: 'contain', objectPosition: style.imagePosition || 'center' }}
-    onError={() => setFailed(true)} />;
+    onError={handleImageError} />;
 }
 
 export function StyleCatalogue({ styles, selectedId, onSelect }: CatalogueProps) {
