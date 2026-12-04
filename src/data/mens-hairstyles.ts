@@ -12,5 +12,5 @@ const items: Record<string,string[]> = {
   'Statement and Fashion': ['Mohawk','Faux Hawk','Skin Fade','Burst Fade','Design Fade','Platinum Crop','Disconnected Undercut','Dyed Fringe']
 };
 const files = ['formal-professional','military-inspired','police-uniformed','modern-gen-z','casual-everyday','smart-casual','curly-textured','long-expressive','traditional-conservative','statement-fashion'];
-export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: 'https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/men/' + files[categoryIndex] + '.png', imagePosition: (index % 4 * 33.33) + '% ' + (index < 4 ? '0%' : '100%') })));
+export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: '/images/teeru/men/' + files[categoryIndex] + '.png', imagePosition: (index % 4 * 33.33) + '% ' + (index < 4 ? '0%' : '100%') })));
 

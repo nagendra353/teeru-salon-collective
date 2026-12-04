@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import modelWoman from '@/assets/model-woman.jpg';
 import modelMan from '@/assets/model-man.jpg';
 import modelKid from '@/assets/model-kid.jpg';
+import { CATALOGUE_SHEET_URLS } from '@/data/catalogue-assets';
 import './catalogue.css';
 
 export interface CatalogueStyle { id: string; name: string; category: string; description: string; image: string; imagePosition: string }

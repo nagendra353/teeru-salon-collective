@@ -79,23 +79,23 @@ const curlyGirlsFiles: Record<string, string> = {
 
 export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flatMap(([category, names], categoryIndex) =>
   names.map((name, styleIndex) => {
-    let image = "https://teeru-salon-collective.gullapudinagendra.workers.dev/images/teeru/kids/" + files[categoryIndex] + ".png";
+    let image = "/images/teeru/kids/" + files[categoryIndex] + ".png";
     let imagePosition = (styleIndex % 4 * 33.33) + "% " + (styleIndex < 4 ? "0%" : "100%");
 
     if (category === "School Boys") {
-      image = "https://teeru-salon-collective.gullapudinagendra.workers.dev/images/teeru/kids/school-boys/" + schoolBoysFiles[name] + ".png";
+      image = "/images/teeru/kids/school-boys/" + schoolBoysFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "School Girls") {
       image = "/images/teeru/kids/school-girls/" + schoolGirlsFiles[name];
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
-      image = "https://teeru-salon-collective.gullapudinagendra.workers.dev/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
+      image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Curly and Textured Boys") {
-      image = "https://teeru-salon-collective.gullapudinagendra.workers.dev/images/teeru/kids/curly-textured-boys/" + curlyTexturedBoysFiles[name] + ".png";
+      image = "/images/teeru/kids/curly-textured-boys/" + curlyTexturedBoysFiles[name] + ".png";
       imagePosition = "center center";
     } else if (category === "Curly and Textured Girls") {
-      image = "https://teeru-salon-collective.gullapudinagendra.workers.dev/images/teeru/kids/curly-textured-girls/" + curlyGirlsFiles[name] + ".png";
+      image = "/images/teeru/kids/curly-textured-girls/" + curlyGirlsFiles[name] + ".png";
       imagePosition = "center center";
     }
 
