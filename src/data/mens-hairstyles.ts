@@ -12,5 +12,18 @@ const items: Record<string,string[]> = {
   'Statement and Fashion': ['Mohawk','Faux Hawk','Skin Fade','Burst Fade','Design Fade','Platinum Crop','Disconnected Undercut','Dyed Fringe']
 };
 const files = ['formal-professional','military-inspired','police-uniformed','modern-gen-z','casual-everyday','smart-casual','curly-textured','long-expressive','traditional-conservative','statement-fashion'];
-export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: '/images/teeru/men/' + files[categoryIndex] + '.png', imagePosition: (index % 4 * 33.33) + '% ' + (index < 4 ? '0%' : '100%') })));
+const individualFiles: Record<string, Record<string, string>> = {
+  'Formal and Professional': {
+    'Classic Side Part':'classic-side-part.png','Slick Back':'slick-back.png','Ivy League':'ivy-league.png','Modern Comb Over':'modern-comb-over.png',
+    'Executive Contour':'executive-contour.png','Side Swept':'side-swept.png','Pompadour':'pompadour.png','Business Cut':'business-cut.png'
+  },
+  'Military Inspired': {
+    'Buzz Cut':'buzz-cut.png','High and Tight':'high-and-tight.png','Regulation Cut':'regulation-cut.png','Flat Top':'flat-top.png',
+    'Crew Cut':'crew-cut.png','Induction Cut':'induction-cut.png','Burr Cut':'burr-cut.png','High Fade':'high-fade.png'
+  }
+};
+export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: individualFiles[category]?.[name]
+        ? '/images/teeru/men/' + files[categoryIndex] + '/' + individualFiles[category][name]
+        : '/images/teeru/men/' + files[categoryIndex] + '.png',
+      imagePosition: 'center center' })));
 
