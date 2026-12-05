@@ -1,0 +1,1 @@
+Men catalogue image paths are served from the verified GitHub catalogue files. This file records the deployment trigger for the current catalogue mapping.
