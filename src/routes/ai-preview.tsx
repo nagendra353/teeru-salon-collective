@@ -1,3 +1,4 @@
+// Production catalogue bundle refresh: 2026-12-05
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
