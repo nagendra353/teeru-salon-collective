@@ -21,6 +21,18 @@ const individualFiles: Record<string, Record<string, string>> = {
     'Buzz Cut':'buzz-cut.png','High and Tight':'high-and-tight.png','Regulation Cut':'regulation-cut.png','Flat Top':'flat-top.png',
     'Crew Cut':'crew-cut.png','Induction Cut':'induction-cut.png','Burr Cut':'burr-cut.png','High Fade':'high-fade.png'
   }
+  'Long and Expressive': {
+    'Shoulder-Length Hair':'shoulder-length-hair.png','Long Layers':'long-layers.png','Man Bun':'man-bun.png','Top Knot':'top-knot.png',
+    'Ponytail':'ponytail.png','Long Wavy Hair':'long-wavy-hair.png','Long Straight Hair':'long-straight-hair.png','Shag Haircut':'shag-haircut.png'
+  },
+  'Traditional and Conservative': {
+    'Classic Scissor Cut':'classic-scissor-cut.png','Short Side Part':'short-side-part.png','Regular Haircut':'regular-haircut.png','Tapered Crew Cut':'tapered-crew-cut.png',
+    'Neat Fringe':'neat-fringe.png','Short Caesar':'short-caesar.png','Classic Brush Up':'classic-brush-up.png','Business Cut':'business-cut.png'
+  },
+  'Statement and Fashion': {
+    'Mohawk':'mohawk.png','Faux Hawk':'faux-hawk.png','Skin Fade':'skin-fade.png','Burst Fade':'burst-fade.png',
+    'Design Fade':'design-fade.png','Platinum Crop':'platinum-crop.png','Disconnected Undercut':'disconnected-undercut.png','Dyed Fringe':'dyed-fringe.png'
+  },
 };
 export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: individualFiles[category]?.[name]
         ? '/images/teeru/men/' + files[categoryIndex] + '/' + individualFiles[category][name]
