@@ -1,0 +1,1 @@
+Women Statement and Fashion images use the dedicated folder mapping.
