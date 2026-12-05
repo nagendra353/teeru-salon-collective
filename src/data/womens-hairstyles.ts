@@ -18,3 +18,5 @@ export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatM
   : "/images/teeru/women/" + files[ci] + ".png",
 imagePosition: category === "Statement and Fashion" ? "center center" : (i%4*33.33)+"% "+(i<4?"0%":"100%")})));
 
+
+// Catalogue mapping version: statement-fashion-v2
