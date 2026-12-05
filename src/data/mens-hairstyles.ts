@@ -14,8 +14,8 @@ const items: Record<string,string[]> = {
 const files = ['formal-professional','military-inspired','police-uniformed','modern-gen-z','casual-everyday','smart-casual','curly-textured','long-expressive','traditional-conservative','statement-fashion'];
 const individualFiles: Record<string, Record<string, string>> = {
   'Formal and Professional': {
-    'Classic Side Part':'classic-side-part.png','Slick Back':'slick-back.png','Ivy League':'ivy-league.png','Modern Comb Over':'modern-comb-over.png',
-    'Executive Contour':'executive-contour.png','Side Swept':'side-swept.png','Pompadour':'pompadour.png','Business Cut':'business-cut.png'
+    'Classic Side Part':'sleek-side-part.png','Slick Back':'professional-slick-back.png','Ivy League':'ivy-league.png','Modern Comb Over':'formal-comb-over.png',
+    'Executive Contour':'executive-contour.png','Side Swept':'classic-taper.png','Pompadour':'short-pompadour.png','Business Cut':'business-crop.png'
   },
   'Military Inspired': {
     'Buzz Cut':'buzz-cut.png','High and Tight':'high-and-tight.png','Regulation Cut':'regulation-cut.png','Flat Top':'flat-top.png',
