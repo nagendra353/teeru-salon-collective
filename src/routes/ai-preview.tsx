@@ -93,7 +93,7 @@ function Preview() {
   const catalogue = { men: MEN_STYLE_CATALOGUE, women: WOMEN_STYLE_CATALOGUE, kids: KIDS_STYLE_CATALOGUE }[group];
   const statementFashionWomen = ["Undercut Bob","Wolf Cut","Razor Cut","Shaved Side","Asymmetrical Bob","Neon or Coloured Bob","Dramatic Layers","Micro Bangs"].map(name => ({ id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"), name, category:"Statement and Fashion", description:name+" style reference for Teeru salon discovery.", image:"https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/statement-fashion/"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".png", imagePosition:"center center" }));
   const categories = [...new Set(catalogue.map(h => h.category))];
-  const isStatementFashionWomen = group === "women" && category.trim().toLowerCase() === "statement and fashion";
+  const isStatementFashionWomen = category.trim().toLowerCase() === "statement and fashion";
   const sourceCatalogue = isStatementFashionWomen ? statementFashionWomen : catalogue;
   const visibleStyles = sourceCatalogue.filter(h => (category === "All styles" || h.category === category) && h.name.toLowerCase().includes(styleSearch.toLowerCase()));
   const Catalogue = { men: MenStyleCatalogue, women: WomenStyleCatalogue, kids: KidsStyleCatalogue }[group];
