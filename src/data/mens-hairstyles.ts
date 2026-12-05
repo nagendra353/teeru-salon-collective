@@ -34,6 +34,6 @@ const individualFiles: Record<string, Record<string, string>> = {
     'Design Fade':'design-fade.png','Platinum Crop':'platinum-crop.png','Disconnected Undercut':'disconnected-undercut.png','Dyed Fringe':'dyed-fringe.png'
   },
 };
-export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: '/images/teeru/men/' + files[categoryIndex] + '/' + (individualFiles[category]?.[name] ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png'),
+export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names], categoryIndex) => names.map((name, index) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: 'https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/men/' + files[categoryIndex] + '/' + (individualFiles[category]?.[name] ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png'),
       imagePosition: 'center center' })));
 
