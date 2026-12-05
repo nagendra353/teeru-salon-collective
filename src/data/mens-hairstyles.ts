@@ -11,7 +11,18 @@ const items: Record<string,string[]> = {
   'Traditional and Conservative': ['Classic Scissor Cut','Short Side Part','Regular Haircut','Tapered Crew Cut','Neat Fringe','Short Caesar','Classic Brush Up','Business Cut'],
   'Statement and Fashion': ['Mohawk','Faux Hawk','Skin Fade','Burst Fade','Design Fade','Platinum Crop','Disconnected Undercut','Dyed Fringe']
 };
-const files = ['formal-professional','military-inspired','police-uniformed','modern-gen-z','casual-everyday','smart-casual','curly-textured','long-expressive','traditional-conservative','statement-fashion'];
+const categoryFolders: Record<string, string> = {
+  'Formal and Professional': 'formal-professional',
+  'Military Inspired': 'military-inspired',
+  'Police and Uniformed Services': 'police-uniformed',
+  'Modern Gen Z': 'modern-gen-z',
+  'Casual Everyday': 'casual-everyday',
+  'Smart Casual': 'smart-casual',
+  'Curly and Textured': 'curly-textured',
+  'Long and Expressive': 'long-expressive',
+  'Traditional and Conservative': 'traditional-conservative',
+  'Statement and Fashion': 'statement-fashion'
+};
 const individualFiles: Record<string, Record<string, string>> = {
   'Formal and Professional': {
     'Classic Side Part':'sleek-side-part.png','Slick Back':'professional-slick-back.png','Ivy League':'ivy-league.png','Modern Comb Over':'formal-comb-over.png',
