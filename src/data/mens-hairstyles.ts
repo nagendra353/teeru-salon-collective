@@ -20,7 +20,7 @@ const individualFiles: Record<string, Record<string, string>> = {
   'Military Inspired': {
     'Buzz Cut':'buzz-cut.png','High and Tight':'high-and-tight.png','Regulation Cut':'regulation-cut.png','Flat Top':'flat-top.png',
     'Crew Cut':'crew-cut.png','Induction Cut':'induction-cut.png','Burr Cut':'burr-cut.png','High Fade':'high-fade.png'
-  }
+  },
   'Long and Expressive': {
     'Shoulder-Length Hair':'shoulder-length-hair.png','Long Layers':'long-layers.png','Man Bun':'man-bun.png','Top Knot':'top-knot.png',
     'Ponytail':'ponytail.png','Long Wavy Hair':'long-wavy-hair.png','Long Straight Hair':'long-straight-hair.png','Shag Haircut':'shag-haircut.png'
