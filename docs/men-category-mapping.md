@@ -1,0 +1,1 @@
+Men categories use explicit folder mappings in src/data/mens-hairstyles.ts.
