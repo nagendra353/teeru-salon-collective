@@ -249,7 +249,7 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     const email = normalizeEmail(body.email);
     const password = typeof body.password === "string" ? body.password : "";
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
-    if (password.length < 12 || password.length > 128) return json({ error: "Choose a password with at least 12 characters." }, 400);
+    if (password.length < 8 || password.length > 128 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) return json({ error: "Choose a password with at least 8 characters, including a letter, number, and special character." }, 400);
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
     const salt = new Uint8Array(16); crypto.getRandomValues(salt);
