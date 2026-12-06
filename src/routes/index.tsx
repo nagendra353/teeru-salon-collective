@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, CalendarCheck, Crown, MapPin, Search, ShieldCheck, Sparkles, Star, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { SalonCard } from "@/components/site/SalonCard";
 import { CATEGORIES, images, LOCALITIES, SALONS, TESTIMONIALS } from "@/data/teeru";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: () => { throw redirect({ to: "/login" }); },
   head: () => ({
     meta: [
       { title: "TEERU — Your look. Your salon. Your time." },
