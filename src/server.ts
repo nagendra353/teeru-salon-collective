@@ -50,7 +50,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
-  async scheduled(_controller: ScheduledController, env: unknown, _ctx: ExecutionContext) {\n    const typed = env as TeeruWorkerEnv & { BOOKING_EXPIRY_HOURS?: string };\n    await expireRequestedBookings(getDb(typed), Math.max(1, Number(typed.BOOKING_EXPIRY_HOURS ?? 2)));\n  },\n  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async scheduled(_controller: unknown, env: unknown, _ctx: unknown) {
+    const typed = env as TeeruWorkerEnv & { BOOKING_EXPIRY_HOURS?: string };
+    await expireRequestedBookings(getDb(typed), Math.max(1, Number(typed.BOOKING_EXPIRY_HOURS ?? 2)));
+  },
+  async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       if (new URL(request.url).pathname.startsWith("/api/teeru/")) {
         const apiResponse = await handleTeeruApi(request, env as TeeruWorkerEnv);
