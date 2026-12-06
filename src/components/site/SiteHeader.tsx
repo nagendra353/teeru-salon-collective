@@ -8,7 +8,7 @@ import { Logo } from "./Logo";
 const NAV = [
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
-  { to: "/prive", label: "Teeru Privé" },
+  { to: "/prive", label: "Teeru Points" },
 ] as const;
 
 export function SiteHeader() {
