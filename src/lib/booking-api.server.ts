@@ -1,0 +1,78 @@
+import { assertTransition, notificationEventFor, type BookingStatus } from "./booking-status";
+import { D1Database, SessionUser, json, nowIso, randomToken, hash, readJson, safeOrigin, currentUser } from "./teeru-api.server";
+
+type Env = { TEERU_DB?: D1Database };
+const reference = () => "TRU-" + randomToken(8).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase();
+const actor = (role: string) => role === "owner" || role === "manager" ? "owner" : "staff";
+
+async function memberFor(db: D1Database, userId: string, branchId: string) {
+  return db.prepare("SELECT m.role,m.business_id,m.branch_id FROM members m JOIN branches b ON b.id=? AND b.business_id=m.business_id WHERE m.user_id=? AND (m.branch_id IS NULL OR m.branch_id=?) AND b.status='approved' LIMIT 1").bind(branchId, userId, branchId).first<{role:string;business_id:string;branch_id:string|null}>();
+}
+async function event(db: D1Database, bookingId: string, fromStatus: string|null, toStatus: string, actorType: string, actorId: string, reason: string|null) {
+  await db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),bookingId,fromStatus,toStatus,actorType,actorId,reason,nowIso()).run();
+}
+async function notify(db: D1Database, bookingId: string, ev: string, recipient: string, payload: Record<string,unknown> = {}) {
+  await db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),bookingId,ev,"email",recipient,JSON.stringify(payload),nowIso()).run();
+}
+async function transition(db: D1Database, booking: {id:string;status:BookingStatus;customer_user_id:string;branch_id:string;reference:string}, to: BookingStatus, actorType: string, actorId: string, reason: string|null, completionCode?: string) {
+  assertTransition(booking.status, to);
+  const time = nowIso();
+  const codeHash = completionCode ? await hash(completionCode) : null;
+  const result = await db.prepare("UPDATE bookings SET status=?,completion_code_hash=COALESCE(?,completion_code_hash),completion_code_created_at=CASE WHEN ? IS NULL THEN completion_code_created_at ELSE ? END,updated_at=? WHERE id=? AND status=?").bind(to,codeHash,codeHash, time,time,booking.id,booking.status).run();
+  if ((result.meta?.changes ?? 0) !== 1) throw new Error("Booking changed; retry.");
+  await event(db, booking.id, booking.status, to, actorType, actorId, reason);
+  const ev = notificationEventFor(to);
+  if (ev) await notify(db, booking.id, ev, booking.customer_user_id, completionCode ? { completionCode } : {});
+}
+export async function handleBookingApi(request: Request, env: Env, db: D1Database, path: string): Promise<Response|null> {
+  if (!path.startsWith("/api/teeru/bookings")) return null;
+  if (!safeOrigin(request)) return json({error:"Request origin is not allowed."},403);
+  const user = await currentUser(request, db);
+  if (!user) return json({error:"Sign in to manage bookings."},401);
+  if (path === "/api/teeru/bookings" && request.method === "POST") {
+    const body = await readJson(request, 16_000);
+    const branchId=typeof body.branchId==="string"?body.branchId:"", serviceId=typeof body.serviceId==="string"?body.serviceId:"", stylistId=typeof body.stylistId==="string"?body.stylistId:null, bookingDate=typeof body.bookingDate==="string"?body.bookingDate:"", bookingTime=typeof body.bookingTime==="string"?body.bookingTime:"";
+    if (!branchId||!serviceId||!bookingDate||!bookingTime) return json({error:"Branch, service, date and time are required."},400);
+    const service=await db.prepare("SELECT s.id,s.name,s.price_minor,b.id AS branch_id FROM services s JOIN branches b ON b.id=s.branch_id WHERE s.id=? AND s.branch_id=? AND s.status='active' AND b.status='approved' LIMIT 1").bind(serviceId,branchId).first<{id:string;name:string;price_minor:number;branch_id:string}>();
+    if (!service) return json({error:"Service is not available."},400);
+    if (stylistId) { const st=await db.prepare("SELECT id FROM stylists WHERE id=? AND branch_id=? AND status='active'").bind(stylistId,branchId).first(); if (!st) return json({error:"Stylist is not available."},400); }
+    const id=crypto.randomUUID(), ref=reference(), time=nowIso();
+    try {
+      await db.batch([
+        db.prepare("INSERT INTO bookings(id,reference,customer_user_id,branch_id,service_id,service_name_snapshot,service_price_minor_snapshot,stylist_id,booking_date,booking_time,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,? ,?,'requested',?,?)").bind(id,ref,user.id,branchId,service.id,service.name,service.price_minor,stylistId,bookingDate,bookingTime,time,time),
+        db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,null,"requested","customer",user.id,null,time),
+        db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"booking_requested","email",user.email,"{}",time)
+      ]);
+    } catch { return json({error:"That stylist and time is already booked, or the booking is invalid."},409); }
+    return json({booking:{id,reference:ref,status:"requested"}},201);
+  }
+  const match=path.match(/^\/api\/teeru\/bookings\/([^/]+)(?:\/([^/]+))?$/);
+  if (path === "/api/teeru/bookings" && request.method === "GET") {
+    const rows=await db.prepare("SELECT id,reference,branch_id,service_name_snapshot AS serviceName,service_price_minor_snapshot AS priceMinor,stylist_id AS stylistId,booking_date AS bookingDate,booking_time AS bookingTime,status,final_amount_minor AS finalAmountMinor,created_at AS createdAt FROM bookings WHERE customer_user_id=? ORDER BY created_at DESC").bind(user.id).all();
+    return json({bookings:rows.results??[]});
+  }
+  if (!match) return null;
+  const booking=await db.prepare("SELECT id,reference,customer_user_id,branch_id,status,completion_code_hash FROM bookings WHERE id=? LIMIT 1").bind(match[1]).first<{id:string;reference:string;customer_user_id:string;branch_id:string;status:BookingStatus;completion_code_hash:string|null}>();
+  if (!booking) return json({error:"Booking not found."},404);
+  if (match[2] === "cancel" && request.method === "POST") {
+    if (booking.customer_user_id!==user.id) return json({error:"You can only cancel your own bookings."},403);
+    try { await transition(db,booking,"cancelled","customer",user.id,"Customer cancelled"); return json({ok:true}); } catch { return json({error:"This booking cannot be cancelled now."},409); }
+  }
+  if (match[2] === "status" && request.method === "POST") {
+    const member=await memberFor(db,user.id,booking.branch_id);
+    if (!member) return json({error:"You are not authorised for this branch."},403);
+    const body=await readJson(request,16_000), to=typeof body.status==="string"?body.status as BookingStatus:"" ;
+    if (!["confirmed","declined","completed","no_show"].includes(to)) return json({error:"Invalid booking status."},400);
+    let code: string|undefined;
+    if (to==="confirmed") code=String(Math.floor(100000+Math.random()*900000));
+    if (to==="completed") {
+      if (!booking.completion_code_hash || typeof body.completionCode!=="string" || (await hash(body.completionCode))!==booking.completion_code_hash) return json({error:"Completion code is invalid."},400);
+    }
+    try { await transition(db,booking,to,actor(member.role),user.id,typeof body.reason==="string"?body.reason:null,code); return json({ok:true,completionCode:to==="confirmed"?code:undefined}); } catch { return json({error:"Invalid status transition."},409); }
+  }
+  if (request.method==="GET") {
+    if (booking.customer_user_id!==user.id) { const member=await memberFor(db,user.id,booking.branch_id); if (!member) return json({error:"You are not authorised to view this booking."},403); }
+    return json({booking});
+  }
+  return null;
+}
