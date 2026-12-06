@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 type Props = { role: "customer" | "owner" | "admin"; mode?: "login" | "signup" };
@@ -12,7 +12,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
   const [busy, setBusy] = useState(false);
   const isSignup = mode === "signup";
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
       method: "POST", credentials: "include", headers: { "content-type": "application/json" },
