@@ -21,6 +21,8 @@ export interface TeeruWorkerEnv {
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
   RAZORPAY_WEBHOOK_SECRET?: string;
+  SMS_API_KEY?: string;
+  WHATSAPP_TOKEN?: string;
   TEERU_CREDIT_PACKS?: string;
 }
 
