@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiPreviewRouteImport } from './routes/ai-preview'
 import { Route as PriveRouteImport } from './routes/prive'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as OwnerSignupRouteImport } from './routes/owner.signup'
 import { Route as OwnerLoginRouteImport } from './routes/owner.login'
@@ -73,6 +74,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookSalonIdRoute = BookSalonIdRouteImport.update({
   id: '/book/$salonId',
   path: '/book/$salonId',
@@ -91,6 +97,9 @@ const SalonsSalonIdRoute = SalonsSalonIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/login': typeof LoginRoute
+  '/login': typeof LoginRoute
   '/ai-preview': typeof AiPreviewRoute
   '/prive': typeof PriveRoute
   '/admin/login': typeof AdminLoginRoute
@@ -176,6 +185,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -272,6 +288,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LoginRoute: LoginRoute,
   AiPreviewRoute: AiPreviewRoute,
   PriveRoute: PriveRoute,
   AdminLoginRoute: AdminLoginRoute,
