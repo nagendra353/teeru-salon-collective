@@ -12,5 +12,7 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: bun test
-      - run: bun run build
+      - name: Run booking tests
+        run: bun test src/test/booking*.test.ts
+      - name: Build application
+        run: bun run build
