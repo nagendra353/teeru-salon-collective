@@ -12,9 +12,9 @@ import { getMember, saveMember, type PriveMember } from "@/lib/demo-store";
 
 export const Route = createFileRoute("/prive")({
   head: () => ({ meta: [
-    { title: "Teeru Privé loyalty rewards — TEERU" },
+    { title: "Teeru Points loyalty rewards — TEERU" },
     { name: "description", content: "Earn points on salon visits and climb Silver, Gold and Black tiers." },
-    { property: "og:title", content: "Teeru Privé — TEERU" },
+    { property: "og:title", content: "Teeru Points — TEERU" },
     { property: "og:description", content: "Salon loyalty rewards in Hyderabad." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -33,20 +33,20 @@ function Prive() {
 
   const join = (e: React.FormEvent) => { e.preventDefault(); const r = customerSchema.safeParse({ name, phone });
     if (!r.success) return setErr(r.error.issues[0]?.message ?? "Invalid");
-    const nm = { name: name.trim(), phone: phone.trim(), points: 1940, joinedAt: new Date().toISOString(), redeemed: [] }; saveMember(nm); setM(nm); setErr(""); toast.success("Welcome to Teeru Privé (demo)"); };
-  const redeem = (id: string, cost: number, label: string) => { if (!m) { toast("Join Privé first to redeem"); return; }
+    const nm = { name: name.trim(), phone: phone.trim(), points: 1940, joinedAt: new Date().toISOString(), redeemed: [] }; saveMember(nm); setM(nm); setErr(""); toast.success("Welcome to Teeru Points (demo)"); };
+  const redeem = (id: string, cost: number, label: string) => { if (!m) { toast("Join Points first to redeem"); return; }
     if (m.points < cost) { toast.error("Not enough points yet"); return; }
     const nm = { ...m, points: m.points - cost, redeemed: [...m.redeemed, id] }; saveMember(nm); setM(nm); toast.success(`${label} reserved (demo — not yet fulfilled)`); };
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-12 md:px-8">
       <DemoBadge>Demo values — rewards not yet fulfilled</DemoBadge>
-      <h1 className="mt-3 text-5xl">Teeru <em className="text-gold">Privé</em></h1>
+      <h1 className="mt-3 text-5xl">Teeru <em className="text-gold">Points</em></h1>
       <div className="mt-8 grid gap-10 lg:grid-cols-2">
         <div className="space-y-6">
           <PriveCardVisual name={m?.name ?? "Demo Member"} tier={tier.name} points={pts} />
           <div className="surface p-5"><div className="flex justify-between text-sm"><span>{tier.name}</span><span className="text-muted-foreground">{next ? `${next.min - pts} pts to ${next.name}` : "Top tier"}</span></div><Progress value={pct} className="mt-3" /></div>
-          {!m && <form onSubmit={join} noValidate className="surface space-y-3 p-5"><p className="font-display text-2xl">Join Privé</p>
+          {!m && <form onSubmit={join} noValidate className="surface space-y-3 p-5"><p className="font-display text-2xl">Join Points</p>
             <Input placeholder="Name" aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />
             <Input placeholder="Mobile" aria-label="Mobile" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
             {err && <p className="text-sm text-destructive">{err}</p>}<Button variant="gold" type="submit" className="w-full">Join (demo)</Button></form>}
