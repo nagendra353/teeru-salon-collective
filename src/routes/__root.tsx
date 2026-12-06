@@ -127,7 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const location = useLocation();
-  const authOnly = location.pathname === "/login" || location.pathname.startsWith("/customer/") || location.pathname.startsWith("/owner/") || location.pathname.startsWith("/admin/");
+  const authOnly = location.pathname === "/login" || location.pathname === "/customer/login" || location.pathname === "/customer/signup" || location.pathname === "/owner/login" || location.pathname === "/owner/signup" || location.pathname === "/admin/login";
 
   return (
     <QueryClientProvider client={queryClient}>
