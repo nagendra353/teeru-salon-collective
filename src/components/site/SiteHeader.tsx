@@ -10,6 +10,7 @@ const NAV = [
   { to: "/ai-preview", label: "AI hairstyle" },
   { to: "/prive", label: "Teeru Points" },
   { to: "/profile", label: "My Profile" },
+  { to: "/owner/dashboard", label: "Owner dashboard" },
 ] as const;
 
 export function SiteHeader() {
