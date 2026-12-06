@@ -1,4 +1,5 @@
-// Final catalogue mapping guard: 2026-12-05
+// Final catalogue mapping guard: 2026-12-06
+// Route bundle refresh: Statement and Fashion must render only the eight women styles
 // Force fresh production bundle: corrected women Statement and Fashion mapping
 // Production catalogue bundle refresh: 2026-12-05
 import { createFileRoute, Link } from "@tanstack/react-router";
