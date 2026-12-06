@@ -48,7 +48,14 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   }
   const match=path.match(/^\/api\/teeru\/bookings\/([^/]+)(?:\/([^/]+))?$/);
   if (path === "/api/teeru/bookings" && request.method === "GET") {
-    const rows=await db.prepare("SELECT id,reference,branch_id,service_name_snapshot AS serviceName,service_price_minor_snapshot AS priceMinor,stylist_id AS stylistId,booking_date AS bookingDate,booking_time AS bookingTime,status,final_amount_minor AS finalAmountMinor,created_at AS createdAt FROM bookings WHERE customer_user_id=? ORDER BY created_at DESC").bind(user.id).all();
+    const branchId = new URL(request.url).searchParams.get("branchId");
+    if (branchId) {
+      const member = await memberFor(db, user.id, branchId);
+      if (!member) return json({error:"You are not authorised for this branch."},403);
+      const rows = await db.prepare("SELECT id,reference,customer_user_id AS customerUserId,branch_id AS branchId,service_name_snapshot AS serviceName,service_price_minor_snapshot AS priceMinor,stylist_id AS stylistId,booking_date AS bookingDate,booking_time AS bookingTime,status,final_amount_minor AS finalAmountMinor,created_at AS createdAt FROM bookings WHERE branch_id=? ORDER BY booking_date,booking_time").bind(branchId).all();
+      return json({bookings:rows.results??[]});
+    }
+    const rows=await db.prepare("SELECT id,reference,branch_id AS branchId,service_name_snapshot AS serviceName,service_price_minor_snapshot AS priceMinor,stylist_id AS stylistId,booking_date AS bookingDate,booking_time AS bookingTime,status,final_amount_minor AS finalAmountMinor,created_at AS createdAt FROM bookings WHERE customer_user_id=? ORDER BY created_at DESC").bind(user.id).all();
     return json({bookings:rows.results??[]});
   }
   if (!match) return null;
