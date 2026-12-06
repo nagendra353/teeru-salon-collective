@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiPreviewRouteImport } from './routes/ai-preview'
 import { Route as PriveRouteImport } from './routes/prive'
+import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as BookSalonIdRouteImport } from './routes/book.$salonId'
 import { Route as SalonsIndexRouteImport } from './routes/salons.index'
@@ -37,6 +38,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerDashboardRoute = OwnerDashboardRouteImport.update({
+  id: '/owner/dashboard',
+  path: '/owner/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookSalonIdRoute = BookSalonIdRouteImport.update({
   id: '/book/$salonId',
   path: '/book/$salonId',
@@ -57,6 +63,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
   '/prive': typeof PriveRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
   '/profile': typeof ProfileRoute
   '/book/$salonId': typeof BookSalonIdRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
@@ -143,6 +152,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner/dashboard': {
+      id: '/owner/dashboard'
+      path: '/owner/dashboard'
+      fullPath: '/owner/dashboard'
+      preLoaderRoute: typeof OwnerDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prive': {
       id: '/prive'
       path: '/prive'
@@ -178,6 +194,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiPreviewRoute: AiPreviewRoute,
   PriveRoute: PriveRoute,
+  OwnerDashboardRoute: OwnerDashboardRoute,
   ProfileRoute: ProfileRoute,
   BookSalonIdRoute: BookSalonIdRoute,
   SalonsSalonIdRoute: SalonsSalonIdRoute,
