@@ -15,8 +15,10 @@ const categories:Record<string,string[]>= {
 const files=["formal-professional","military-inspired","police-uniformed","modern-gen-z","casual-everyday","smart-casual","curly-textured","long-elegant","traditional-conservative","bridal-festive","short-low-maintenance","statement-fashion"];
 export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatMap(([category,names],ci)=>names.map((name,i)=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,category,description:name+" style reference for Teeru salon discovery.",image: category === "Statement and Fashion"
   ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/statement-fashion/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
-  : "/images/teeru/women/" + files[ci] + ".png",
-imagePosition: category === "Statement and Fashion" ? "center center" : (i%4*33.33)+"% "+(i<4?"0%":"100%")})));
+  : category === "Traditional and Conservative"
+    ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/traditional-conservative/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
+    : "/images/teeru/women/" + files[ci] + ".png",
+imagePosition: category === "Statement and Fashion" || category === "Traditional and Conservative" ? "center center" : (i%4*33.33)+"% "+(i<4?"0%":"100%")})));
 
 
-// Catalogue mapping version: statement-fashion-v2
+// Catalogue mapping version: traditional-conservative-individual-v1
