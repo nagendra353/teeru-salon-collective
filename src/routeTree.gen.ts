@@ -12,6 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiPreviewRouteImport } from './routes/ai-preview'
 import { Route as PriveRouteImport } from './routes/prive'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as OwnerSignupRouteImport } from './routes/owner.signup'
+import { Route as OwnerLoginRouteImport } from './routes/owner.login'
+import { Route as CustomerSignupRouteImport } from './routes/customer.signup'
+import { Route as CustomerLoginRouteImport } from './routes/customer.login'
 import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as BookSalonIdRouteImport } from './routes/book.$salonId'
@@ -43,6 +48,31 @@ const OwnerDashboardRoute = OwnerDashboardRouteImport.update({
   path: '/owner/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CustomerLoginRoute = CustomerLoginRouteImport.update({
+  id: '/customer/login',
+  path: '/customer/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerSignupRoute = CustomerSignupRouteImport.update({
+  id: '/customer/signup',
+  path: '/customer/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerLoginRoute = OwnerLoginRouteImport.update({
+  id: '/owner/login',
+  path: '/owner/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerSignupRoute = OwnerSignupRouteImport.update({
+  id: '/owner/signup',
+  path: '/owner/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookSalonIdRoute = BookSalonIdRouteImport.update({
   id: '/book/$salonId',
   path: '/book/$salonId',
@@ -63,6 +93,21 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
   '/prive': typeof PriveRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/owner/signup': typeof OwnerSignupRoute
+  '/owner/login': typeof OwnerLoginRoute
+  '/customer/signup': typeof CustomerSignupRoute
+  '/customer/login': typeof CustomerLoginRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/owner/signup': typeof OwnerSignupRoute
+  '/owner/login': typeof OwnerLoginRoute
+  '/customer/signup': typeof CustomerSignupRoute
+  '/customer/login': typeof CustomerLoginRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/owner/signup': typeof OwnerSignupRoute
+  '/owner/login': typeof OwnerLoginRoute
+  '/customer/signup': typeof CustomerSignupRoute
+  '/customer/login': typeof CustomerLoginRoute
   '/owner/dashboard': typeof OwnerDashboardRoute
   '/owner/dashboard': typeof OwnerDashboardRoute
   '/owner/dashboard': typeof OwnerDashboardRoute
@@ -159,6 +204,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/customer/login': {
+      id: '/customer/login'
+      path: '/customer/login'
+      fullPath: '/customer/login'
+      preLoaderRoute: typeof CustomerLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customer/signup': {
+      id: '/customer/signup'
+      path: '/customer/signup'
+      fullPath: '/customer/signup'
+      preLoaderRoute: typeof CustomerSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/login': {
+      id: '/owner/login'
+      path: '/owner/login'
+      fullPath: '/owner/login'
+      preLoaderRoute: typeof OwnerLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/signup': {
+      id: '/owner/signup'
+      path: '/owner/signup'
+      fullPath: '/owner/signup'
+      preLoaderRoute: typeof OwnerSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prive': {
       id: '/prive'
       path: '/prive'
@@ -194,6 +274,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiPreviewRoute: AiPreviewRoute,
   PriveRoute: PriveRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  OwnerSignupRoute: OwnerSignupRoute,
+  OwnerLoginRoute: OwnerLoginRoute,
+  CustomerSignupRoute: CustomerSignupRoute,
+  CustomerLoginRoute: CustomerLoginRoute,
   OwnerDashboardRoute: OwnerDashboardRoute,
   ProfileRoute: ProfileRoute,
   BookSalonIdRoute: BookSalonIdRoute,
