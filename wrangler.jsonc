@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "teeru-salon-collective",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "TEERU_DB",
+      "database_name": "teeru_accounts",
+      "database_id": "f54c1e24-c243-41b3-b9ca-aaf17314a8e8"
+    }
+  ],
+  "assets": {
+    "directory": "./.output/public"
+  }
+}
