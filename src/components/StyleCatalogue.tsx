@@ -1,3 +1,4 @@
+// Fresh deployment trigger: 2026-12-06
 import { useState } from 'react';
 import { Scissors, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
