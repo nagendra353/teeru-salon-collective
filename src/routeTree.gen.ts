@@ -58,8 +58,6 @@ export interface FileRoutesByFullPath {
   '/ai-preview': typeof AiPreviewRoute
   '/prive': typeof PriveRoute
   '/profile': typeof ProfileRoute
-  '/profile': typeof ProfileRoute
-  '/profile': typeof ProfileRoute
   '/book/$salonId': typeof BookSalonIdRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
   '/salons/': typeof SalonsIndexRoute
@@ -68,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
   '/prive': typeof PriveRoute
+  '/profile': typeof ProfileRoute
   '/book/$salonId': typeof BookSalonIdRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
   '/salons': typeof SalonsIndexRoute
@@ -87,6 +86,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ai-preview'
     | '/prive'
+    | '/profile'
     | '/book/$salonId'
     | '/salons/$salonId'
     | '/salons/'
@@ -95,6 +95,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ai-preview'
     | '/prive'
+    | '/profile'
     | '/book/$salonId'
     | '/salons/$salonId'
     | '/salons'
@@ -103,6 +104,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ai-preview'
     | '/prive'
+    | '/profile'
     | '/book/$salonId'
     | '/salons/$salonId'
     | '/salons/'
@@ -112,6 +114,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiPreviewRoute: typeof AiPreviewRoute
   PriveRoute: typeof PriveRoute
+  ProfileRoute: typeof ProfileRoute
   BookSalonIdRoute: typeof BookSalonIdRoute
   SalonsSalonIdRoute: typeof SalonsSalonIdRoute
   SalonsIndexRoute: typeof SalonsIndexRoute
