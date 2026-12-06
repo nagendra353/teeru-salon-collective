@@ -1,4 +1,5 @@
 import { ALLOWED_MIME, FAL_HAIR_ENDPOINT, HAIR_COLORS, MAX_IMAGE_BYTES, TARGET_HAIRSTYLES } from "./hair-change";
+import { handleBookingApi } from "./booking-api.server";
 
 interface D1Result<T = unknown> {
   results?: T[];
@@ -10,7 +11,7 @@ interface D1Statement {
   all<T = unknown>(): Promise<D1Result<T>>;
   run<T = unknown>(): Promise<D1Result<T>>;
 }
-interface D1Database {
+export interface D1Database {
   prepare(sql: string): D1Statement;
   batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>;
 }
@@ -30,7 +31,7 @@ interface UserRow {
   password_hash: string;
   credits: number;
 }
-interface SessionUser { id: string; email: string; credits: number }
+export interface SessionUser { id: string; email: string; credits: number }
 interface CreditPack { id: string; name: string; credits: number; amountPaise: number; currency: "INR" }
 
 const SESSION_COOKIE = "teeru_session";
@@ -38,15 +39,15 @@ const SESSION_TTL = 30 * 24 * 60 * 60;
 const PBKDF2_ITERATIONS = 250_000;
 const encoder = new TextEncoder();
 
-const json = (body: unknown, status = 200, headers?: HeadersInit) =>
+export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) } });
 const noStore = (headers: Headers) => { headers.set("cache-control", "no-store"); };
-const nowIso = () => new Date().toISOString();
+export const nowIso = () => new Date().toISOString();
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 const fromHex = (s: string) => Uint8Array.from(s.match(/.{2}/g) ?? [], x => parseInt(x, 16));
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-const randomToken = (size = 32) => { const b = new Uint8Array(size); crypto.getRandomValues(b); return base64url(b); };
-const hash = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text))));
+export const randomToken = (size = 32) => { const b = new Uint8Array(size); crypto.getRandomValues(b); return base64url(b); };
+export const hash = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text))));
 const constantTimeEqual = (a: string, b: string) => {
   const aa = encoder.encode(a); const bb = encoder.encode(b);
   let diff = aa.length ^ bb.length;
@@ -72,15 +73,15 @@ const getCookie = (request: Request, name: string) => {
   return null;
 };
 const cookie = (token: string, maxAge: number) => SESSION_COOKIE + "=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
-const getDb = (env: TeeruWorkerEnv) => {
+export const getDb = (env: TeeruWorkerEnv) => {
   if (!env.TEERU_DB) throw new Error("Teeru customer storage is not connected.");
   return env.TEERU_DB;
 };
-const safeOrigin = (request: Request) => {
+export const safeOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
   return !origin || origin === new URL(request.url).origin;
 };
-const readJson = async (request: Request, maxBytes = 9 * 1024 * 1024) => {
+export const readJson = async (request: Request, maxBytes = 9 * 1024 * 1024) => {
   const length = Number(request.headers.get("content-length") ?? "0");
   if (length > maxBytes) throw new Error("Request is too large.");
   return await request.json() as Record<string, unknown>;
@@ -88,7 +89,7 @@ const readJson = async (request: Request, maxBytes = 9 * 1024 * 1024) => {
 const normalizeEmail = (email: unknown) => typeof email === "string" ? email.trim().toLowerCase() : "";
 const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-async function currentUser(request: Request, db: D1Database): Promise<SessionUser | null> {
+export async function currentUser(request: Request, db: D1Database): Promise<SessionUser | null> {
   const token = getCookie(request, SESSION_COOKIE);
   if (!token || token.length > 128) return null;
   const tokenHash = await hash(token);
@@ -235,7 +236,7 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
   const db = getDb(env);
 
-  if (path === "/api/teeru/account" && request.method === "GET") {
+  const bookingResponse = await handleBookingApi(request, env, db, path);\n  if (bookingResponse) return bookingResponse;\n\n  if (path === "/api/teeru/account" && request.method === "GET") {
     return json({ account: await currentUser(request, db) });
   }
   if (path === "/api/teeru/auth/signup" && request.method === "POST") {
