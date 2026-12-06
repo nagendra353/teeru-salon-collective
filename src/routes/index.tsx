@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "TEERU — Your look. Your salon. Your time." },
-      { name: "description", content: "Discover Hyderabad salons by locality, compare prices and ratings, book online, preview hairstyles and earn Teeru Privé rewards." },
+      { name: "description", content: "Discover Hyderabad salons by locality, compare prices and ratings, book online, preview hairstyles and earn Teeru Points rewards." },
       { property: "og:title", content: "TEERU — Your look. Your salon. Your time." },
       { property: "og:description", content: "Hyderabad's premium salon discovery and booking experience." },
       { property: "og:type", content: "website" },
@@ -65,7 +65,7 @@ function Hero() {
                 <p className="text-xs text-muted-foreground">The Gentry · Kondapur</p>
               </div>
             </div>
-            <div className="mt-3 flex items-center justify-between text-xs"><span className="text-primary">+65 Privé points</span><span className="text-muted-foreground">Sample</span></div>
+            <div className="mt-3 flex items-center justify-between text-xs"><span className="text-primary">+65 Points</span><span className="text-muted-foreground">Sample</span></div>
           </motion.div>
           <motion.div style={{ y: y1 }} className="surface absolute left-[30%] top-6 flex items-center gap-2 rounded-full px-4 py-2 text-sm">
             <Star className="size-4 fill-primary text-primary" /> 4.9 · Maison Noir
@@ -88,7 +88,7 @@ function Home() {
             [MapPin, "8 localities", "Across West Hyderabad"],
             [Search, "Compare honestly", "Prices, ratings & hours"],
             [CalendarCheck, "Book in 60s", "Pick a slot that suits you"],
-            [Crown, "Earn on repeat", "Teeru Privé rewards"],
+            [Crown, "Earn on repeat", "Teeru Points rewards"],
           ].map(([Icon, t, s]) => {
             const I = Icon as typeof MapPin;
             return (
@@ -145,7 +145,7 @@ function Home() {
             {[
               ["01", "Discover", "Browse salons by locality, service, price and rating."],
               ["02", "Preview", "Try a hairstyle on your own photo before you go."],
-              ["03", "Book & earn", "Choose a stylist and slot, then collect Privé points."],
+              ["03", "Book & earn", "Choose a stylist and slot, then collect Points."],
             ].map(([n, t, d], i) => (
               <Reveal key={n} delay={i * 0.1} className="surface p-8">
                 <p className="font-display text-5xl text-gold">{n}</p>
@@ -181,9 +181,9 @@ function Home() {
           <div className="relative grid items-center gap-10 md:grid-cols-2">
             <div>
               <p className="eyebrow">Loyalty programme</p>
-              <h2 className="mt-3 text-4xl md:text-5xl">Teeru <em className="text-gold">Privé</em></h2>
+              <h2 className="mt-3 text-4xl md:text-5xl">Teeru <em className="text-gold">Points</em></h2>
               <p className="mt-4 max-w-md text-muted-foreground">Earn points on every visit, climb from Silver to Gold to Black, and unlock treats at partner salons.</p>
-              <Button asChild variant="gold" size="xl" className="mt-8"><Link to="/prive">Explore Privé <ArrowRight /></Link></Button>
+              <Button asChild variant="gold" size="xl" className="mt-8"><Link to="/prive">Explore Points <ArrowRight /></Link></Button>
             </div>
             <PriveCardVisual />
           </div>
@@ -216,7 +216,7 @@ export function PriveCardVisual({ name = "Your Name", tier = "Gold", points = 19
         <span className="font-display text-2xl font-semibold tracking-[0.3em]">TEERU</span>
         <span className="text-xs font-bold uppercase tracking-[0.2em]">{tier}</span>
       </div>
-      <p className="mt-1 font-display text-lg italic">Privé</p>
+      <p className="mt-1 font-display text-lg italic">Points</p>
       <div className="absolute inset-x-6 bottom-6 flex items-end justify-between">
         <div><p className="text-[0.65rem] uppercase tracking-widest opacity-70">Member</p><p className="font-semibold">{name}</p></div>
         <div className="text-right"><p className="text-[0.65rem] uppercase tracking-widest opacity-70">Points</p><p className="font-display text-2xl font-semibold">{points.toLocaleString("en-IN")}</p></div>
