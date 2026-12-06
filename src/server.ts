@@ -1,5 +1,6 @@
 import "./lib/error-capture";
-import { handleTeeruApi, type TeeruWorkerEnv } from "./lib/teeru-api.server";
+import { handleTeeruApi, type TeeruWorkerEnv, getDb } from "./lib/teeru-api.server";
+import { expireRequestedBookings } from "./lib/booking-cron";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -49,6 +50,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
+  async scheduled(_controller: unknown, env: unknown, _ctx: unknown) {
+    const typed = env as TeeruWorkerEnv & { BOOKING_EXPIRY_HOURS?: string };
+    await expireRequestedBookings(getDb(typed), Math.max(1, Number(typed.BOOKING_EXPIRY_HOURS ?? 2)));
+  },
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       if (new URL(request.url).pathname.startsWith("/api/teeru/")) {
