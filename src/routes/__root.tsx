@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -125,14 +126,16 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const location = useLocation();
+  const authOnly = location.pathname === "/login" || location.pathname.startsWith("/customer/") || location.pathname.startsWith("/owner/") || location.pathname.startsWith("/admin/");
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-      <SiteHeader />
+      {!authOnly && <SiteHeader />}
       <main id="main"><Outlet /></main>
-      <SiteFooter />
+      {!authOnly && <SiteFooter />}
       <Toaster />
     </QueryClientProvider>
   );
