@@ -41,7 +41,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
       await db.batch([
         db.prepare("INSERT INTO bookings(id,reference,customer_user_id,branch_id,service_id,service_name_snapshot,service_price_minor_snapshot,stylist_id,booking_date,booking_time,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,? ,?,'requested',?,?)").bind(id,ref,user.id,branchId,service.id,service.name,service.price_minor,stylistId,bookingDate,bookingTime,time,time),
         db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,null,"requested","customer",user.id,null,time),
-        db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"booking_requested","email",user.email,"{}",time)
+        db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) SELECT ?,?,?,'email',u.email,?,? FROM members m JOIN users u ON u.id=m.user_id WHERE m.business_id=(SELECT business_id FROM branches WHERE id=?) AND (m.branch_id IS NULL OR m.branch_id=?)").bind(crypto.randomUUID(),id,"booking_requested","{}",time,branchId,branchId)
       ]);
     } catch { return json({error:"That stylist and time is already booked, or the booking is invalid."},409); }
     return json({booking:{id,reference:ref,status:"requested"}},201);
