@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "TEERU — Salon discovery & booking in Hyderabad" },
-      { name: "description", content: "Discover, compare and book Hyderabad salons. Preview hairstyles and earn Teeru Privé rewards." },
+      { name: "description", content: "Discover, compare and book Hyderabad salons. Preview hairstyles and earn Teeru Points rewards." },
       { name: "author", content: "TEERU" },
       { property: "og:title", content: "TEERU — Salon discovery & booking in Hyderabad" },
       { property: "og:description", content: "Discover, compare and book Hyderabad salons." },
