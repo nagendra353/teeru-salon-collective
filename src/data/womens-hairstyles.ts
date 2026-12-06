@@ -17,8 +17,10 @@ export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatM
   ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/statement-fashion/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
   : category === "Traditional and Conservative"
     ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/traditional-conservative/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
-    : "/images/teeru/women/" + files[ci] + ".png",
-imagePosition: category === "Statement and Fashion" || category === "Traditional and Conservative" ? "center center" : (i%4*33.33)+"% "+(i<4?"0%":"100%")})));
+    : category === "Bridal and Festive"
+      ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/bridal-festive/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
+      : "/images/teeru/women/" + files[ci] + ".png",
+imagePosition: category === "Statement and Fashion" || category === "Traditional and Conservative" || category === "Bridal and Festive" ? "center center" : (i%4*33.33)+"% "+(i<4?"0%":"100%")})));
 
 
-// Catalogue mapping version: traditional-conservative-individual-v1
+// Catalogue mapping version: traditional-and-bridal-individual-v2
