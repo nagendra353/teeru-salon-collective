@@ -14,14 +14,19 @@ export function RoleAuth({ role, mode = "login" }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
-    const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
-      method: "POST", credentials: "include", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password, ...(isSignup ? { name, requestedRole: role } : {}) }),
-    });
-    const payload = await response.json() as { error?: string };
-    setBusy(false);
-    if (!response.ok) return setError(payload.error ?? "Authentication failed.");
-    navigate({ to: role === "owner" ? "/owner/dashboard" : role === "admin" ? "/admin/dashboard" : "/profile" });
+    try {
+      const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
+        method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password, ...(isSignup ? { name, requestedRole: role } : {}) }),
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) return setError(payload.error ?? "Authentication failed.");
+      navigate({ to: role === "owner" ? "/owner/dashboard" : role === "admin" ? "/admin/dashboard" : "/profile" });
+    } catch {
+      setError("We could not reach Teeru. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center px-5 py-12">
