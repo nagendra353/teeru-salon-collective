@@ -59,7 +59,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
     return json({bookings:rows.results??[]});
   }
   if (!match) return null;
-  const booking=await db.prepare("SELECT id,reference,customer_user_id,branch_id,status FROM bookings WHERE id=? LIMIT 1").bind(match[1]).first<{id:string;reference:string;customer_user_id:string;branch_id:string;status:BookingStatus;completion_code_hash?:never}>();
+  const booking=await db.prepare("SELECT id,reference,customer_user_id,branch_id,status,completion_code_hash FROM bookings WHERE id=? LIMIT 1").bind(match[1]).first<{id:string;reference:string;customer_user_id:string;branch_id:string;status:BookingStatus;completion_code_hash:string|null}>();
   if (!booking) return json({error:"Booking not found."},404);
   if (match[2] === "cancel" && request.method === "POST") {
     if (booking.customer_user_id!==user.id) return json({error:"You can only cancel your own bookings."},403);
@@ -79,7 +79,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   }
   if (request.method==="GET") {
     if (booking.customer_user_id!==user.id) { const member=await memberFor(db,user.id,booking.branch_id); if (!member) return json({error:"You are not authorised to view this booking."},403); }
-    return json({booking});
+    return json({booking:{id:booking.id,reference:booking.reference,branchId:booking.branch_id,status:booking.status}});
   }
   return null;
 }
