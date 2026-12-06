@@ -1,7 +1,7 @@
 export type WomenStyle={id:string;name:string;category:string;description:string;image:string;imagePosition:string};
 const categories:Record<string,string[]>= {
   "Formal and Professional":["Sleek Bob","Blunt Lob","Classic Shoulder-Length Cut","Low Bun","French Twist","Side-Parted Layers","Straight Blowout","Polished Ponytail"],
-  "Military Inspired":["Regulation Pixie","Short Tapered Bob","Neat Crop","Short Layered Cut","Low Bun","Tight Ponytail","Shoulder-Length Uniform Cut","Neat Short Bob"],
+  "Military Inspired":["Regulation Pixie","Short Tapered Bob","Neat Crop","Short Layered Cut","Low Bun","Tight Ponytail","Shoulder-Length Uniform Cut"],
   "Police and Uniformed Services":["Neat Bob","Short Pixie","Low Ponytail","Tight Braid","Low Bun","Layered Shoulder Cut","Side-Parted Crop","Regulation-Length Cut"],
   "Modern Gen Z":["Butterfly Cut","Wolf Cut","Shag Cut","Curtain Bangs","Bottleneck Bangs","Korean Layered Cut","Textured Bob","Two-Tone Bob"],
   "Casual Everyday":["Layered Lob","Medium Layers","Messy Bun","High Ponytail","Shoulder-Length Waves","Side Braid","Soft Shag","Curtain-Layered Cut"],
