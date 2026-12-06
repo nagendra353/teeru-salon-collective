@@ -71,11 +71,11 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
     const body=await readJson(request,16_000), to=typeof body.status==="string"?body.status as BookingStatus:"" ;
     if (!["confirmed","declined","completed","no_show"].includes(to)) return json({error:"Invalid booking status."},400);
     let code: string|undefined;
-    if (to==="confirmed") code=String(Math.floor(100000+Math.random()*900000));
+    if (to==="confirmed") { const bytes = new Uint8Array(4); crypto.getRandomValues(bytes); code = String(100000 + ((bytes[0] << 24 | bytes[1] << 16 | bytes[2] << 8 | bytes[3]) >>> 0) % 900000); }
     if (to==="completed") {
       if (!booking.completion_code_hash || typeof body.completionCode!=="string" || (await hash(body.completionCode))!==booking.completion_code_hash) return json({error:"Completion code is invalid."},400);
     }
-    try { await transition(db,booking,to,actor(member.role),user.id,typeof body.reason==="string"?body.reason:null,code); return json({ok:true,completionCode:to==="confirmed"?code:undefined}); } catch { return json({error:"Invalid status transition."},409); }
+    try { await transition(db,booking,to,actor(member.role),user.id,typeof body.reason==="string"?body.reason:null,code); return json({ok:true}); } catch { return json({error:"Invalid status transition."},409); }
   }
   if (request.method==="GET") {
     if (booking.customer_user_id!==user.id) { const member=await memberFor(db,user.id,booking.branch_id); if (!member) return json({error:"You are not authorised to view this booking."},403); }
