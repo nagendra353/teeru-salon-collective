@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiPreviewRouteImport } from './routes/ai-preview'
 import { Route as PriveRouteImport } from './routes/prive'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as BookSalonIdRouteImport } from './routes/book.$salonId'
 import { Route as SalonsIndexRouteImport } from './routes/salons.index'
 import { Route as SalonsSalonIdRouteImport } from './routes/salons.$salonId'
@@ -29,6 +30,11 @@ const AiPreviewRoute = AiPreviewRouteImport.update({
 const PriveRoute = PriveRouteImport.update({
   id: '/prive',
   path: '/prive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookSalonIdRoute = BookSalonIdRouteImport.update({
@@ -51,6 +57,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
   '/prive': typeof PriveRoute
+  '/profile': typeof ProfileRoute
+  '/profile': typeof ProfileRoute
+  '/profile': typeof ProfileRoute
   '/book/$salonId': typeof BookSalonIdRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
   '/salons/': typeof SalonsIndexRoute
@@ -124,6 +133,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prive': {
       id: '/prive'
       path: '/prive'
@@ -159,6 +175,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiPreviewRoute: AiPreviewRoute,
   PriveRoute: PriveRoute,
+  ProfileRoute: ProfileRoute,
   BookSalonIdRoute: BookSalonIdRoute,
   SalonsSalonIdRoute: SalonsSalonIdRoute,
   SalonsIndexRoute: SalonsIndexRoute,
