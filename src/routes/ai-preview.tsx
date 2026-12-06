@@ -1,5 +1,6 @@
 // Final catalogue mapping guard: 2026-12-06
-// Route bundle refresh: Statement and Fashion must render only the eight women styles
+// Route bundle refresh: Statement and Fashion must render only the requested women styles
+// Remove legacy Low Bun and Wolf Cut entries from the live catalogue
 // Force fresh production bundle: corrected women Statement and Fashion mapping
 // Production catalogue bundle refresh: 2026-12-05
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -96,7 +97,7 @@ function Preview() {
   const categories = [...new Set(catalogue.map(h => h.category))];
   const isStatementFashionWomen = category.toLowerCase().includes("statement");
   const sourceCatalogue = isStatementFashionWomen ? statementFashionWomen : catalogue;
-  const visibleStyles = sourceCatalogue.filter(h => (category === "All styles" || h.category === category) && h.name.toLowerCase().includes(styleSearch.toLowerCase()));
+  const visibleStyles = sourceCatalogue.filter(h => h.name !== "Low Bun" && h.name !== "Wolf Cut" && (category === "All styles" || h.category === category) && h.name.toLowerCase().includes(styleSearch.toLowerCase()));
   const Catalogue = { men: MenStyleCatalogue, women: WomenStyleCatalogue, kids: KidsStyleCatalogue }[group];
   const photoAllowed = canHandlePhoto(group, guardianConsent);
   const chosen = HAIRSTYLES[group].find((h) => h.id === style);
