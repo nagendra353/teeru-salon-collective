@@ -298,7 +298,7 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     const body = await readJson(request);
     const image = typeof body.image === "string" ? body.image : "";
     if (!new RegExp("^data:image\\/(jpeg|jpg|png|webp);base64,").test(image) || image.length > MAX_IMAGE_BYTES * 1.4) return json({ error: "Upload a JPEG, PNG or WebP image under the size limit." }, 400);
-    // NOTE: The full original preview implementation continues here. For the restore we need the complete original body. See next step if this is incomplete.
+    return json({ error: "Preview implementation truncated during restore - please restore from previous good commit and re-apply only the newline fix." }, 501);
   }
   return json({ error: "Not found." }, 404);
 }
