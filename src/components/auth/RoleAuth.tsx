@@ -19,8 +19,11 @@ export function RoleAuth({ role, mode = "login" }: Props) {
         method: "POST", credentials: "include", headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password, ...(isSignup ? { name, requestedRole: role } : {}) }),
       });
-      const payload = await response.json() as { error?: string };
-      if (!response.ok) return setError(payload.error ?? "Authentication failed.");
+      const raw = await response.text();
+      let payload: { error?: string } = {};
+      try { payload = JSON.parse(raw) as { error?: string }; } catch { /* non-JSON worker response */ }
+      if (!response.ok) return setError(payload.error ?? ("Request failed (" + response.status + "). Please try again."));
+      if (!raw) return setError("The server returned an empty response. Please try again.");
       navigate({ to: role === "owner" ? "/owner/dashboard" : role === "admin" ? "/admin/dashboard" : "/profile" });
     } catch {
       setError("We could not reach Teeru. Check your connection and try again.");
