@@ -13,16 +13,8 @@ const categories:Record<string,string[]>= {
   "Short and Low-Maintenance":["Pixie Cut","French Bob","Blunt Bob","Textured Crop","Tapered Pixie","Graduated Bob","Boyish Crop","Short Feathered Cut"],
   "Statement and Fashion":["Undercut Bob","Wolf Cut","Razor Cut","Shaved Side","Asymmetrical Bob","Neon or Coloured Bob","Dramatic Layers","Micro Bangs"]};
 const files=["formal-professional","military-inspired","police-uniformed","modern-gen-z","casual-everyday","smart-casual","curly-textured","long-elegant","traditional-conservative","bridal-festive","short-low-maintenance","statement-fashion"];
-export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatMap(([category,names],ci)=>names.map((name,i)=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,category,description:name+" style reference for Teeru salon discovery.",image: category === "Statement and Fashion"
-  ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/statement-fashion/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
-  : category === "Traditional and Conservative"
-    ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/traditional-conservative/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
-    : category === "Bridal and Festive"
-      ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/bridal-festive/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
-      : category === "Short and Low-Maintenance"
-        ? "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/short-low-maintenance/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png"
-        : "/images/teeru/women/" + files[ci] + ".png",
-imagePosition: category === "Statement and Fashion" || category === "Traditional and Conservative" || category === "Bridal and Festive" || category === "Short and Low-Maintenance" ? "center center" : (i%4*33.33)+"% "+(i<4?"0%":"100%")})));
+export const WOMEN_STYLE_CATALOGUE:WomenStyle[]=Object.entries(categories).flatMap(([category,names],ci)=>names.map((name,i)=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,category,description:name+" style reference for Teeru salon discovery.",image: "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/women/" + files[ci] + "/" + name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".png",
+imagePosition: "center center"})));
 
 
 // Catalogue mapping version: traditional-bridal-short-individual-v3
