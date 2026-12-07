@@ -1,5 +1,5 @@
 import "./lib/error-capture";
-import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser } from "./lib/teeru-api.server";
+import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser, json } from "./lib/teeru-api.server";
 import { expireRequestedBookings } from "./lib/booking-cron";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -75,6 +75,9 @@ export default {
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
+      if (new URL(request.url).pathname.startsWith("/api/teeru/")) {
+        return json({ error: "Authentication service temporarily unavailable. Please try again." }, 500);
+      }
       return new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
