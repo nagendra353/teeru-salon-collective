@@ -33,7 +33,8 @@ interface UserRow {
   password_hash: string;
   credits: number;
 }
-export interface SessionUser { id: string; email: string; credits: number }
+export type UserRole = "customer" | "salon_owner" | "admin";
+export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
 interface CreditPack { id: string; name: string; credits: number; amountPaise: number; currency: "INR" }
 
 const SESSION_COOKIE = "teeru_session";
@@ -96,7 +97,7 @@ export async function currentUser(request: Request, db: D1Database): Promise<Ses
   if (!token || token.length > 128) return null;
   const tokenHash = await hash(token);
   const row = await db.prepare(
-    "SELECT u.id, u.email, u.credits FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1",
+    "SELECT u.id, u.email, u.credits, u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1",
   ).bind(tokenHash, Date.now()).first<SessionUser>();
   return row ?? null;
 }
@@ -258,12 +259,12 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     const passwordHash = await derivePassword(password, salt);
     try {
       await db.batch([
-        db.prepare("INSERT INTO users(id,email,password_salt,password_hash,credits,created_at) VALUES(?,?,?,?,1,?)").bind(id, email, saltHex, passwordHash, nowIso()),
+        db.prepare("INSERT INTO users(id,email,password_salt,password_hash,credits,created_at,role) VALUES(?,?,?,?,1,?,?)").bind(id, email, saltHex, passwordHash, nowIso(), requestedRole),
         db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,created_at) VALUES(?,?,1,'welcome_credit',?)").bind(crypto.randomUUID(), id, nowIso()),
       ]);
     } catch { return json({ error: "An account with this email may already exist. Try signing in." }, 409); }
     const token = await createSession(db, id);
-    return json({ account: { id, email, credits: 1 }, message: "Account created. Email confirmation is not enabled yet." }, 201, { "set-cookie": cookie(token, SESSION_TTL) });
+    return json({ account: { id, email, role: requestedRole } }, 201, { "set-cookie": cookie(token, SESSION_TTL) });
   }
   if (path === "/api/teeru/auth/login" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
@@ -273,12 +274,12 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     if (!validEmail(email) || password.length > 128) return json({ error: "Email or password is incorrect." }, 400);
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
-    const row = await db.prepare("SELECT id,email,password_salt,password_hash,credits FROM users WHERE email=? LIMIT 1").bind(email).first<UserRow>();
+    const row = await db.prepare("SELECT id,email,password_salt,password_hash,credits,role FROM users WHERE email=? LIMIT 1").bind(email).first<UserRow>();
     if (!row) return json({ error: "Email or password is incorrect." }, 401);
     const actual = await derivePassword(password, fromHex(row.password_salt));
     if (!constantTimeEqual(actual, row.password_hash)) return json({ error: "Email or password is incorrect." }, 401);
     const token = await createSession(db, row.id);
-    return json({ account: { id: row.id, email: row.email, credits: row.credits } }, 200, { "set-cookie": cookie(token, SESSION_TTL) });
+    const redirectTo = row.role === "admin" ? "/admin/salons" : row.role === "salon_owner" ? "/owner/pending" : row.role === "customer" ? "/salons" : "/";\n    if (!row.role) console.warn(JSON.stringify({ evt: "auth_unknown_role", userId: row.id, email: row.email }));\n    return json({ account: { id: row.id, email: row.email, credits: row.credits, role: row.role ?? null }, redirectTo }, 200, { "set-cookie": cookie(token, SESSION_TTL) });
   }
   if (path === "/api/teeru/auth/logout" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
