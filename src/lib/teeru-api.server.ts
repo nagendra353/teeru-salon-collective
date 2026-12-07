@@ -273,7 +273,17 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
         db.prepare("INSERT INTO users(id,email,password_salt,password_hash,credits,created_at,role) VALUES(?,?,?,?,1,?,?)").bind(id, email, saltHex, passwordHash, nowIso(), requestedRole),
         db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,created_at) VALUES(?,?,1,'welcome_credit',?)").bind(crypto.randomUUID(), id, nowIso()),
       ]);
-    } catch { return json({ error: "An account with this email may already exist. Try signing in." }, 409); }
+    } catch (error) {
+      console.error("signup database write failed", {
+        error: error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : error,
+        email,
+        role: requestedRole,
+      });
+      return json(
+        { error: "Unable to create your account right now. Please try again." },
+        500,
+      );
+    }
     const token = await createSession(db, id);
     return json({ account: { id, email, role: requestedRole } }, 201, { "set-cookie": cookie(token, SESSION_TTL) });
   }
