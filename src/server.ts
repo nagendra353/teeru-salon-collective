@@ -1,5 +1,5 @@
 import "./lib/error-capture";
-import { handleTeeruApi, type TeeruWorkerEnv, getDb } from "./lib/teeru-api.server";
+import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser } from "./lib/teeru-api.server";
 import { expireRequestedBookings } from "./lib/booking-cron";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -56,6 +56,16 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
+      const pathname = new URL(request.url).pathname;
+      if (!pathname.startsWith("/api/") && (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/owner" || pathname.startsWith("/owner/") || pathname === "/salons" || pathname.startsWith("/salons/"))) {
+        const user = await currentUser(request, getDb(env));
+        if (!user) {
+          const next = encodeURIComponent(pathname + new URL(request.url).search);
+          return Response.redirect(new URL("/login?next=" + next, request.url), 302);
+        }
+        const required = pathname === "/admin" || pathname.startsWith("/admin/") ? "admin" : pathname === "/owner" || pathname.startsWith("/owner/") ? "salon_owner" : null;
+        if (required && user.role !== required) return new Response("<!doctype html><title>403 Forbidden</title><main style="font-family:system-ui;max-width:42rem;margin:6rem auto;padding:2rem"><h1>403 Forbidden</h1><p>You are signed in, but you do not have permission to view this page.</p></main>", { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+      }
       if (new URL(request.url).pathname.startsWith("/api/teeru/")) {
         const apiResponse = await handleTeeruApi(request, env);
         if (apiResponse) return apiResponse;
