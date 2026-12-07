@@ -249,6 +249,17 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     const body = await readJson(request, 16_000);
     const email = normalizeEmail(body.email);
     const password = typeof body.password === "string" ? body.password : "";
+    const requestedRole =
+      body.role === "salon_owner" ? "salon_owner" :
+      body.role === "customer" ? "customer" :
+      body.role;
+
+    if (requestedRole === "admin") {
+      return json({ error: "Admin accounts are created by the Teeru team." }, 400);
+    }
+    if (requestedRole !== "customer" && requestedRole !== "salon_owner") {
+      return json({ error: "Choose a valid account type." }, 400);
+    }
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     if (password.length < 12 || password.length > 128) return json({ error: "Choose a password with at least 12 characters." }, 400);
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
