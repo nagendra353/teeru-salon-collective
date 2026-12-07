@@ -18,7 +18,16 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       method: "POST", credentials: "include", headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
     });
-    const raw = await response.text();\n    let payload: { error?: string; redirectTo?: string } = {};\n    try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
+    const raw = await response.text();
+    let payload: { error?: string; redirectTo?: string } = {};
+
+    try {
+      payload = JSON.parse(raw) as typeof payload;
+    } catch {
+      payload = {
+        error: "The server returned an invalid response. Please try again.",
+      };
+    }
     setBusy(false);
     if (!response.ok) return setError(payload.error ?? "Authentication failed.");
     navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
