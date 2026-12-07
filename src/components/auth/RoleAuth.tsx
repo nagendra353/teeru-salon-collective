@@ -16,12 +16,12 @@ export function RoleAuth({ role, mode = "login" }: Props) {
     event.preventDefault(); setBusy(true); setError("");
     const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
       method: "POST", credentials: "include", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password, ...(isSignup ? { name, requestedRole: role } : {}) }),
+      body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
     });
-    const payload = await response.json() as { error?: string };
+    const raw = await response.text();\n    let payload: { error?: string; redirectTo?: string } = {};\n    try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
     setBusy(false);
     if (!response.ok) return setError(payload.error ?? "Authentication failed.");
-    navigate({ to: role === "owner" ? "/owner/dashboard" : role === "admin" ? "/admin/dashboard" : "/profile" });
+    navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
   }
 
   return <section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center px-5 py-12">
