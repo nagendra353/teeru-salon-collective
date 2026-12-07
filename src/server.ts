@@ -64,7 +64,7 @@ export default {
           return Response.redirect(new URL("/login?next=" + next, request.url), 302);
         }
         const required = pathname === "/admin" || pathname.startsWith("/admin/") ? "admin" : pathname === "/owner" || pathname.startsWith("/owner/") ? "salon_owner" : null;
-        if (required && user.role !== required) return new Response("<!doctype html><title>403 Forbidden</title><main style="font-family:system-ui;max-width:42rem;margin:6rem auto;padding:2rem"><h1>403 Forbidden</h1><p>You are signed in, but you do not have permission to view this page.</p></main>", { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+        if (required && user.role !== required) return new Response(`<!doctype html><title>403 Forbidden</title><main style="font-family:system-ui;max-width:42rem;margin:6rem auto;padding:2rem"><h1>403 Forbidden</h1><p>You are signed in, but you do not have permission to view this page.</p></main>`, { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
       }
       if (new URL(request.url).pathname.startsWith("/api/teeru/")) {
         const apiResponse = await handleTeeruApi(request, env);
