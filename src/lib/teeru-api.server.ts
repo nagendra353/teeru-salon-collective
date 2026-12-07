@@ -279,7 +279,38 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     const actual = await derivePassword(password, fromHex(row.password_salt));
     if (!constantTimeEqual(actual, row.password_hash)) return json({ error: "Email or password is incorrect." }, 401);
     const token = await createSession(db, row.id);
-    const redirectTo = row.role === "admin" ? "/admin/salons" : row.role === "salon_owner" ? "/owner/pending" : row.role === "customer" ? "/salons" : "/";\n    if (!row.role) console.warn(JSON.stringify({ evt: "auth_unknown_role", userId: row.id, email: row.email }));\n    return json({ account: { id: row.id, email: row.email, credits: row.credits, role: row.role ?? null }, redirectTo }, 200, { "set-cookie": cookie(token, SESSION_TTL) });
+    const redirectTo =
+      row.role === "admin"
+        ? "/admin/salons"
+        : row.role === "salon_owner"
+          ? "/owner/pending"
+          : row.role === "customer"
+            ? "/salons"
+            : "/";
+
+    if (!row.role) {
+      console.warn(
+        JSON.stringify({
+          evt: "auth_unknown_role",
+          userId: row.id,
+          email: row.email,
+        }),
+      );
+    }
+
+    return json(
+      {
+        account: {
+          id: row.id,
+          email: row.email,
+          credits: row.credits,
+          role: row.role ?? null,
+        },
+        redirectTo,
+      },
+      200,
+      { "set-cookie": cookie(token, SESSION_TTL) },
+    ); { id: row.id, email: row.email, credits: row.credits, role: row.role ?? null }, redirectTo }, 200, { "set-cookie": cookie(token, SESSION_TTL) });
   }
   if (path === "/api/teeru/auth/logout" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
