@@ -310,7 +310,7 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
       },
       200,
       { "set-cookie": cookie(token, SESSION_TTL) },
-    ); { id: row.id, email: row.email, credits: row.credits, role: row.role ?? null }, redirectTo }, 200, { "set-cookie": cookie(token, SESSION_TTL) });
+    );
   }
   if (path === "/api/teeru/auth/logout" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
