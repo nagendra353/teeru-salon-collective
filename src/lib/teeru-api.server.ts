@@ -16,80 +16,17 @@ export interface D1Database {
   batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>;
 }
 declare global {
-  var __env__: TeeruWorkerEnv | undefined;
+  var __CLOUDFLARE_ENV__: TeeruWorkerEnv | undefined;
 }
 
-let runtimeWorkerEnv: TeeruWorkerEnv | undefined;
-
-export const setWorkerEnv = (env: TeeruWorkerEnv) => { runtimeWorkerEnv = env; };
-
-export interface TeeruWorkerEnv {
-  TEERU_DB?: D1Database;
-  FAL_KEY?: string;
-  RAZORPAY_KEY_ID?: string;
-  RAZORPAY_KEY_SECRET?: string;
-  RAZORPAY_WEBHOOK_SECRET?: string;
-  SMS_API_KEY?: string;
-  WHATSAPP_TOKEN?: string;
-  TEERU_CREDIT_PACKS?: string;
-}
-
-interface UserRow {
-  id: string;
-  email: string;
-  password_salt: string;
-  password_hash: string;
-  credits: number;
-}
-export type UserRole = "customer" | "salon_owner" | "admin";
-export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
-interface CreditPack { id: string; name: string; credits: number; amountPaise: number; currency: "INR" }
-
-const SESSION_COOKIE = "teeru_session";
-const SESSION_TTL = 30 * 24 * 60 * 60;
-const PBKDF2_ITERATIONS = 250_000;
-const encoder = new TextEncoder();
-
-export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) } });
-const noStore = (headers: Headers) => { headers.set("cache-control", "no-store"); };
-export const nowIso = () => new Date().toISOString();
-const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-const fromHex = (s: string) => Uint8Array.from(s.match(/.{2}/g) ?? [], x => parseInt(x, 16));
-const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-export const randomToken = (size = 32) => { const b = new Uint8Array(size); crypto.getRandomValues(b); return base64url(b); };
-export const hash = async (text: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text))));
-const constantTimeEqual = (a: string, b: string) => {
-  const aa = encoder.encode(a); const bb = encoder.encode(b);
-  let diff = aa.length ^ bb.length;
-  const n = Math.max(aa.length, bb.length);
-  for (let i = 0; i < n; i++) diff |= (aa[i % Math.max(aa.length, 1)] ?? 0) ^ (bb[i % Math.max(bb.length, 1)] ?? 0);
-  return diff === 0;
-};
-const derivePassword = async (password: string, salt: Uint8Array) => {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS }, key, 256);
-  return hex(new Uint8Array(bits));
-};
-const hmac = async (secret: string, message: string) => {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message))));
-};
-const getCookie = (request: Request, name: string) => {
-  const raw = request.headers.get("cookie") ?? "";
-  for (const part of raw.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(rest.join("="));
-  }
-  return null;
-};
-const cookie = (token: string, maxAge: number) => SESSION_COOKIE + "=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
-export const getDb = (env: TeeruWorkerEnv) => {
+export function getDb() {
+  const env = globalThis.__CLOUDFLARE_ENV__;
   if (!env || !env.TEERU_DB) {
     throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
   }
-  return bindings.TEERU_DB;
-};
+  return env.TEERU_DB;
+}
+
 export const safeOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
   return !origin || origin === new URL(request.url).origin;
@@ -247,11 +184,9 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (!url.pathname.startsWith("/api/teeru/")) return null;
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
-  const requestContext = (request as Request & { context?: { cloudflare?: { env?: TeeruWorkerEnv } } }).context;
-  const effectiveEnv = env ?? requestContext?.cloudflare?.env ?? runtimeWorkerEnv ?? globalThis.__env__;
-  const db = getDb(effectiveEnv);
+  const db = getDb();
 
-  const bookingResponse = await handleBookingApi(request, effectiveEnv, db, path);
+  const bookingResponse = await handleBookingApi(request, globalThis.__CLOUDFLARE_ENV__, db, path);
   if (bookingResponse) return bookingResponse;
   if (path === "/api/teeru/account" && request.method === "GET") {
     return json({ account: await currentUser(request, db) });
@@ -396,7 +331,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   }
 
   if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {
-    const billing = await handleBilling(request, effectiveEnv, db, path);
+    const billing = await handleBilling(request, globalThis.__CLOUDFLARE_ENV__, db, path);
     if (billing) return billing;
   }
   if (path === "/api/teeru/preview" && request.method === "POST") {
