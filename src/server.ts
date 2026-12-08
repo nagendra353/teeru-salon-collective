@@ -56,7 +56,7 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
-      globalThis.__CLOUDFLARE_ENV__ = env;
+      globalThis.CLOUDFLARE_ENV = env;
       setWorkerEnv(env);
       if (!env || !env.TEERU_DB) {
         console.error("TEERU_DB binding missing", {
