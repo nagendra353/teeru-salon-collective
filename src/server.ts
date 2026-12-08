@@ -52,13 +52,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async scheduled(_controller: ScheduledController, env: TeeruWorkerEnv, _ctx: ExecutionContext) {
     const typed = env as TeeruWorkerEnv & { BOOKING_EXPIRY_HOURS?: string };
-    await expireRequestedBookings(getDb(typed), Math.max(1, Number(typed.BOOKING_EXPIRY_HOURS ?? 2)));
-  },
+      await expireRequestedBookings(getDb(), Math.max(1, Number(typed.BOOKING_EXPIRY_HOURS ?? 2)));  },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
       console.log("WORKER ENTRY ENV:", env);
-      globalThis.CLOUDFLARE_ENV = env;
-      setWorkerEnv(env);
+            (globalThis as any).__CLOUDFLARE_ENV__ = env;
+      // setWorkerEnv(env);  <-- Delete this line completely
       if (!env || !env.TEERU_DB) {
         console.error("TEERU_DB binding missing", {
           hasEnv: Boolean(env),
