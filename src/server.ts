@@ -1,5 +1,5 @@
 import "./lib/error-capture";
-import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser, json } from "./lib/teeru-api.server";
+import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser, json, setWorkerEnv } from "./lib/teeru-api.server";
 import { expireRequestedBookings } from "./lib/booking-cron";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -56,6 +56,7 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
+      setWorkerEnv(env);
       if (!env || !env.TEERU_DB) {
         console.error("TEERU_DB binding missing", {
           hasEnv: Boolean(env),
