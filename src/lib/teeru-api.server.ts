@@ -15,6 +15,10 @@ export interface D1Database {
   prepare(sql: string): D1Statement;
   batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>;
 }
+declare global {
+  var __env__: TeeruWorkerEnv | undefined;
+}
+
 let runtimeWorkerEnv: TeeruWorkerEnv | undefined;
 
 export const setWorkerEnv = (env: TeeruWorkerEnv) => { runtimeWorkerEnv = env; };
