@@ -1,5 +1,5 @@
 import "./lib/error-capture";
-import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser, json, setWorkerEnv } from "./lib/teeru-api.server";
+import { handleTeeruApi, type TeeruWorkerEnv, getDb, currentUser, json } from "./lib/teeru-api.server";
 import { expireRequestedBookings } from "./lib/booking-cron";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
