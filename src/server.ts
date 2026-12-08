@@ -76,7 +76,11 @@ export default {
     } catch (error) {
       console.error(error);
       if (new URL(request.url).pathname.startsWith("/api/teeru/")) {
-        return json({ error: "Authentication service temporarily unavailable. Please try again." }, 500);
+        return json({
+          error: "SIGNUP_CRASH",
+          details: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        }, 500);
       }
       return new Response(renderErrorPage(), {
         status: 500,
