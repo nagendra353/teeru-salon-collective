@@ -19,7 +19,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
     });
     const raw = await response.text();
-    let payload: { error?: string; redirectTo?: string } = {};
+    let payload: { error?: string; details?: string; redirectTo?: string } = {};
 
     try {
       payload = JSON.parse(raw) as typeof payload;
@@ -29,7 +29,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       };
     }
     setBusy(false);
-    if (!response.ok) return setError(payload.error ?? "Authentication failed.");
+    if (!response.ok) return setError(payload.details ?? payload.error ?? "Authentication failed.");
     navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
   }
 
