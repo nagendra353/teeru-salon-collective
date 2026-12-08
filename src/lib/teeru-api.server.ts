@@ -289,3 +289,121 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     // until the users insert succeeds against the production schema.
 
     return json({ account: { id, email, role: requestedRole }, diagnostic: "user inserted; session and credit ledger disabled" }, 201);
+  }
+    const token = await createSession(db, id);
+    return json({ account: { id, email, role: requestedRole } }, 201, { "set-cookie": cookie(token, SESSION_TTL) });
+  }
+  if (path === "/api/teeru/auth/login" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const body = await readJson(request, 16_000);
+    const email = normalizeEmail(body.email);
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!validEmail(email) || password.length > 128) return json({ error: "Email or password is incorrect." }, 400);
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
+    const row = await db.prepare("SELECT id,email,password_salt,password_hash,credits,role FROM users WHERE email=? LIMIT 1").bind(email).first<UserRow>();
+    if (!row) return json({ error: "Email or password is incorrect." }, 401);
+    const actual = await derivePassword(password, fromHex(row.password_salt));
+    if (!constantTimeEqual(actual, row.password_hash)) return json({ error: "Email or password is incorrect." }, 401);
+    const token = await createSession(db, row.id);
+    const redirectTo =
+      row.role === "admin"
+        ? "/admin/salons"
+        : row.role === "salon_owner"
+          ? "/owner/pending"
+          : row.role === "customer"
+            ? "/salons"
+            : "/";
+
+    if (!row.role) {
+      console.warn(
+        JSON.stringify({
+          evt: "auth_unknown_role",
+          userId: row.id,
+          email: row.email,
+        }),
+      );
+    }
+
+    return json(
+      {
+        account: {
+          id: row.id,
+          email: row.email,
+          credits: row.credits,
+          role: row.role ?? null,
+        },
+        redirectTo,
+      },
+      200,
+      { "set-cookie": cookie(token, SESSION_TTL) },
+    );
+  }
+  if (path === "/api/teeru/auth/logout" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const token = getCookie(request, SESSION_COOKIE);
+    if (token) await db.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();
+    return json({ account: null }, 200, { "set-cookie": cookie("", 0) });
+  }
+
+  if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {
+    const billing = await handleBilling(request, env, db, path);
+    if (billing) return billing;
+  }
+  if (path === "/api/teeru/preview" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db);
+    if (!user) return json({ error: "Sign in before generating a preview." }, 401);
+    if (!env.FAL_KEY) return json({ error: "Hairstyle previews are temporarily unavailable while Teeru finishes Fal setup." }, 503);
+    const body = await readJson(request);
+    const image = typeof body.image === "string" ? body.image : "";
+    if (!new RegExp("^data:image/(" + ALLOWED_MIME.map(m => m.split("/")[1]).join("|") + ");base64,[A-Za-z0-9+/=]+$").test(image)) return json({ error: "Upload a JPG, PNG or WebP photo." }, 400);
+    if (Math.floor((image.length - image.indexOf(",") - 1) * 0.75) > MAX_IMAGE_BYTES) return json({ error: "Photo must be 6 MB or smaller." }, 400);
+    const target = typeof body.target_hairstyle === "string" && (TARGET_HAIRSTYLES as readonly string[]).includes(body.target_hairstyle) ? body.target_hairstyle : null;
+    const color = typeof body.hair_color === "string" && (HAIR_COLORS as readonly string[]).includes(body.hair_color) ? body.hair_color : null;
+    if (!target) return json({ error: "Choose a supported hairstyle." }, 400);
+    if (body.audience === "kids" && body.guardianConsent !== true) return json({ error: "Parent or guardian consent is required for a child photo." }, 403);
+    if (body.audience !== "men" && body.audience !== "women" && body.audience !== "kids") return json({ error: "Choose men, women, or kids." }, 400);
+    const ip = request.headers.get("cf-connecting-ip") ?? "anon";
+    const ipHash = await hash("preview:" + ip);
+    const throttle = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE ip_key=? AND created_at>?").bind(ipHash, Date.now() - 60 * 60 * 1000).first<{ n: number }>();
+    if ((throttle?.n ?? 0) >= 30) return json({ error: "Preview limit reached. Try again in an hour." }, 429);
+
+    const reservationId = crypto.randomUUID();
+    const time = nowIso();
+    const reserve = await db.batch([
+      db.prepare("UPDATE users SET credits=credits-1 WHERE id=? AND credits>0").bind(user.id),
+      db.prepare("INSERT INTO preview_reservations(id,user_id,status,created_at,updated_at) SELECT ?,?,'reserved',?,? WHERE changes()=1").bind(reservationId, user.id, time, time),
+      db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,reference_id,created_at) SELECT ?,?,-1,'preview_reserved',?,? WHERE changes()=1").bind(crypto.randomUUID(), user.id, reservationId, time),
+      db.prepare("INSERT INTO auth_attempts(email_key,ip_key,created_at) VALUES('preview',?,?)").bind(ipHash, Date.now()),
+    ]);
+    if ((reserve[1]?.meta?.changes ?? 0) !== 1) return json({ error: "You have no preview credits. Sign in or purchase a credit pack." }, 402);
+
+    const started = Date.now();
+    try {
+      const [meta, b64] = image.split(",");
+      const mime = meta.slice(5, meta.indexOf(";"));
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const { fal } = await import("@fal-ai/client");
+      fal.config({ credentials: env.FAL_KEY });
+      const imageUrl = await fal.storage.upload(new Blob([bytes], { type: mime }));
+      const result = await fal.subscribe(FAL_HAIR_ENDPOINT, { input: { image_url: imageUrl, target_hairstyle: target, hair_color: color ?? "natural" } as never });
+      const outputUrl = (result.data as { images?: { url?: string }[] }).images?.[0]?.url;
+      if (!outputUrl) throw new Error("No generated image returned");
+      await db.prepare("UPDATE preview_reservations SET status='consumed',updated_at=? WHERE id=? AND status='reserved'").bind(nowIso(), reservationId).run();
+      console.log(JSON.stringify({ evt: "hair_preview", requestId: result.requestId, userId: user.id, ms: Date.now() - started, ok: true }));
+      const fresh = await currentUser(request, db);
+      return json({ url: outputUrl, requestId: result.requestId, account: fresh });
+    } catch (e) {
+      const refundTime = nowIso();
+      await db.batch([
+        db.prepare("UPDATE preview_reservations SET status='refunded',updated_at=? WHERE id=? AND status='reserved'").bind(refundTime, reservationId),
+        db.prepare("UPDATE users SET credits=credits+1 WHERE id=? AND changes()=1").bind(user.id),
+        db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,reference_id,created_at) SELECT ?,?,1,'preview_refund',?,? WHERE changes()=1").bind(crypto.randomUUID(), user.id, reservationId, refundTime),
+      ]);
+      console.error(JSON.stringify({ evt: "hair_preview_error", userId: user.id, ms: Date.now() - started, errorType: e instanceof Error ? e.name : "unknown" }));
+      return json({ error: "Preview generation failed. Your credit was returned. Please try again." }, 502);
+    }
+  }
+  return json({ error: "Not found." }, 404);
+}
