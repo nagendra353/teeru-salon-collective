@@ -302,16 +302,14 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
         { "set-cookie": cookie(token, SESSION_TTL) },
       );
     } catch (err) {
-      console.error("SIGNUP ERROR:", err);
-      return new Response(
-        JSON.stringify({
+      console.error("EXACT BACKEND SIGNUP CRASH:", err);
+      return json(
+        {
           error: "DB_ERROR",
           details: err instanceof Error ? err.message : String(err),
-        }),
-        {
-          status: 500,
-          headers: { "content-type": "application/json; charset=utf-8" },
+          stack: err instanceof Error ? err.stack : undefined,
         },
+        500,
       );
     }
   }
