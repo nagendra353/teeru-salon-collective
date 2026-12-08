@@ -245,100 +245,150 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     return json({ account: await currentUser(request, db) });
   }
   if (path === "/api/teeru/auth/signup" && request.method === "POST") {
-    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
-    const body = await readJson(request, 16_000);
-    const email = normalizeEmail(body.email);
-    const password = typeof body.password === "string" ? body.password : "";
-    const requestedRole =
-      body.role === "salon_owner" ? "salon_owner" :
-      body.role === "customer" ? "customer" :
-      body.role;
-
-    if (requestedRole === "admin") {
-      return json({ error: "Admin accounts are created by the Teeru team." }, 400);
-    }
-    if (requestedRole !== "customer" && requestedRole !== "salon_owner") {
-      return json({ error: "Choose a valid account type." }, 400);
-    }
-    if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
-    if (password.length < 12 || password.length > 128) return json({ error: "Choose a password with at least 12 characters." }, 400);
-    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-    if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
-    const salt = new Uint8Array(16); crypto.getRandomValues(salt);
-    const id = crypto.randomUUID();
-    const saltHex = hex(salt);
-    const passwordHash = await derivePassword(password, salt);
     try {
+      if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+
+      const body = await readJson(request, 16_000);
+      const email = normalizeEmail(body.email);
+      const password = typeof body.password === "string" ? body.password : "";
+      const requestedRole =
+        body.role === "salon_owner" ? "salon_owner" :
+        body.role === "customer" ? "customer" :
+        null;
+
+      if (body.role === "admin") {
+        return json({ error: "Admin accounts are created by the Teeru team." }, 400);
+      }
+      if (!requestedRole) {
+        return json({ error: "Choose a valid account type." }, 400);
+      }
+      if (!validEmail(email)) {
+        return json({ error: "Enter a valid email address." }, 400);
+      }
+      if (password.length < 12 || password.length > 128) {
+        return json({ error: "Choose a password with at least 12 characters." }, 400);
+      }
+
+      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+      if (!await rateLimit(db, email, ip)) {
+        return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
+      }
+
+      const salt = new Uint8Array(16);
+      crypto.getRandomValues(salt);
+      const id = crypto.randomUUID();
+      const saltHex = hex(salt);
+      const passwordHash = await derivePassword(password, salt);
+
       await db.prepare(
-        "INSERT INTO users(id,email,password_salt,password_hash,credits,created_at,role) VALUES(?,?,?,?,1,?,?)",
+        "INSERT INTO users (id,email,password_salt,password_hash,credits,created_at,role) VALUES (?,?,?,?,1,?,?)",
       )
         .bind(id, email, saltHex, passwordHash, nowIso(), requestedRole)
         .run();
+
+      const token = await createSession(db, id);
+      await db.prepare(
+        "INSERT INTO credit_ledger(id,user_id,delta,reason,created_at) VALUES(?,?,1,'welcome_credit',?)",
+      )
+        .bind(crypto.randomUUID(), id, nowIso())
+        .run();
+
+      return json(
+        {
+          account: { id, email, role: requestedRole },
+          redirectTo: requestedRole === "salon_owner" ? "/owner/pending" : "/salons",
+        },
+        201,
+        { "set-cookie": cookie(token, SESSION_TTL) },
+      );
     } catch (err) {
-      console.error("signup users insert failed", err);
+      console.error("SIGNUP ERROR:", err);
       return new Response(
         JSON.stringify({
           error: "DB_ERROR",
           details: err instanceof Error ? err.message : String(err),
         }),
-        { status: 500, headers: { "content-type": "application/json; charset=utf-8" } },
+        {
+          status: 500,
+          headers: { "content-type": "application/json; charset=utf-8" },
+        },
       );
     }
-
-    // Diagnostic mode: session and welcome-credit writes are intentionally disabled
-    // until the users insert succeeds against the production schema.
-
-    return json({ account: { id, email, role: requestedRole }, diagnostic: "user inserted; session and credit ledger disabled" }, 201);
   }
-    const token = await createSession(db, id);
-    return json({ account: { id, email, role: requestedRole } }, 201, { "set-cookie": cookie(token, SESSION_TTL) });
-  }
+
   if (path === "/api/teeru/auth/login" && request.method === "POST") {
-    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
-    const body = await readJson(request, 16_000);
-    const email = normalizeEmail(body.email);
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!validEmail(email) || password.length > 128) return json({ error: "Email or password is incorrect." }, 400);
-    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-    if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
-    const row = await db.prepare("SELECT id,email,password_salt,password_hash,credits,role FROM users WHERE email=? LIMIT 1").bind(email).first<UserRow>();
-    if (!row) return json({ error: "Email or password is incorrect." }, 401);
-    const actual = await derivePassword(password, fromHex(row.password_salt));
-    if (!constantTimeEqual(actual, row.password_hash)) return json({ error: "Email or password is incorrect." }, 401);
-    const token = await createSession(db, row.id);
-    const redirectTo =
-      row.role === "admin"
-        ? "/admin/salons"
-        : row.role === "salon_owner"
-          ? "/owner/pending"
-          : row.role === "customer"
-            ? "/salons"
-            : "/";
+    try {
+      if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
 
-    if (!row.role) {
-      console.warn(
-        JSON.stringify({
+      const body = await readJson(request, 16_000);
+      const email = normalizeEmail(body.email);
+      const password = typeof body.password === "string" ? body.password : "";
+
+      if (!validEmail(email) || password.length > 128) {
+        return json({ error: "Email or password is incorrect." }, 400);
+      }
+
+      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+      if (!await rateLimit(db, email, ip)) {
+        return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
+      }
+
+      const row = await db.prepare(
+        "SELECT id,email,password_salt,password_hash,credits,role FROM users WHERE email=? LIMIT 1",
+      )
+        .bind(email)
+        .first<UserRow>();
+
+      if (!row) return json({ error: "Email or password is incorrect." }, 401);
+
+      const actual = await derivePassword(password, fromHex(row.password_salt));
+      if (!constantTimeEqual(actual, row.password_hash)) {
+        return json({ error: "Email or password is incorrect." }, 401);
+      }
+
+      const token = await createSession(db, row.id);
+      const redirectTo =
+        row.role === "admin" ? "/admin/salons" :
+        row.role === "salon_owner" ? "/owner/pending" :
+        row.role === "customer" ? "/salons" :
+        "/";
+
+      if (!row.role) {
+        console.warn(JSON.stringify({
           evt: "auth_unknown_role",
           userId: row.id,
           email: row.email,
+        }));
+      }
+
+      return json(
+        {
+          account: {
+            id: row.id,
+            email: row.email,
+            credits: row.credits,
+            role: row.role ?? null,
+          },
+          redirectTo,
+        },
+        200,
+        { "set-cookie": cookie(token, SESSION_TTL) },
+      );
+    } catch (err) {
+      console.error("LOGIN ERROR:", err);
+      return new Response(
+        JSON.stringify({
+          error: "AUTH_ERROR",
+          details: err instanceof Error ? err.message : String(err),
         }),
+        {
+          status: 500,
+          headers: { "content-type": "application/json; charset=utf-8" },
+        },
       );
     }
-
-    return json(
-      {
-        account: {
-          id: row.id,
-          email: row.email,
-          credits: row.credits,
-          role: row.role ?? null,
-        },
-        redirectTo,
-      },
-      200,
-      { "set-cookie": cookie(token, SESSION_TTL) },
-    );
   }
+
   if (path === "/api/teeru/auth/logout" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
     const token = getCookie(request, SESSION_COOKIE);
