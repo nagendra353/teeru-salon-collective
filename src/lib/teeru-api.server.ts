@@ -83,15 +83,6 @@ export const hash = async (text: string) => {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 };
-
-
-export function getDb(env: TeeruWorkerEnv) {
-  if (!env || !env.TEERU_DB) {
-    throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
-  }
-  return env.TEERU_DB;
-}
-
 export const safeOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
   return !origin || origin === new URL(request.url).origin;
