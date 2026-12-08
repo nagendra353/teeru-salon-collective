@@ -15,6 +15,10 @@ export interface D1Database {
   prepare(sql: string): D1Statement;
   batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>;
 }
+let runtimeWorkerEnv: TeeruWorkerEnv | undefined;
+
+export const setWorkerEnv = (env: TeeruWorkerEnv) => { runtimeWorkerEnv = env; };
+
 export interface TeeruWorkerEnv {
   TEERU_DB?: D1Database;
   FAL_KEY?: string;
@@ -80,7 +84,7 @@ export const getDb = (env: TeeruWorkerEnv) => {
   if (!env || !env.TEERU_DB) {
     throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
   }
-  return env.TEERU_DB;
+  return bindings.TEERU_DB;
 };
 export const safeOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
@@ -234,7 +238,7 @@ async function handleBilling(request: Request, env: TeeruWorkerEnv, db: D1Databa
   return null;
 }
 
-export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Promise<Response | null> {
+export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/teeru/")) return null;
   const path = url.pathname;
