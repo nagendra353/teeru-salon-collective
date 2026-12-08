@@ -245,59 +245,45 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     return json({ account: await currentUser(request, db) });
   }
   if (path === "/api/teeru/auth/signup" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+
+    const body = await readJson(request, 16_000);
+    const email = normalizeEmail(body.email);
+    const password = typeof body.password === "string" ? body.password : "";
+    const role = typeof body.role === "string" ? body.role.trim().toLowerCase() : "";
+    if (role === "admin") return json({ error: "Admin accounts are created by the Teeru team." }, 400);
+    if (role !== "customer" && role !== "salon_owner") return json({ error: "Choose a valid account type." }, 400);
+    if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
+    if (password.length < 12 || password.length > 128) return json({ error: "Choose a password with at least 12 characters." }, 400);
+
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
+
     try {
-      if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
-
-      const body = await readJson(request, 16_000);
-      const email = normalizeEmail(body.email);
-      const password = typeof body.password === "string" ? body.password : "";
-      const requestedRole =
-        body.role === "salon_owner" ? "salon_owner" :
-        body.role === "customer" ? "customer" :
-        null;
-
-      if (body.role === "admin") {
-        return json({ error: "Admin accounts are created by the Teeru team." }, 400);
-      }
-      if (!requestedRole) {
-        return json({ error: "Choose a valid account type." }, 400);
-      }
-      const finalRole = requestedRole === "salon_owner" ? "salon_owner" : "customer";
-      if (!validEmail(email)) {
-        return json({ error: "Enter a valid email address." }, 400);
-      }
-      if (password.length < 12 || password.length > 128) {
-        return json({ error: "Choose a password with at least 12 characters." }, 400);
-      }
-
-      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-      if (!await rateLimit(db, email, ip)) {
-        return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
-      }
-
-      const salt = new Uint8Array(16);
-      crypto.getRandomValues(salt);
       const id = crypto.randomUUID();
-      const saltHex = hex(salt);
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, "0")).join("");
       const passwordHash = await derivePassword(password, salt);
+      const finalRole = role === "salon_owner" ? "salon_owner" : "customer";
+      const now = new Date().toISOString();
 
       await db.prepare(
         "INSERT INTO users (id,email,password_salt,password_hash,credits,created_at,role) VALUES (?,?,?,?,1,?,?)",
       )
-        .bind(id, email, saltHex, passwordHash, nowIso(), requestedRole)
+        .bind(id, email, saltHex, passwordHash, now, finalRole)
         .run();
 
       const token = await createSession(db, id);
       await db.prepare(
         "INSERT INTO credit_ledger(id,user_id,delta,reason,created_at) VALUES(?,?,1,'welcome_credit',?)",
       )
-        .bind(crypto.randomUUID(), id, nowIso())
+        .bind(crypto.randomUUID(), id, now)
         .run();
 
       return json(
         {
-          account: { id, email, role: requestedRole },
-          redirectTo: requestedRole === "salon_owner" ? "/owner/pending" : "/salons",
+          account: { id, email, role: finalRole },
+          redirectTo: finalRole === "salon_owner" ? "/owner/pending" : "/salons",
         },
         201,
         { "set-cookie": cookie(token, SESSION_TTL) },
@@ -305,8 +291,9 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
     } catch (err) {
       return new Response(
         JSON.stringify({
-          error: "DB_ERROR",
+          error: "SIGNUP_FAILED",
           details: err instanceof Error ? err.message : String(err),
+          stack: err instanceof Error ? err.stack : undefined,
         }),
         {
           status: 500,
