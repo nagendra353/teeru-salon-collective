@@ -27,6 +27,23 @@ export interface TeeruWorkerEnv {
 }
 export type UserRole = "customer" | "salon_owner" | "admin";
 export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
+const SESSION_COOKIE = "teeru_session";
+const SESSION_TTL = 30 * 24 * 60 * 60;
+const PBKDF2_ITERATIONS = 250_000;
+
+const getCookie = (request: Request, name: string) => {
+  const raw = request.headers.get("cookie") ?? "";
+  for (const part of raw.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+};
+
+const cookie = (token: string, maxAge: number) =>
+  SESSION_COOKIE + "=" + encodeURIComponent(token) +
+  "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+
 const encoder = new TextEncoder();
 
 export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
