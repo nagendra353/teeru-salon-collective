@@ -262,6 +262,7 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
       if (!requestedRole) {
         return json({ error: "Choose a valid account type." }, 400);
       }
+      const finalRole = requestedRole === "salon_owner" ? "salon_owner" : "customer";
       if (!validEmail(email)) {
         return json({ error: "Enter a valid email address." }, 400);
       }
