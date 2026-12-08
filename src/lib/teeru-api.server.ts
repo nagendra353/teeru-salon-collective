@@ -212,7 +212,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (!url.pathname.startsWith("/api/teeru/")) return null;
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
-  const db = getDb();
+  const db = getDb(env);
 
   const bookingResponse = await handleBookingApi(request, globalThis.CLOUDFLARE_ENV, db, path);
   if (bookingResponse) return bookingResponse;
