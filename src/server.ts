@@ -56,6 +56,12 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
+      if (!env || !env.TEERU_DB) {
+        console.error("TEERU_DB binding missing", {
+          hasEnv: Boolean(env),
+          keys: env ? Object.keys(env) : [],
+        });
+      }
       const pathname = new URL(request.url).pathname;
       if (!pathname.startsWith("/api/") && (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/owner" || pathname.startsWith("/owner/") || pathname === "/salons" || pathname.startsWith("/salons/"))) {
         const user = await currentUser(request, getDb(env));
