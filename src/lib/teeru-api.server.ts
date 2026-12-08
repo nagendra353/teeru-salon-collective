@@ -264,7 +264,7 @@ export async function handleTeeruApi(request: Request, env: TeeruWorkerEnv): Pro
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, "0")).join("");
       const passwordHash = await derivePassword(password, salt);
-      const finalRole = role === "salon_owner" ? "salon_owner" : "customer";
+      const finalRole = "customer";
       const now = new Date().toISOString();
 
       await db.prepare(
