@@ -18,7 +18,9 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       method: "POST", credentials: "include", headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
     });
-    const rawText = await response.clone().text();\n    console.log("RAW_SERVER_RESPONSE:", rawText);\n    const raw = await response.text();
+    const rawText = await response.clone().text();
+    console.log("RAW_SERVER_RESPONSE:", rawText);
+    const raw = await response.text();
     let payload: { error?: string; details?: string; redirectTo?: string } = {};
 
     try {
@@ -29,7 +31,10 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       };
     }
     setBusy(false);
-    if (!response.ok) {\n      if (isSignup) console.error("EXACT_SIGNUP_ERROR:", payload.details ?? payload.error, payload);\n      return setError(payload.details ?? payload.error ?? "Authentication failed.");\n    }
+    if (!response.ok) {
+      if (isSignup) console.error("EXACT_SIGNUP_ERROR:", payload.details ?? payload.error, payload);
+      return setError(payload.details ?? payload.error ?? "Authentication failed.");
+    }
     navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
   }
 
