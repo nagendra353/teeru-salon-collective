@@ -56,6 +56,7 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
+      console.log("WORKER ENTRY ENV:", env);
       globalThis.CLOUDFLARE_ENV = env;
       setWorkerEnv(env);
       if (!env || !env.TEERU_DB) {
