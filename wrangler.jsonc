@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "teeru-salon-collective",
-  "main": "src/server.ts",
+  "main": "src/worker-entry.ts",
   "compatibility_date": "2026-12-06",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [
@@ -12,6 +12,7 @@
     }
   ],
   "assets": {
-    "directory": "./.output/public"
+    "directory": "./.output/public",
+    "binding": "ASSETS"
   }
 }
