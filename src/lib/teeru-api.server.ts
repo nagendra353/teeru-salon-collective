@@ -15,9 +15,37 @@ export interface D1Database {
   prepare(sql: string): D1Statement;
   batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>;
 }
+export interface TeeruWorkerEnv {
+  TEERU_DB?: D1Database;
+  FAL_KEY?: string;
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
+  SMS_API_KEY?: string;
+  WHATSAPP_TOKEN?: string;
+  TEERU_CREDIT_PACKS?: string;
+}
+export type UserRole = "customer" | "salon_owner" | "admin";
+export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
+
 declare global {
   var __CLOUDFLARE_ENV__: TeeruWorkerEnv | undefined;
 }
+
+export const setWorkerEnv = (env: TeeruWorkerEnv) => { globalThis.__CLOUDFLARE_ENV__ = env; };
+export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) } });
+export const nowIso = () => new Date().toISOString();
+const encoder = new TextEncoder();
+export const hash = async (text: string) => {
+  const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(text));
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+};
+export const randomToken = (size = 32) => {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
 
 export function getDb() {
   const env = globalThis.__CLOUDFLARE_ENV__;
