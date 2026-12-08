@@ -56,7 +56,7 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
-      globalThis.__env__ = env;
+      globalThis.__CLOUDFLARE_ENV__ = env;
       setWorkerEnv(env);
       if (!env || !env.TEERU_DB) {
         console.error("TEERU_DB binding missing", {
@@ -66,7 +66,7 @@ export default {
       }
       const pathname = new URL(request.url).pathname;
       if (!pathname.startsWith("/api/") && (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/owner" || pathname.startsWith("/owner/") || pathname === "/salons" || pathname.startsWith("/salons/"))) {
-        const user = await currentUser(request, getDb(env));
+        const user = await currentUser(request, getDb());
         if (!user) {
           const next = encodeURIComponent(pathname + new URL(request.url).search);
           return Response.redirect(new URL("/login?next=" + next, request.url), 302);
