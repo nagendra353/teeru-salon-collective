@@ -27,6 +27,34 @@ export interface TeeruWorkerEnv {
 }
 export type UserRole = "customer" | "salon_owner" | "admin";
 export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
+const encoder = new TextEncoder();
+
+export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...Object.fromEntries(new Headers(headers).entries()),
+    },
+  });
+
+export const nowIso = () => new Date().toISOString();
+
+export const randomToken = (size = 32) => {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+};
+
+export const hash = async (text: string) => {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+
 
 export function getDb(env: TeeruWorkerEnv) {
   if (!env || !env.TEERU_DB) {
