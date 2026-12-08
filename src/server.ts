@@ -56,6 +56,7 @@ export default {
   },
   async fetch(request: Request, env: TeeruWorkerEnv, ctx: ExecutionContext) {
     try {
+      globalThis.__env__ = env;
       setWorkerEnv(env);
       if (!env || !env.TEERU_DB) {
         console.error("TEERU_DB binding missing", {
