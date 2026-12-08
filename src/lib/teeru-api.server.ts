@@ -29,10 +29,10 @@ export type UserRole = "customer" | "salon_owner" | "admin";
 export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
 
 declare global {
-  var __CLOUDFLARE_ENV__: TeeruWorkerEnv | undefined;
+  var CLOUDFLARE_ENV: TeeruWorkerEnv | undefined;
 }
 
-export const setWorkerEnv = (env: TeeruWorkerEnv) => { globalThis.__CLOUDFLARE_ENV__ = env; };
+export const setWorkerEnv = (env: TeeruWorkerEnv) => { globalThis.CLOUDFLARE_ENV = env; };
 export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) } });
 export const nowIso = () => new Date().toISOString();
@@ -48,7 +48,7 @@ export const randomToken = (size = 32) => {
 };
 
 export function getDb() {
-  const env = globalThis.__CLOUDFLARE_ENV__;
+  const env = globalThis.CLOUDFLARE_ENV;
   if (!env || !env.TEERU_DB) {
     throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
   }
@@ -214,7 +214,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
   const db = getDb();
 
-  const bookingResponse = await handleBookingApi(request, globalThis.__CLOUDFLARE_ENV__, db, path);
+  const bookingResponse = await handleBookingApi(request, globalThis.CLOUDFLARE_ENV, db, path);
   if (bookingResponse) return bookingResponse;
   if (path === "/api/teeru/account" && request.method === "GET") {
     return json({ account: await currentUser(request, db) });
@@ -359,7 +359,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   }
 
   if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {
-    const billing = await handleBilling(request, globalThis.__CLOUDFLARE_ENV__, db, path);
+    const billing = await handleBilling(request, globalThis.CLOUDFLARE_ENV, db, path);
     if (billing) return billing;
   }
   if (path === "/api/teeru/preview" && request.method === "POST") {
