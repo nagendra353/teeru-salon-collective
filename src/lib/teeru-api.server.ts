@@ -61,11 +61,17 @@ export const nowIso = () => new Date().toISOString();
 export const randomToken = (size = 32) => {
   const bytes = new Uint8Array(size);
   crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-};
+export function getDb(env?: TeeruWorkerEnv) {
+  // 1. Try to use the env passed directly
+  if (env && env.TEERU_DB) return env.TEERU_DB;
+  
+  // 2. Fallback to the global scope we set in server.ts
+  const globalEnv = (globalThis as any).__CLOUDFLARE_ENV__;
+  if (!globalEnv || !globalEnv.TEERU_DB) {
+    throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
+  }
+  return globalEnv.TEERU_DB;
+}
 
 export const hash = async (text: string) => {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
@@ -237,10 +243,9 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (!url.pathname.startsWith("/api/teeru/")) return null;
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
-  const db = getDb(env);
-
-  const bookingResponse = await handleBookingApi(request, globalThis.CLOUDFLARE_ENV, db, path);
-  if (bookingResponse) return bookingResponse;
+const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
+const db = getDb(actualEnv);
+const bookingResponse = await handleBookingApi(request, actualEnv, db, path);  if (bookingResponse) return bookingResponse;
   if (path === "/api/teeru/account" && request.method === "GET") {
     return json({ account: await currentUser(request, db) });
   }
@@ -384,8 +389,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   }
 
   if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {
-    const billing = await handleBilling(request, globalThis.CLOUDFLARE_ENV, db, path);
-    if (billing) return billing;
+const billing = await handleBilling(request, actualEnv, db, path);    if (billing) return billing;
   }
   if (path === "/api/teeru/preview" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
