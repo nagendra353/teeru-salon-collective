@@ -77,7 +77,9 @@ const getCookie = (request: Request, name: string) => {
 };
 const cookie = (token: string, maxAge: number) => SESSION_COOKIE + "=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
 export const getDb = (env: TeeruWorkerEnv) => {
-  if (!env || !env.TEERU_DB) {\n    throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");\n  }
+  if (!env || !env.TEERU_DB) {
+    throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
+  }
   return env.TEERU_DB;
 };
 export const safeOrigin = (request: Request) => {
