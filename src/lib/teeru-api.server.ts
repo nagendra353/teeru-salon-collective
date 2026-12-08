@@ -61,6 +61,12 @@ export const nowIso = () => new Date().toISOString();
 export const randomToken = (size = 32) => {
   const bytes = new Uint8Array(size);
   crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+};
+
 export function getDb(env?: TeeruWorkerEnv) {
   // 1. Try to use the env passed directly
   if (env && env.TEERU_DB) return env.TEERU_DB;
@@ -245,7 +251,8 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
 const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
 const db = getDb(actualEnv);
-const bookingResponse = await handleBookingApi(request, actualEnv, db, path);  if (bookingResponse) return bookingResponse;
+const bookingResponse = await handleBookingApi(request, actualEnv, db, path); 
+  if (bookingResponse) return bookingResponse;
   if (path === "/api/teeru/account" && request.method === "GET") {
     return json({ account: await currentUser(request, db) });
   }
