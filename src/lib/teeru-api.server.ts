@@ -247,9 +247,11 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (!url.pathname.startsWith("/api/teeru/")) return null;
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
-  const db = getDb(env);
+  const requestContext = (request as Request & { context?: { cloudflare?: { env?: TeeruWorkerEnv } } }).context;
+  const effectiveEnv = env ?? requestContext?.cloudflare?.env ?? runtimeWorkerEnv ?? globalThis.__env__;
+  const db = getDb(effectiveEnv);
 
-  const bookingResponse = await handleBookingApi(request, env, db, path);
+  const bookingResponse = await handleBookingApi(request, effectiveEnv, db, path);
   if (bookingResponse) return bookingResponse;
   if (path === "/api/teeru/account" && request.method === "GET") {
     return json({ account: await currentUser(request, db) });
@@ -394,7 +396,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   }
 
   if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {
-    const billing = await handleBilling(request, env, db, path);
+    const billing = await handleBilling(request, effectiveEnv, db, path);
     if (billing) return billing;
   }
   if (path === "/api/teeru/preview" && request.method === "POST") {
