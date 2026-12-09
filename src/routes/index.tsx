@@ -4,6 +4,7 @@ import { ArrowRight, CalendarCheck, Crown, MapPin, Search, ShieldCheck, Sparkles
 import { Button } from "@/components/ui/button";
 import { DemoBadge, Reveal, SectionHead } from "@/components/site/Reveal";
 import { SalonCard } from "@/components/site/SalonCard";
+import { CircularCarousel } from "@/components/site/CircularCarousel";
 import { CATEGORIES, images, LOCALITIES, SALONS, TESTIMONIALS } from "@/data/teeru";
 
 export const Route = createFileRoute("/")({
@@ -50,26 +51,14 @@ function Hero() {
           </motion.div>
         </div>
 
-        <div className="relative h-[460px] sm:h-[560px]" aria-hidden>
-          <motion.div style={{ y: y3 }} className="absolute right-0 top-0 h-[78%] w-[66%] overflow-hidden rounded-[2rem] border border-border shadow-soft">
-            <img src={images.salon1} alt="" width={1280} height={960} className="size-full object-cover" />
-          </motion.div>
-          <motion.div style={{ y: y1 }} initial={reduce ? false : { opacity: 0, rotate: -6, x: -30 }} animate={{ opacity: 1, rotate: -4, x: 0 }} transition={{ duration: 1, delay: 0.3 }} className="absolute bottom-6 left-0 h-[58%] w-[44%] overflow-hidden rounded-[1.6rem] border border-primary/30 shadow-soft">
-            <img src={images.woman} alt="" width={896} height={1152} className="size-full object-cover" />
-          </motion.div>
-          <motion.div style={{ y: y2 }} initial={reduce ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.5 }} className="surface absolute bottom-0 right-6 w-56 p-4">
-            <div className="flex items-center gap-3">
-              <img src={images.man} alt="" width={896} height={1152} className="size-12 rounded-full object-cover" />
-              <div>
-                <p className="text-sm font-semibold">Skin fade · 4:30 PM</p>
-                <p className="text-xs text-muted-foreground">The Gentry · Kondapur</p>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between text-xs"><span className="text-primary">+65 Points</span><span className="text-muted-foreground">Sample</span></div>
-          </motion.div>
-          <motion.div style={{ y: y1 }} className="surface absolute left-[30%] top-6 flex items-center gap-2 rounded-full px-4 py-2 text-sm">
-            <Star className="size-4 fill-primary text-primary" /> 4.9 · Maison Noir
-          </motion.div>
+        <div className="relative h-[460px] sm:h-[560px]">
+          <CircularCarousel
+            items={[
+              { src: images.salon1, alt: "Warm, modern salon interior", title: "Maison Noir", subtitle: "Banjara Hills" },
+              { src: images.woman, alt: "Salon styling portrait", title: "The Gentry", subtitle: "Kondapur" },
+              { src: images.man, alt: "Fresh salon haircut", title: "Root & Ritual", subtitle: "Jubilee Hills" },
+            ]}
+          />
         </div>
       </div>
     </section>
