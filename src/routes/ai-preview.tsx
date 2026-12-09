@@ -8,6 +8,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoBadge } from "@/components/site/Reveal";
+import { DepthCarousel } from "@/components/site/DepthCarousel";
 import { HAIRSTYLES, images, type StyleGroup } from "@/data/teeru";
 import { MEN_STYLE_CATALOGUE } from "@/data/mens-hairstyles";
 import { WOMEN_STYLE_CATALOGUE } from "@/data/womens-hairstyles";
@@ -129,6 +130,8 @@ function Preview() {
     <div className="mx-auto max-w-7xl px-5 py-12 md:px-8">
       <DemoBadge>AI Style Studio · pilot</DemoBadge>
       <h1 className="mt-3 text-5xl">AI hairstyle preview</h1>
+      <p className="mt-3 max-w-xl text-muted-foreground">Explore dimensional style references, then upload your photo to preview the look on yourself.</p>
+      <div className="mt-8"><DepthCarousel items={[{ image: images.man, alt: "Modern fade", title: "Modern fade" }, { image: images.woman, alt: "Soft layers", title: "Soft layers" }, { image: images.kid, alt: "Playful kids cut", title: "Playful kids cut" }, { image: images.salon1, alt: "Salon finish", title: "Salon finish" }]} /></div>
       <div role="tablist" className="mt-6 flex gap-2">{(["men", "women", "kids"] as const).map((g) => (
         <Button variant="ghost" key={g} role="tab" aria-selected={group === g} className="chip capitalize" data-active={group === g} disabled={busy} onClick={() => { setGroup(g); setStyle(null); setAfter(null); setPhoto(null); setGuardianConsent(false); setCategory("All styles"); setStyleSearch(""); setErr(null); }}>{g}</Button>))}</div>
       <section className="surface mt-6 p-5" aria-label="Teeru account">
