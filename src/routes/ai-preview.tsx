@@ -101,6 +101,7 @@ function Preview() {
   const visibleStyles = sourceCatalogue.filter(h => h.name !== "Low Bun" && h.name !== "Wolf Cut" && (category === "All styles" || h.category === category) && h.name.toLowerCase().includes(styleSearch.toLowerCase()));
   const Catalogue = { men: MenStyleCatalogue, women: WomenStyleCatalogue, kids: KidsStyleCatalogue }[group];
   const photoAllowed = canHandlePhoto(group, guardianConsent);
+  const depthItems = [...MEN_STYLE_CATALOGUE, ...WOMEN_STYLE_CATALOGUE, ...KIDS_STYLE_CATALOGUE].filter((h) => h.image).slice(0, 18).map((h) => ({ image: h.image, alt: h.name, title: h.name }));
   const chosen = HAIRSTYLES[group].find((h) => h.id === style);
 
   const onFile = async (f?: File) => {
@@ -131,7 +132,7 @@ function Preview() {
       <DemoBadge>AI Style Studio · pilot</DemoBadge>
       <h1 className="mt-3 text-5xl">AI hairstyle preview</h1>
       <p className="mt-3 max-w-xl text-muted-foreground">Explore dimensional style references, then upload your photo to preview the look on yourself.</p>
-      <div className="mt-8"><DepthCarousel items={[{ image: images.man, alt: "Modern fade", title: "Modern fade" }, { image: images.woman, alt: "Soft layers", title: "Soft layers" }, { image: images.kid, alt: "Playful kids cut", title: "Playful kids cut" }, { image: images.salon1, alt: "Salon finish", title: "Salon finish" }]} /></div>
+      <div className="mt-8"><DepthCarousel items={depthItems} /></div>
       <div role="tablist" className="mt-6 flex gap-2">{(["men", "women", "kids"] as const).map((g) => (
         <Button variant="ghost" key={g} role="tab" aria-selected={group === g} className="chip capitalize" data-active={group === g} disabled={busy} onClick={() => { setGroup(g); setStyle(null); setAfter(null); setPhoto(null); setGuardianConsent(false); setCategory("All styles"); setStyleSearch(""); setErr(null); }}>{g}</Button>))}</div>
       <section className="surface mt-6 p-5" aria-label="Teeru account">
