@@ -14,13 +14,13 @@ export function RoleAuth({ role, mode = "login" }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
-    const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
-      method: "POST", credentials: "include", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
-    });
-    const rawText = await response.clone().text();
-    console.log("RAW_SERVER_RESPONSE:", rawText);
-    const raw = await response.text();
+    try {
+      const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
+        method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
+      });
+      const raw = await response.text();
+      console.log("RAW_AUTH_RESPONSE:", raw);
     let payload: { error?: string; details?: string; redirectTo?: string } = {};
 
     try {
@@ -35,7 +35,12 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       if (isSignup) console.error("EXACT_SIGNUP_ERROR:", payload.details ?? payload.error, payload);
       return setError(payload.details ?? payload.error ?? "Authentication failed.");
     }
-    navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
+      navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
+    } catch (err) {
+      console.error("AUTH_REQUEST_ERROR:", err);
+      setBusy(false);
+      setError("Unable to reach the authentication service. Please try again.");
+    }
   }
 
   return <section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center px-5 py-12">
