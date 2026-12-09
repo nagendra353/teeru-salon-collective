@@ -46,3 +46,4 @@ function AdminSalons() {
       </article>)}</div>
   </main>;
 }
+
