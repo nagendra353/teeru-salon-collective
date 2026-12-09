@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Menu, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
@@ -15,13 +15,13 @@ const NAV = [
 ] as const;
 
 export function SiteHeader() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false);\n  const [role, setRole] = useState<string | null>(null);\n  useEffect(() => { fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then((d) => setRole(d?.account?.role ?? null)).catch(() => setRole(null)); }, []);\n  const nav = role === "admin" ? [{ to: "/", label: "Home" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Customers" }] : NAV;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
         <Logo />
         <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <Link key={n.to} to={n.to} className="text-sm text-muted-foreground transition-colors hover:text-foreground" activeProps={{ className: "text-sm text-primary" }}>
               {n.label}
             </Link>
