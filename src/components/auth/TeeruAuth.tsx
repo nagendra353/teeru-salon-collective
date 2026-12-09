@@ -36,7 +36,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       if (isSignup) console.error("EXACT_SIGNUP_ERROR:", payload.details ?? payload.error, payload);
       return setError(payload.details ?? payload.error ?? "Authentication failed.");
     }
-      navigate({ to: payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons") });
+      navigate({ to: isSignup ? (role === "owner" ? "/owner/login" : "/customer/login") : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")) });
     } catch (err) {
       console.error("AUTH_REQUEST_ERROR:", err);
       setBusy(false);
