@@ -15,7 +15,8 @@ export function RoleAuth({ role, mode = "login" }: Props) {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const response = await fetch(isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login", {
+      const apiBase = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+      const response = await fetch(apiBase + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), {
         method: "POST", credentials: "include", headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
       });
