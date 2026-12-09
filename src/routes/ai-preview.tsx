@@ -101,7 +101,7 @@ function Preview() {
   const visibleStyles = sourceCatalogue.filter(h => h.name !== "Low Bun" && h.name !== "Wolf Cut" && (category === "All styles" || h.category === category) && h.name.toLowerCase().includes(styleSearch.toLowerCase()));
   const Catalogue = { men: MenStyleCatalogue, women: WomenStyleCatalogue, kids: KidsStyleCatalogue }[group];
   const photoAllowed = canHandlePhoto(group, guardianConsent);
-  const depthItems = [...MEN_STYLE_CATALOGUE, ...WOMEN_STYLE_CATALOGUE, ...KIDS_STYLE_CATALOGUE].filter((h) => h.image).slice(0, 18).map((h) => ({ image: h.image, alt: h.name, title: h.name }));
+  const depthItems = [...MEN_STYLE_CATALOGUE, ...WOMEN_STYLE_CATALOGUE, ...KIDS_STYLE_CATALOGUE].filter((h) => h.image).slice(0, 18).map((h) => ({ image: String(h.image), alt: h.name, title: h.name }));
   const chosen = HAIRSTYLES[group].find((h) => h.id === style);
 
   const onFile = async (f?: File) => {
