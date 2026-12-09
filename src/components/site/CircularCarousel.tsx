@@ -29,7 +29,7 @@ export function CircularCarousel({ items }: { items: CarouselItem[] }) {
                 opacity: position === 0 ? 1 : 0.62,
               }}
             >
-              <img src={item.src} alt={item.alt} className="h-full w-full object-cover" />
+              <img src={item.src} alt={item.alt} className="h-full w-full object-cover object-[center_20%]" />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-4 pb-4 pt-14 text-white">
                 <span className="block font-display text-xl">{item.title}</span>
                 <span className="text-xs text-white/75">{item.subtitle}</span>
