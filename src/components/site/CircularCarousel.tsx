@@ -12,7 +12,9 @@ export function CircularCarousel({ items }: { items: CarouselItem[] }) {
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[2rem] border border-[#b89561]/60 bg-[#f4e4c8] p-5 text-[#2a1c16]">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.72),transparent_58%)]" />
-      <div className="absolute left-8 top-7 font-display text-sm tracking-[0.32em] text-[#6b4b32]">TEERU SALON COLLECTIVE</div>\n      <div className="absolute right-8 top-7 text-[0.65rem] uppercase tracking-[0.28em] text-[#8b6744]">Discover · Book · Glow</div>\n      <div className="relative h-[500px] w-full max-w-[560px] [perspective:1100px]">
+      <div className="absolute left-8 top-7 font-display text-sm tracking-[0.32em] text-[#6b4b32]">TEERU SALON COLLECTIVE</div>
+      <div className="absolute right-8 top-7 text-[0.65rem] uppercase tracking-[0.28em] text-[#8b6744]">Discover · Book · Glow</div>
+      <div className="relative h-[500px] w-full max-w-[560px] [perspective:1100px]">
         {items.map((item, index) => {
           const offset = (index - active + items.length) % items.length;
           const position = offset === 0 ? 0 : offset === 1 ? 1 : -1;
