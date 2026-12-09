@@ -22,14 +22,14 @@ export function CircularCarousel({ items }: { items: CarouselItem[] }) {
               type="button"
               onClick={() => setActive(index)}
               aria-label={`Show ${item.title}`}
-              className="absolute left-1/2 top-1/2 h-[420px] w-[300px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.5rem] border border-border bg-background text-left shadow-soft transition-all duration-700 ease-out"
+              className="absolute left-1/2 top-1/2 h-[390px] w-[300px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.5rem] border border-border bg-background text-left shadow-soft transition-all duration-700 ease-out"
               style={{
                 transform: `translate(calc(-50% + ${position * 205}px), -50%) rotateY(${position * -14}deg) scale(${position === 0 ? 1 : 0.82})`,
                 zIndex: position === 0 ? 3 : 2,
                 opacity: position === 0 ? 1 : 0.62,
               }}
             >
-              <img src={item.src} alt={item.alt} className="h-full w-full object-cover object-[center_20%]" />
+              <img src={item.src} alt={item.alt} className="h-full w-full object-contain bg-black/20" />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-4 pb-4 pt-14 text-white">
                 <span className="block font-display text-xl">{item.title}</span>
                 <span className="text-xs text-white/75">{item.subtitle}</span>
