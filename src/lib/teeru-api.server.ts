@@ -29,7 +29,7 @@ export type UserRole = "customer" | "salon_owner" | "admin";
 export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
 const SESSION_COOKIE = "teeru_session";
 const SESSION_TTL = 30 * 24 * 60 * 60;
-const PBKDF2_ITERATIONS = 250_000;
+const PBKDF2_ITERATIONS = 100_000;
 
 const getCookie = (request: Request, name: string) => {
   const raw = request.headers.get("cookie") ?? "";
