@@ -136,16 +136,9 @@ function Preview() {
         <Button variant="ghost" key={g} role="tab" aria-selected={group === g} className="chip capitalize" data-active={group === g} disabled={busy} onClick={() => { setGroup(g); setStyle(null); setAfter(null); setPhoto(null); setGuardianConsent(false); setCategory("All styles"); setStyleSearch(""); setErr(null); }}>{g}</Button>))}</div>
       <section className="surface mt-6 p-5" aria-label="Teeru account">
         {account ? <div className="flex flex-wrap items-center justify-between gap-3"><p><strong>{account.email}</strong> · {account.credits} preview credit{account.credits===1?"":"s"}</p><button className="text-sm underline" onClick={logout}>Sign out</button></div> :
-          <form onSubmit={submitAuth} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-            <label className="sr-only" htmlFor="teeru-email">Email</label><input id="teeru-email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address" className="rounded-lg border border-border bg-background p-3 text-sm"/>
-            <label className="sr-only" htmlFor="teeru-password">Password</label><input id="teeru-password" type="password" required minLength={12} autoComplete={authMode==="signup"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (12+ characters)" className="rounded-lg border border-border bg-background p-3 text-sm"/>
-            <Button variant="gold" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signup"?"Create account":"Sign in"}</Button>
-            <button type="button" className="text-left text-xs underline sm:col-span-3" onClick={()=>setAuthMode(authMode==="signup"?"login":"signup")}>{authMode==="signup"?"Already have an account? Sign in":"New to TEERU? Create an account"}</button>
-          </form>}
-        {!account && authMode==="signup" && <p className="mt-3 text-xs text-muted-foreground">New accounts receive 1 preview credit. Email verification and password recovery are not enabled in this pilot; use an email and password you can safely remember.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Sign in to upload a photo and generate an AI preview.</p><Button asChild variant="gold"><Link to="/customer/login">Sign in</Link></Button></div>}
         {account && billingEnabled && <div className="mt-4 flex flex-wrap gap-2">{packs.map(p=><Button key={p.id} variant="line" onClick={()=>void buyPack(p.id)}>Buy {p.credits} credits · ₹{(p.amountPaise/100).toFixed(0)}</Button>)}</div>}
-      </section>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+      </section>   <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-6">
           {group === "kids" && <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={guardianConsent} disabled={busy} onChange={e => { setGuardianConsent(e.target.checked); setPhoto(null); setAfter(null); setErr(null); }} className="mt-1 accent-primary" />I am the child’s parent or guardian and consent to uploading their photo and sending it to fal.ai for this preview.</label>}
           <label className="surface flex cursor-pointer flex-col items-center gap-2 p-6 text-center focus-within:ring-2 focus-within:ring-ring">
