@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, Home, Users, ArrowRight } from "lucide-react";
+import { Building2, Home, Users, ArrowRight, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/admin/dashboard")({ component: AdminDashboard });
 
 function AdminDashboard() {
   const cards = [
+    { title: "Admin operations", description: "Review salons, account lists, decisions and audit details.", to: "/admin/operations", icon: ShieldCheck, accent: "Protected workspace" },
     { title: "Salon approvals", description: "Review pending salons and manage approval decisions.", to: "/admin/salons", icon: Building2, accent: "Pending reviews" },
     { title: "Customers", description: "View registered customer accounts and account activity.", to: "/admin/customers", icon: Users, accent: "User directory" },
     { title: "Home page", description: "Return to the public Teeru experience.", to: "/", icon: Home, accent: "Public site" },
