@@ -9,13 +9,13 @@ const emptyEmployee = (): Employee => ({ name: "", role: "Stylist", phone: "", p
 
 export const Route = createFileRoute("/owner/onboarding")({ component: OwnerOnboarding });
 
-function OwnerOnboarding() {
+function OwnerOnboarding() {\n  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
   const navigate = useNavigate();
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [address, setAddress] = useState(""); const [city, setCity] = useState("Hyderabad");
   const [holidays, setHolidays] = useState(""); const [hours, setHours] = useState(defaultHours); const [employees, setEmployees] = useState<Employee[]>([emptyEmployee()]);
   const [busy, setBusy] = useState(true); const [error, setError] = useState(""); const [saved, setSaved] = useState(false);
 
-  useEffect(() => { fetch("/api/teeru/owner/salon", { credentials: "include" }).then(async (r) => { const p = await r.json(); if (!r.ok) throw new Error(p.error); const s = p.salon; if (!s) return; setName(s.name ?? ""); setPhone(s.contact_phone ?? ""); setAddress(s.address ?? ""); setCity(s.city ?? "Hyderabad"); setHolidays((s.holidays ?? []).join(", ")); if (s.hours?.length) setHours(days.map((day) => { const h = s.hours.find((x: any) => x.day === day); return { day, open: Boolean(h?.is_open), from: h?.opens_at ?? "09:00", to: h?.closes_at ?? "19:00" }; })); if (s.employees?.length) setEmployees(s.employees); }).catch((e) => setError(e.message)).finally(() => setBusy(false)); }, []);
+  useEffect(() => { fetch(api + "/api/teeru/owner/salon", { credentials: "include" }).then(async (r) => { const p = await r.json(); if (!r.ok) throw new Error(p.error); const s = p.salon; if (!s) return; setName(s.name ?? ""); setPhone(s.contact_phone ?? ""); setAddress(s.address ?? ""); setCity(s.city ?? "Hyderabad"); setHolidays((s.holidays ?? []).join(", ")); if (s.hours?.length) setHours(days.map((day) => { const h = s.hours.find((x: any) => x.day === day); return { day, open: Boolean(h?.is_open), from: h?.opens_at ?? "09:00", to: h?.closes_at ?? "19:00" }; })); if (s.employees?.length) setEmployees(s.employees); }).catch((e) => setError(e.message)).finally(() => setBusy(false)); }, []);
   const updateHour = (index: number, patch: Partial<Day>) => setHours((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item));
   const updateEmployee = (index: number, patch: Partial<Employee>) => setEmployees((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item));
 
