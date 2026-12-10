@@ -242,6 +242,40 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
 const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
 const db = getDb(actualEnv);
+  // Owner salon profile API: server-backed onboarding data.
+  if (path === "/api/teeru/owner/salon" && (request.method === "GET" || request.method === "PUT")) {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db);
+    if (!user || (user.role !== "salon_owner" && user.role !== "admin")) return json({ error: "Salon owner access required." }, 403);
+    let business = await db.prepare("SELECT id, name, status, rejection_reason, created_at, updated_at FROM businesses WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first<any>();
+    if (request.method === "GET") {
+      if (!business) return json({ salon: null });
+      const profile = await db.prepare("SELECT contact_phone,address,city,holidays_json,updated_at FROM business_profiles WHERE business_id=?").bind(business.id).first<any>();
+      const hours = await db.prepare("SELECT day,is_open,opens_at,closes_at FROM business_hours WHERE business_id=? ORDER BY day").bind(business.id).all<any>();
+      const staff = await db.prepare("SELECT id,name,role,phone,profile_consent,photo_consent FROM business_staff WHERE business_id=? ORDER BY created_at").bind(business.id).all<any>();
+      return json({ salon: { ...business, ...(profile ?? {}), holidays: profile?.holidays_json ? JSON.parse(profile.holidays_json) : [], hours: hours.results ?? [], employees: (staff.results ?? []).map((s: any) => ({ ...s, profileConsent: Boolean(s.profile_consent), photoConsent: Boolean(s.photo_consent) })) } });
+    }
+    const body = await readJson(request, 48_000);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const contactPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const address = typeof body.address === "string" ? body.address.trim() : "";
+    const city = typeof body.city === "string" ? body.city.trim() : "";
+    const holidays = Array.isArray(body.holidays) ? body.holidays.filter((v): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())).map(v => v.trim()).slice(0, 50) : [];
+    const hours = Array.isArray(body.hours) ? body.hours : [];
+    const employees = Array.isArray(body.employees) ? body.employees : [];
+    if (name.length < 2 || name.length > 120 || !/^\+?[0-9 ()-]{7,24}$/.test(contactPhone) || address.length < 5 || address.length > 300 || city.length < 2 || city.length > 80) return json({ error: "Enter a valid shop name, contact number, address, and city." }, 400);
+    const validDays = new Set(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]);
+    const normalizedHours = hours.filter((h: any) => h && validDays.has(h.day)).map((h: any) => ({ day: h.day, is_open: h.open ? 1 : 0, opens_at: h.open && /^\d{2}:\d{2}$/.test(h.from ?? "") ? h.from : null, closes_at: h.open && /^\d{2}:\d{2}$/.test(h.to ?? "") ? h.to : null }));
+    if (normalizedHours.length !== 7 || normalizedHours.some((h: any) => h.is_open && (!h.opens_at || !h.closes_at))) return json({ error: "Provide opening hours for all seven days." }, 400);
+    const normalizedStaff = employees.filter((e: any) => e && typeof e.name === "string" && e.name.trim()).slice(0, 50).map((e: any) => ({ name: e.name.trim().slice(0, 120), role: typeof e.role === "string" ? e.role.trim().slice(0, 80) : "Stylist", phone: typeof e.phone === "string" ? e.phone.trim().slice(0, 24) : "", profile_consent: e.profileConsent === true ? 1 : 0, photo_consent: e.photoConsent === true ? 1 : 0 }));
+    const time = nowIso();
+    if (!business) { business = { id: crypto.randomUUID(), owner_user_id: user.id }; await db.prepare("INSERT INTO businesses(id,owner_user_id,name,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)").bind(business.id, user.id, name, time, time).run(); }
+    await db.prepare("UPDATE businesses SET name=?,status='pending',rejection_reason=NULL,updated_at=? WHERE id=? AND owner_user_id=?").bind(name, time, business.id, user.id).run();
+    const statements: D1Statement[] = [db.prepare("INSERT INTO business_profiles(business_id,contact_phone,address,city,holidays_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET contact_phone=excluded.contact_phone,address=excluded.address,city=excluded.city,holidays_json=excluded.holidays_json,updated_at=excluded.updated_at").bind(business.id, contactPhone, address, city, JSON.stringify(holidays), time, time), db.prepare("DELETE FROM business_hours WHERE business_id=?").bind(business.id), ...normalizedHours.map((h: any) => db.prepare("INSERT INTO business_hours(business_id,day,is_open,opens_at,closes_at) VALUES(?,?,?,?,?)").bind(business.id, h.day, h.is_open, h.opens_at, h.closes_at)), db.prepare("DELETE FROM business_staff WHERE business_id=?").bind(business.id), ...normalizedStaff.map((e: any) => db.prepare("INSERT INTO business_staff(id,business_id,name,role,phone,profile_consent,photo_consent,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(), business.id, e.name, e.role, e.phone, e.profile_consent, e.photo_consent, time, time))];
+    await db.batch(statements);
+    return json({ saved: true, salon: { id: business.id, name, status: "pending", updated_at: time } });
+  }
+
 const bookingResponse = await handleBookingApi(request, actualEnv, db, path); 
   if (bookingResponse) return bookingResponse;
   if (path === "/api/teeru/account" && request.method === "GET") {
