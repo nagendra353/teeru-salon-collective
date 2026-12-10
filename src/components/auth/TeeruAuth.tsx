@@ -5,56 +5,39 @@ type Props = { role: "customer" | "owner" | "admin"; mode?: "login" | "signup" }
 
 export function RoleAuth({ role, mode = "login" }: Props) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const isSignup = mode === "signup";
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
+  const [phone, setPhone] = useState(""); const [salonName, setSalonName] = useState(""); const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const isSignup = mode === "signup";
+  const roleLabel = role === "owner" ? "Salon owner" : role === "admin" ? "Admin staff" : "Customer";
+  const subtitle = role === "owner" ? "Manage your salon, staff and bookings." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Book your next appointment.";
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const apiBase = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
-      const response = await fetch(apiBase + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), {
-        method: "POST", credentials: "include", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password, ...(isSignup ? { name, role: role === "owner" ? "salon_owner" : role } : {}) }),
-      });
-      const raw = await response.text();
-      console.log("RAW_AUTH_RESPONSE:", raw);
-    let payload: { error?: string; details?: string; redirectTo?: string } = {};
-
-    try {
-      payload = JSON.parse(raw) as typeof payload;
-    } catch {
-      payload = {
-        error: "The server returned an invalid response. Please try again.",
-      };
-    }
-    setBusy(false);
-    if (!response.ok) {
-      if (isSignup) console.error("EXACT_SIGNUP_ERROR:", payload.details ?? payload.error, payload);
-      return setError(payload.details ?? payload.error ?? "Authentication failed.");
-    }
+      const response = await fetch(apiBase + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, ...(isSignup ? { name, phone, salonName, role: role === "owner" ? "salon_owner" : role } : {}) }) });
+      const raw = await response.text(); let payload: { error?: string; details?: string; redirectTo?: string } = {};
+      try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
+      if (!response.ok) return setError(payload.details ?? payload.error ?? "Authentication failed.");
       navigate({ to: isSignup ? (role === "owner" ? "/owner/login" : "/customer/login") : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")) });
-    } catch (err) {
-      console.error("AUTH_REQUEST_ERROR:", err);
-      setBusy(false);
-      setError("Unable to reach the authentication service. Please try again.");
-    }
+    } catch { setError("Unable to reach the authentication service. Please try again."); } finally { setBusy(false); }
   }
 
-  return <section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md items-center px-5 py-12">
-    <form onSubmit={submit} className="surface w-full space-y-5 p-7">
-      <p className="eyebrow">{role} access</p>
-      <h1 className="font-display text-4xl">{isSignup ? "Create your account" : "Sign in"}</h1>
-      <p className="text-sm text-muted-foreground">{role === "admin" ? "Admin accounts are created by the Teeru team." : role === "owner" ? "Manage your salon bookings and branch." : "Book salons and manage your appointments."}</p>
-      {isSignup && <input required value={name} onChange={e=>setName(e.target.value)} placeholder="Full name" className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" />}
-      <input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address" className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" />
-      <input required minLength={12} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (12+ characters)" className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" />
-      {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-      <button disabled={busy} className="w-full rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground">{busy ? "Please wait…" : isSignup ? "Create account" : "Sign in"}</button>
-      {role !== "admin" && <p className="text-center text-sm text-muted-foreground">{isSignup ? <>Already registered? <Link className="text-primary underline" to={role === "owner" ? "/owner/login" : "/customer/login"}>Sign in</Link></> : <>New here? <Link className="text-primary underline" to={role === "owner" ? "/owner/signup" : "/customer/signup"}>Create an account</Link></>}</p>}
+  return <section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-2xl items-center justify-center px-5 py-12">
+    <form onSubmit={submit} className="w-full rounded-[2rem] border border-border border-t-8 border-t-primary bg-card px-6 py-12 shadow-xl sm:px-12">
+      <div className="mx-auto max-w-lg"><p className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-primary">{roleLabel} access</p><h1 className="mt-3 text-center font-display text-4xl">{isSignup ? "Create your account" : "Welcome back"}</h1><p className="mt-2 text-center text-muted-foreground">{subtitle}</p>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {isSignup && <label className="text-sm font-medium">Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          <label className={isSignup ? "text-sm font-medium" : "text-sm font-medium sm:col-span-2"}>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
+          {isSignup && <label className="text-sm font-medium">Mobile number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91 98765 43210" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          {isSignup && role === "owner" && <label className="text-sm font-medium sm:col-span-2">Salon name<input required value={salonName} onChange={e=>setSalonName(e.target.value)} placeholder="Your salon name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          <label className="text-sm font-medium sm:col-span-2">Password<input required minLength={12} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
+          {isSignup && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} /> Show password</label>}
+        </div>
+        {error && <p className="mt-5 rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
+        <button disabled={busy} className="mt-7 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}</button>
+        {role !== "admin" && <p className="mt-5 text-center text-sm text-muted-foreground">{isSignup ? <>Already registered? <Link className="text-primary underline" to={role === "owner" ? "/owner/login" : "/customer/login"}>Sign in</Link></> : <>New here? <Link className="text-primary underline" to={role === "owner" ? "/owner/signup" : "/customer/signup"}>Create an account</Link></>}</p>}
+      </div>
     </form>
   </section>;
 }
