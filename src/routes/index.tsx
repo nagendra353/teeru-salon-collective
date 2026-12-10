@@ -90,17 +90,6 @@ function Home() {
           <Link to="/prive" className="surface group p-7"><Crown className="size-6 text-primary" /><h2 className="mt-7 font-display text-3xl">Teeru Points</h2><p className="mt-3 text-sm text-muted-foreground">View rewards and member benefits.</p><span className="mt-6 inline-flex text-sm text-primary">View points <ArrowRight className="ml-2 size-4" /></span></Link>
         </div>
       </section>
-      <section className="mx-auto max-w-7xl px-5 md:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHead eyebrow="Featured salons" title="Handpicked for this week" />
-          <DemoBadge>Sample listings</DemoBadge>
-        </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((s, i) => <Reveal key={s.id} delay={i * 0.08}><SalonCard salon={s} /></Reveal>)}
-        </div>
-        <div className="mt-10 text-center"><Button asChild variant="line" size="xl"><Link to="/discover">See all salons <ArrowRight /></Link></Button></div>
-      </section>
-
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8">
         <SectionHead eyebrow="Services" title="What are you in for?" />
         <div className="mt-8 flex flex-wrap gap-3">
