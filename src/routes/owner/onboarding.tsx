@@ -9,7 +9,8 @@ const emptyEmployee = (): Employee => ({ name: "", role: "Stylist", phone: "", p
 
 export const Route = createFileRoute("/owner/onboarding")({ component: OwnerOnboarding });
 
-function OwnerOnboarding() {\n  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+function OwnerOnboarding() {
+  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
   const navigate = useNavigate();
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [address, setAddress] = useState(""); const [city, setCity] = useState("Hyderabad");
   const [holidays, setHolidays] = useState(""); const [hours, setHours] = useState(defaultHours); const [employees, setEmployees] = useState<Employee[]>([emptyEmployee()]);
