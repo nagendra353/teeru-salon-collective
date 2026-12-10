@@ -41,7 +41,7 @@ function Hero() {
             Compare salons near you, book in seconds, and see a new style on yourself before the first snip.
           </motion.p>
           <motion.div {...fade(0.3)} className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild variant="gold" size="xl"><Link to="/salons">Explore salons <ArrowRight /></Link></Button>
+            <Button asChild variant="gold" size="xl"><Link to="/discover">Explore salons <ArrowRight /></Link></Button>
             <Button asChild variant="line" size="xl"><Link to="/ai-preview"><Sparkles /> Try AI hairstyle</Link></Button>
           </motion.div>
           <motion.div {...fade(0.4)} className="mt-10 flex flex-wrap gap-2">
@@ -66,11 +66,9 @@ function Hero() {
 }
 
 function Home() {
-  const featured = SALONS.slice(0, 3);
   return (
     <>
       <Hero />
-
       <section className="border-y border-border bg-espresso/60">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 md:grid-cols-4 md:px-8">
           {[
@@ -80,33 +78,18 @@ function Home() {
             [Crown, "Earn on repeat", "Teeru Points rewards"],
           ].map(([Icon, t, s]) => {
             const I = Icon as typeof MapPin;
-            return (
-              <div key={t as string} className="flex items-start gap-3">
-                <I className="mt-0.5 size-5 shrink-0 text-primary" />
-                <div><p className="text-sm font-semibold">{t as string}</p><p className="text-xs text-muted-foreground">{s as string}</p></div>
-              </div>
-            );
+            return <div key={t as string} className="flex items-start gap-3"><I className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-sm font-semibold">{t as string}</p><p className="text-xs text-muted-foreground">{s as string}</p></div></div>;
           })}
         </div>
       </section>
-
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8">
-        <SectionHead eyebrow="Popular localities" title={<>Salons, <em className="text-gold">close to home.</em></>} />
-        <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {LOCALITIES.map((l, i) => {
-            const n = SALONS.filter((s) => s.locality === l).length;
-            return (
-              <Reveal key={l} delay={i * 0.04}>
-                <Link to="/salons" search={{ locality: l }} className="surface group flex h-28 flex-col justify-between p-5 transition-colors hover:border-primary/60">
-                  <span className="font-display text-xl">{l}</span>
-                  <span className="flex items-center justify-between text-xs text-muted-foreground">{n} sample salon{n === 1 ? "" : "s"} <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" /></span>
-                </Link>
-              </Reveal>
-            );
-          })}
+        <SectionHead eyebrow="Customer home" title={<>Find your next <em className="text-gold">best look.</em></>} sub="Start with the experience that fits you. Discover salons, preview a hairstyle, or manage your Teeru Points after signing in." />
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <Link to="/discover" className="surface group p-7"><Search className="size-6 text-primary" /><h2 className="mt-7 font-display text-3xl">Discover salons</h2><p className="mt-3 text-sm text-muted-foreground">Browse by locality, service, price and rating.</p><span className="mt-6 inline-flex text-sm text-primary">Open discover <ArrowRight className="ml-2 size-4" /></span></Link>
+          <Link to="/ai-preview" className="surface group p-7"><Sparkles className="size-6 text-primary" /><h2 className="mt-7 font-display text-3xl">AI hairstyle</h2><p className="mt-3 text-sm text-muted-foreground">Preview a style before booking.</p><span className="mt-6 inline-flex text-sm text-primary">Try a preview <ArrowRight className="ml-2 size-4" /></span></Link>
+          <Link to="/prive" className="surface group p-7"><Crown className="size-6 text-primary" /><h2 className="mt-7 font-display text-3xl">Teeru Points</h2><p className="mt-3 text-sm text-muted-foreground">View rewards and member benefits.</p><span className="mt-6 inline-flex text-sm text-primary">View points <ArrowRight className="ml-2 size-4" /></span></Link>
         </div>
       </section>
-
       <section className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHead eyebrow="Featured salons" title="Handpicked for this week" />
@@ -115,7 +98,7 @@ function Home() {
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((s, i) => <Reveal key={s.id} delay={i * 0.08}><SalonCard salon={s} /></Reveal>)}
         </div>
-        <div className="mt-10 text-center"><Button asChild variant="line" size="xl"><Link to="/salons">See all salons <ArrowRight /></Link></Button></div>
+        <div className="mt-10 text-center"><Button asChild variant="line" size="xl"><Link to="/discover">See all salons <ArrowRight /></Link></Button></div>
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8">
