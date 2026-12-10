@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/owner/pending")({ component: OwnerPending });
-function OwnerPending() {\n  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+function OwnerPending() {
+  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
   const [salon, setSalon] = useState<any>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
   useEffect(() => { fetch(api + "/api/teeru/owner/salon", { credentials: "include" }).then(async (r) => { const p = await r.json(); if (!r.ok) throw new Error(p.error); setSalon(p.salon); }).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, []);
   return <main className="mx-auto max-w-4xl px-5 py-16"><p className="text-xs uppercase tracking-[0.3em] text-primary">Salon owner review</p><h1 className="mt-3 text-4xl">Your salon is ready for approval</h1><p className="mt-4 max-w-2xl text-muted-foreground">Your saved details are read from the server, so they remain available after reload or on another device.</p>
