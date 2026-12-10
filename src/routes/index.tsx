@@ -3,7 +3,6 @@ import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion
 import { ArrowRight, CalendarCheck, Crown, MapPin, Search, ShieldCheck, Sparkles, Star, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoBadge, Reveal, SectionHead } from "@/components/site/Reveal";
-import { SalonCard } from "@/components/site/SalonCard";
 import { CircularCarousel } from "@/components/site/CircularCarousel";
 import { CATEGORIES, images, LOCALITIES, SALONS, TESTIMONIALS } from "@/data/teeru";
 
