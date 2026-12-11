@@ -1,0 +1,9 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+
+export const Route = createFileRoute("/admin/profile")({ component: AdminProfile });
+function AdminProfile() {
+  const api=(import.meta.env.VITE_AUTH_API_URL as string|undefined)??"https://teeru-auth-api.gullapudinagendra.workers.dev"; const [account,setAccount]=useState<any>(null); const [error,setError]=useState("");
+  useEffect(()=>{fetch(api+"/api/teeru/account",{credentials:"include"}).then(async r=>{const d=await r.json();if(!r.ok||!d.account)throw new Error(d.error??"Admin session not found.");setAccount(d.account)}).catch(e=>setError(e.message))},[]);
+  return <main className="mx-auto max-w-4xl px-5 py-16"><Link to="/admin/dashboard" className="text-sm text-primary underline">← Admin dashboard</Link><p className="mt-10 eyebrow">Administrator profile</p><h1 className="mt-3 font-display text-5xl">My admin profile</h1><p className="mt-4 text-muted-foreground">Your account identity and access role, loaded from the protected server.</p>{error&&<p className="mt-8 text-destructive">{error}</p>}{account&&<section className="surface mt-8 p-8"><dl className="grid gap-6 sm:grid-cols-2"><div><dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Email</dt><dd className="mt-2 text-xl">{account.email}</dd></div><div><dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Role</dt><dd className="mt-2 text-xl text-primary">{account.role}</dd></div><div><dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Account ID</dt><dd className="mt-2 break-all text-sm">{account.id}</dd></div><div><dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Credits</dt><dd className="mt-2 text-xl">{account.credits??0}</dd></div></dl></section>}</main>;
+}
