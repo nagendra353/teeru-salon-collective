@@ -22,7 +22,7 @@ function OwnerOnboarding() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setSaved(false);
-    try { const response = await fetch("/api/teeru/owner/salon", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, phone, address, city, holidays: holidays.split(",").map((v) => v.trim()).filter(Boolean), hours, employees: employees.filter((e) => e.name.trim()) }) }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error ?? "Could not save salon details."); setSaved(true); setTimeout(() => navigate({ to: "/owner/pending" }), 500); } catch (e) { setError(e instanceof Error ? e.message : "Could not save salon details."); } finally { setBusy(false); }
+    try { const response = await fetch(api + "/api/teeru/owner/salon", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, phone, address, city, holidays: holidays.split(",").map((v) => v.trim()).filter(Boolean), hours, employees: employees.filter((e) => e.name.trim()) }) }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error ?? "Could not save salon details."); setSaved(true); setTimeout(() => navigate({ to: "/owner/pending" }), 500); } catch (e) { setError(e instanceof Error ? e.message : "Could not save salon details."); } finally { setBusy(false); }
   }
 
   return <main className="mx-auto max-w-5xl px-5 py-16">
