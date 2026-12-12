@@ -56,6 +56,8 @@ function ProfilePage() {
         <Link to="/ai-preview" className="surface group p-6"><Sparkles className="size-5 text-primary" /><h2 className="mt-5 font-display text-2xl">Try AI hairstyle</h2><p className="mt-2 text-sm text-muted-foreground">Preview a style before you book an appointment.</p><span className="mt-5 inline-flex text-sm text-primary">Open preview <ChevronRight className="ml-1 size-4" /></span></Link>
         <Link to="/prive" className="surface group p-6"><CalendarCheck className="size-5 text-primary" /><h2 className="mt-5 font-display text-2xl">Your rewards</h2><p className="mt-2 text-sm text-muted-foreground">See your points and member benefits.</p><span className="mt-5 inline-flex text-sm text-primary">View points <ChevronRight className="ml-1 size-4" /></span></Link>
       </section>
+
+      <Link to="/refer" className="surface mt-6 flex items-center justify-between gap-5 p-6"><div><p className="eyebrow">Invite friends</p><h2 className="mt-2 font-display text-2xl">Earn Teeru Points together</h2><p className="mt-2 text-sm text-muted-foreground">Share your referral code and unlock rewards after their first visit.</p></div><ChevronRight className="size-5 shrink-0 text-primary" /></Link>
     </main>
   );
 }
