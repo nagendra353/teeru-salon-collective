@@ -10,6 +10,7 @@ const NAV = [
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
   { to: "/prive", label: "Teeru Points" },
+  { to: "/refer", label: "Refer & earn" },
   { to: "/profile", label: "My Profile" },
   { to: "/login", label: "Get started" },
 ] as const;
