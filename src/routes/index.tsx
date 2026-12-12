@@ -67,12 +67,6 @@ function Hero() {
 function Home() {
   return (
     <>
-      <section className="border-b border-border bg-background px-5 py-8 md:px-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5">
-          <div><p className="eyebrow">Start here</p><h2 className="mt-2 font-display text-3xl">Choose your Teeru experience</h2><p className="mt-2 text-sm text-muted-foreground">Sign in with the role that matches you.</p></div>
-          <div className="flex flex-wrap gap-3"><Button asChild variant="gold"><Link to="/customer/login">Customer login</Link></Button><Button asChild variant="line"><Link to="/owner/login">Salon owner login</Link></Button></div>
-        </div>
-      </section>
       <Hero />
       <section className="border-y border-border bg-espresso/60">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 md:grid-cols-4 md:px-8">
