@@ -41,7 +41,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
         </div>
         {error && <p className="mt-5 rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
         <button disabled={busy} className="mt-7 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}</button>
-        {role !== "admin" && <p className="mt-5 text-center text-sm text-muted-foreground">{isSignup ? <>Already registered? <Link className="text-primary underline" to={role === "owner" ? "/owner/login" : "/customer/login"}>Sign in</Link></> : <>New here? <Link className="text-primary underline" to={role === "owner" ? "/owner/signup" : "/customer/signup"}>Create an account</Link></>}</p>}
+        {role !== "admin" && (isSignup ? <p className="mt-5 text-center text-sm text-muted-foreground">Already registered? <Link className="text-primary underline" to={role === "owner" ? "/owner/login" : "/customer/login"}>Sign in</Link></p> : <div className="mt-5 text-center"><p className="text-sm text-muted-foreground">New to Teeru?</p><Link className="mt-3 inline-flex rounded-full border border-primary px-5 py-2.5 text-sm text-primary hover:bg-primary/10" to={role === "owner" ? "/owner/signup" : "/customer/signup"}>Create a new account</Link></div>)}
       </div>
     </form>
   </section>;
