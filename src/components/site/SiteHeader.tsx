@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
 const NAV = [
+  { to: "/", label: "Home" },
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
   { to: "/prive", label: "Teeru Points" },
@@ -19,7 +20,7 @@ export function SiteHeader() {
   const location = useLocation();
   const [role, setRole] = useState<string | null>(null);
   useEffect(() => { fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then((d) => setRole(d?.account?.role ?? null)).catch(() => setRole(null)); }, []);
-  const adminNav = [{ to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
+  const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
   const nav = role === "admin" || location.pathname.startsWith("/admin") ? adminNav : NAV;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
