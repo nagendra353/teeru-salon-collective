@@ -23,7 +23,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       const raw = await response.text(); let payload: { error?: string; details?: string; redirectTo?: string } = {};
       try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
       if (!response.ok) return setError(payload.details ?? payload.error ?? "Email or password doesn't match.");
-      navigate({ to: isSignup ? (role === "owner" ? "/owner/onboarding" : "/customer/login") : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")) });
+      const destination = payload.redirectTo === "/customer" || payload.redirectTo === "/customer/login" ? "/salons" : payload.redirectTo === "/salon" || payload.redirectTo === "/owner/login" ? "/owner/pending" : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")); navigate({ to: isSignup ? (role === "owner" ? "/owner/onboarding" : "/customer/login") : destination });
     } catch { setError("Unable to reach the authentication service. Please try again."); } finally { setBusy(false); }
   }
 
