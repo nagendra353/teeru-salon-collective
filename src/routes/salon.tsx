@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { RoleAuth } from "@/components/auth/TeeruAuth";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/salon")({
-  component: () => <RoleAuth role="owner" />,
+  beforeLoad: () => { throw redirect({ to: "/login" }); },
 });
