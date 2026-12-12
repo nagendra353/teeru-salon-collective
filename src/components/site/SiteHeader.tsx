@@ -22,7 +22,9 @@ export function SiteHeader() {
   useEffect(() => { fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then((d) => setRole(d?.account?.role ?? null)).catch(() => setRole(null)); }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
   const ownerNav = [{ to: "/", label: "Home" }, { to: "/owner/dashboard", label: "Dashboard" }, { to: "/owner/onboarding", label: "Salon profile" }, { to: "/owner/pending", label: "Approval status" }, { to: "/owner/dashboard", label: "Bookings" }, { to: "/owner/onboarding", label: "Services & staff" }] as const;
-  const landingNav = [{ to: "/", label: "Home" }, { to: "/customer/login", label: "Customer login / sign up" }, { to: "/owner/login", label: "Salon owner login / sign up" }] as const;\n  const isLanding = location.pathname === "/";\n  const nav = isLanding ? landingNav : role === "admin" || location.pathname.startsWith("/admin") ? adminNav : role === "salon_owner" || location.pathname.startsWith("/owner") ? ownerNav : NAV;
+  const landingNav = [{ to: "/", label: "Home" }, { to: "/customer/login", label: "Customer login / sign up" }, { to: "/owner/login", label: "Salon owner login / sign up" }] as const;
+  const isLanding = location.pathname === "/";
+  const nav = isLanding ? landingNav : role === "admin" || location.pathname.startsWith("/admin") ? adminNav : role === "salon_owner" || location.pathname.startsWith("/owner") ? ownerNav : NAV;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
