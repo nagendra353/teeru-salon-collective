@@ -13,7 +13,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
-    if (isSignup && password.length < 8) { setError("Password must be at least 8 characters."); setBusy(false); return; }
+    if (isSignup && password.length < 12) { setError("Password must be at least 12 characters."); setBusy(false); return; }
     if (isSignup && !/[A-Za-z]/.test(password)) { setError("Password must include a letter."); setBusy(false); return; }
     if (isSignup && !/[0-9]/.test(password)) { setError("Password must include a number."); setBusy(false); return; }
     if (isSignup && !/^\d{10}$/.test(phone.replace(/\D/g, ""))) { setError("Mobile number must contain 10 digits."); setBusy(false); return; }
@@ -36,7 +36,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
           {isSignup && <label className="text-sm font-medium">Mobile number<input required type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="10-digit mobile number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
           {isSignup && role === "customer" && <label className="text-sm font-medium">City<input required value={city} onChange={e=>setCity(e.target.value)} placeholder="Hyderabad" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
           {isSignup && role === "owner" && <label className="text-sm font-medium sm:col-span-2">Salon name<input required value={salonName} onChange={e=>setSalonName(e.target.value)} placeholder="Your salon name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
-          <label className="text-sm font-medium sm:col-span-2">Password<input required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="8+ characters, with a letter and number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>{!isSignup && <Link className="text-right text-xs text-primary underline sm:col-span-2" to="/forgot-password">Forgot password?</Link>}
+          <label className="text-sm font-medium sm:col-span-2">Password<input required minLength={12} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="12+ characters, with a letter and number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>{!isSignup && <Link className="text-right text-xs text-primary underline sm:col-span-2" to="/forgot-password">Forgot password?</Link>}
           {isSignup && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} /> Show password</label>}
         </div>
         {error && <p className="mt-5 rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
