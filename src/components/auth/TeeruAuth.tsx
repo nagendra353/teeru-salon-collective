@@ -7,7 +7,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
   const navigate = useNavigate();
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
   const [phone, setPhone] = useState(""); const [city, setCity] = useState(""); const [salonName, setSalonName] = useState(""); const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const isSignup = mode === "signup";
+  const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const [signupMode, setSignupMode] = useState(mode === "signup"); const isSignup = signupMode;
   const roleLabel = role === "owner" ? "Salon owner" : role === "admin" ? "Admin staff" : "Customer";
   const subtitle = role === "owner" ? "Create your owner account first, then complete your salon profile." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Discover salons and book your next appointment.";
 
@@ -41,7 +41,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
         </div>
         {error && <p className="mt-5 rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
         <button disabled={busy} className="mt-7 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}</button>
-        {role !== "admin" && (isSignup ? <p className="mt-5 text-center text-sm text-muted-foreground">Already registered? <Link className="text-primary underline" to={role === "owner" ? "/owner/login" : "/customer/login"}>Sign in</Link></p> : <div className="mt-5 text-center"><p className="text-sm text-muted-foreground">New to Teeru?</p><Link className="mt-3 inline-flex rounded-full border border-primary px-5 py-2.5 text-sm text-primary hover:bg-primary/10" to={role === "owner" ? "/owner/signup" : "/customer/signup"}>Create a new account</Link></div>)}
+        {role !== "admin" && (isSignup ? <p className="mt-5 text-center text-sm text-muted-foreground">Already registered? <button type="button" className="text-primary underline" onClick={() => { setSignupMode(false); setError(""); }}>Sign in</button></p> : <div className="mt-5 text-center"><p className="text-sm text-muted-foreground">New to Teeru?</p><button type="button" className="mt-3 inline-flex rounded-full border border-primary px-5 py-2.5 text-sm text-primary hover:bg-primary/10" onClick={() => { setSignupMode(true); setError(""); }}>Create a new account</button></div>)}
       </div>
     </form>
   </section>;
