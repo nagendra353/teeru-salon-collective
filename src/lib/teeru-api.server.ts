@@ -242,6 +242,14 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
 const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
 const db = getDb(actualEnv);
+  // Public directory: only approved salons are visible to customers.
+  if (path === "/api/teeru/salons" && request.method === "GET") {
+    const rows = await db.prepare(
+      "SELECT b.id, b.name, b.status, b.updated_at, p.address, p.city, p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' ORDER BY b.updated_at DESC"
+    ).all<any>();
+    return json({ salons: rows.results ?? [] });
+  }
+
   // Owner salon profile API: server-backed onboarding data.
   if (path === "/api/teeru/owner/salon" && (request.method === "GET" || request.method === "PUT")) {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
