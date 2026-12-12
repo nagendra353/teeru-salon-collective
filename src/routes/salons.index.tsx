@@ -5,7 +5,8 @@ import { SalonCard } from "@/components/site/SalonCard";
 import { DemoBadge } from "@/components/site/Reveal";
 import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, startingPrice } from "@/data/teeru";
 
-type S = { locality?: string | undefined; category?: string | undefined };\ntype ApprovedSalon = { id: string; name: string; city?: string | null; address?: string | null; contact_phone?: string | null; };
+type S = { locality?: string | undefined; category?: string | undefined };
+type ApprovedSalon = { id: string; name: string; city?: string | null; address?: string | null; contact_phone?: string | null; };
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): S => ({
     locality: typeof s["locality"] === "string" ? s["locality"] : undefined,
@@ -28,7 +29,14 @@ function Salons() {
   const [q, setQ] = useState("");
   const [aud, setAud] = useState<string | null>(null);
   const [minRating, setMinRating] = useState(0);
-  const [maxPrice, setMaxPrice] = useState(10000);\n  const [approved, setApproved] = useState<ApprovedSalon[]>([]);\n  const [approvedLoading, setApprovedLoading] = useState(true);\n  useEffect(() => {\n    let active = true;\n    fetch("/api/teeru/salons").then((r) => r.ok ? r.json() : { salons: [] }).then((data: { salons?: ApprovedSalon[] }) => { if (active) setApproved(Array.isArray(data.salons) ? data.salons : []); }).catch(() => { if (active) setApproved([]); }).finally(() => { if (active) setApprovedLoading(false); });\n    return () => { active = false; };\n  }, []);
+  const [maxPrice, setMaxPrice] = useState(10000);
+  const [approved, setApproved] = useState<ApprovedSalon[]>([]);
+  const [approvedLoading, setApprovedLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/teeru/salons").then((r) => r.ok ? r.json() : { salons: [] }).then((data: { salons?: ApprovedSalon[] }) => { if (active) setApproved(Array.isArray(data.salons) ? data.salons : []); }).catch(() => { if (active) setApproved([]); }).finally(() => { if (active) setApprovedLoading(false); });
+    return () => { active = false; };
+  }, []);
   const list = useMemo(() => SALONS.filter((s) =>
     (!locality || s.locality === locality) &&
     (!category || s.services.some((x) => x.category === category)) &&
