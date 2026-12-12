@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/site/SalonCard";
 import { DemoBadge } from "@/components/site/Reveal";
 import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, startingPrice } from "@/data/teeru";
 
-type S = { locality?: string | undefined; category?: string | undefined };
+type S = { locality?: string | undefined; category?: string | undefined };\ntype ApprovedSalon = { id: string; name: string; city?: string | null; address?: string | null; contact_phone?: string | null; };
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): S => ({
     locality: typeof s["locality"] === "string" ? s["locality"] : undefined,
@@ -28,7 +28,7 @@ function Salons() {
   const [q, setQ] = useState("");
   const [aud, setAud] = useState<string | null>(null);
   const [minRating, setMinRating] = useState(0);
-  const [maxPrice, setMaxPrice] = useState(10000);
+  const [maxPrice, setMaxPrice] = useState(10000);\n  const [approved, setApproved] = useState<ApprovedSalon[]>([]);\n  const [approvedLoading, setApprovedLoading] = useState(true);\n  useEffect(() => {\n    let active = true;\n    fetch("/api/teeru/salons").then((r) => r.ok ? r.json() : { salons: [] }).then((data: { salons?: ApprovedSalon[] }) => { if (active) setApproved(Array.isArray(data.salons) ? data.salons : []); }).catch(() => { if (active) setApproved([]); }).finally(() => { if (active) setApprovedLoading(false); });\n    return () => { active = false; };\n  }, []);
   const list = useMemo(() => SALONS.filter((s) =>
     (!locality || s.locality === locality) &&
     (!category || s.services.some((x) => x.category === category)) &&
@@ -51,7 +51,13 @@ function Salons() {
           <Row label="Starting price">{[10000, 500, 1000, 2000].map((p) => <Chip key={p} on={maxPrice === p} onClick={() => setMaxPrice(p)}>{p === 10000 ? "Any" : `≤ ₹${p}`}</Chip>)}</Row>
         </div>
       </div>
-      <p className="mt-8 text-sm text-muted-foreground" aria-live="polite">{list.length} salon{list.length === 1 ? "" : "s"} found</p>
+      {(approvedLoading || approved.length > 0) && (
+        <section className="mt-10" aria-labelledby="approved-salons">
+          <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">Live directory</p><h2 id="approved-salons" className="mt-2 text-3xl">Approved salons</h2></div><span className="chip" data-active="true">{approved.length} live</span></div>
+          {approvedLoading ? <div className="surface mt-4 p-6 text-sm text-muted-foreground">Loading approved salons…</div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{approved.map((salon) => <article key={salon.id} className="surface p-6"><div className="flex items-start justify-between gap-3"><h3 className="font-display text-2xl">{salon.name}</h3><span className="rounded-full border border-primary/40 px-2 py-1 text-xs text-primary">Approved</span></div><p className="mt-3 text-sm text-muted-foreground">{salon.city || "Hyderabad"}</p>{salon.address && <p className="mt-1 text-sm text-muted-foreground">{salon.address}</p>}{salon.contact_phone && <p className="mt-4 text-sm">Contact: {salon.contact_phone}</p>}<p className="mt-5 text-xs text-muted-foreground">Bookings open after approval.</p></article>)}</div>}
+        </section>
+      )}
+      <p className="mt-10 text-sm text-muted-foreground" aria-live="polite">{list.length} sample salon{list.length === 1 ? "" : "s"} found</p>
       {list.length ? (
         <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{list.map((s) => <SalonCard key={s.id} salon={s} />)}</div>
       ) : (
