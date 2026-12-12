@@ -6,20 +6,24 @@ type Props = { role: "customer" | "owner" | "admin"; mode?: "login" | "signup" }
 export function RoleAuth({ role, mode = "login" }: Props) {
   const navigate = useNavigate();
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
-  const [phone, setPhone] = useState(""); const [salonName, setSalonName] = useState(""); const [showPassword, setShowPassword] = useState(false);
+  const [phone, setPhone] = useState(""); const [city, setCity] = useState(""); const [salonName, setSalonName] = useState(""); const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const isSignup = mode === "signup";
   const roleLabel = role === "owner" ? "Salon owner" : role === "admin" ? "Admin staff" : "Customer";
-  const subtitle = role === "owner" ? "Manage your salon, staff and bookings." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Book your next appointment.";
+  const subtitle = role === "owner" ? "Create your owner account first, then complete your salon profile." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Discover salons and book your next appointment.";
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
+    if (isSignup && password.length < 8) { setError("Password must be at least 8 characters."); setBusy(false); return; }
+    if (isSignup && !/[A-Za-z]/.test(password)) { setError("Password must include a letter."); setBusy(false); return; }
+    if (isSignup && !/[0-9]/.test(password)) { setError("Password must include a number."); setBusy(false); return; }
+    if (isSignup && !/^\d{10}$/.test(phone.replace(/\D/g, ""))) { setError("Mobile number must contain 10 digits."); setBusy(false); return; }
     try {
       const apiBase = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
-      const response = await fetch(apiBase + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, ...(isSignup ? { name, phone, salonName, role: role === "owner" ? "salon_owner" : role } : {}) }) });
+      const response = await fetch(apiBase + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, ...(isSignup ? { name, phone: phone.replace(/\D/g, ""), city, salonName, role: role === "owner" ? "salon_owner" : role } : {}) }) });
       const raw = await response.text(); let payload: { error?: string; details?: string; redirectTo?: string } = {};
       try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
-      if (!response.ok) return setError(payload.details ?? payload.error ?? "Authentication failed.");
-      navigate({ to: isSignup ? (role === "owner" ? "/owner/login" : "/customer/login") : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")) });
+      if (!response.ok) return setError(payload.details ?? payload.error ?? "Email or password doesn't match.");
+      navigate({ to: isSignup ? (role === "owner" ? "/owner/onboarding" : "/customer/login") : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")) });
     } catch { setError("Unable to reach the authentication service. Please try again."); } finally { setBusy(false); }
   }
 
@@ -29,9 +33,10 @@ export function RoleAuth({ role, mode = "login" }: Props) {
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {isSignup && <label className="text-sm font-medium">Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
           <label className={isSignup ? "text-sm font-medium" : "text-sm font-medium sm:col-span-2"}>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
-          {isSignup && <label className="text-sm font-medium">Mobile number<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91 98765 43210" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          {isSignup && <label className="text-sm font-medium">Mobile number<input required type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="10-digit mobile number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          {isSignup && role === "customer" && <label className="text-sm font-medium">City<input required value={city} onChange={e=>setCity(e.target.value)} placeholder="Hyderabad" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
           {isSignup && role === "owner" && <label className="text-sm font-medium sm:col-span-2">Salon name<input required value={salonName} onChange={e=>setSalonName(e.target.value)} placeholder="Your salon name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
-          <label className="text-sm font-medium sm:col-span-2">Password<input required minLength={12} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
+          <label className="text-sm font-medium sm:col-span-2">Password<input required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="8+ characters, with a letter and number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
           {isSignup && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} /> Show password</label>}
         </div>
         {error && <p className="mt-5 rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
