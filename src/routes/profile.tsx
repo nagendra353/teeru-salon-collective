@@ -1,64 +1,61 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarCheck, ChevronRight, Crown, MapPin, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 
-export const Route = createFileRoute("/profile")({
-  component: ProfilePage,
-});
+type Account = { email?: string; credits?: number; role?: string };
+
+export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
 function ProfilePage() {
-  const [saved, setSaved] = useState(false);
+  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+  const [account, setAccount] = useState<Account | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    fetch(api + "/api/teeru/account", { credentials: "include" })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data) => setAccount(data?.account ?? null))
+      .catch(() => setAccount(null));
+  }, [api]);
 
   return (
-    <section className="mx-auto min-h-[calc(100vh-8rem)] max-w-4xl px-5 py-12 md:px-8">
-      <div className="mb-10">
-        <p className="eyebrow">Your account</p>
-        <h1 className="mt-3 font-display text-5xl text-foreground">My Profile</h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">
-          Keep your contact details up to date for bookings and salon notifications.
-        </p>
+    <main className="mx-auto max-w-7xl px-5 py-12 md:px-8 md:py-20">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p className="eyebrow">Customer space</p>
+          <h1 className="mt-3 font-display text-5xl md:text-6xl">Your Teeru profile</h1>
+          <p className="mt-4 max-w-2xl text-muted-foreground">Keep your details ready for bookings, discover a new salon, and make every visit count.</p>
+        </div>
+        <Link to="/salons" className="chip"><MapPin className="size-4" /> Discover salons</Link>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.25fr]">
-        <div className="surface p-6">
-          <p className="eyebrow">Account</p>
-          <h2 className="mt-3 font-display text-3xl">Welcome to Teeru</h2>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Your profile details are used only to manage your appointments and rewards.
-          </p>
-          <div className="mt-8 rounded-xl border border-border/70 bg-secondary/40 p-4">
-            <p className="text-sm font-medium text-foreground">Teeru Points</p>
-            <p className="mt-2 font-display text-3xl text-primary">0</p>
-            <a className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline" href="/prive">
-              View points and rewards
-            </a>
+
+      <section className="mt-12 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div className="surface p-7 md:p-9">
+          <p className="eyebrow">Welcome back</p>
+          <h2 className="mt-3 font-display text-3xl">{name || "Your next look starts here."}</h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Your customer account is used to manage appointments and rewards. We only show your account details to you.</p>
+          <div className="mt-8 rounded-2xl border border-primary/30 bg-plum p-6">
+            <div className="flex items-center justify-between"><div><p className="text-sm font-medium">Teeru Points</p><p className="mt-2 font-display text-4xl text-primary">{account?.credits ?? 0}</p></div><Crown className="size-7 text-primary" /></div>
+            <Link to="/prive" className="mt-5 inline-flex items-center text-sm text-primary">View rewards <ChevronRight className="ml-1 size-4" /></Link>
           </div>
         </div>
-        <form
-          className="surface grid gap-5 p-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setSaved(true);
-          }}
-        >
-          <div>
-            <label className="text-sm font-medium text-foreground" htmlFor="profile-name">Full name</label>
-            <input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="mt-2 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground" htmlFor="profile-phone">Phone number</label>
-            <input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Your phone number" type="tel" className="mt-2 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground" htmlFor="profile-email">Email address</label>
-            <input id="profile-email" disabled placeholder="Your account email" className="mt-2 w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground" />
-          </div>
-          <button type="submit" className="mt-2 inline-flex w-fit items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-            Save profile
-          </button>
+
+        <form className="surface grid gap-5 p-7 md:p-9" onSubmit={(event) => { event.preventDefault(); setSaved(true); }}>
+          <div><label className="text-sm font-medium" htmlFor="profile-name">Full name</label><input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
+          <div><label className="text-sm font-medium" htmlFor="profile-phone">Phone number</label><input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Your phone number" type="tel" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
+          <div><label className="text-sm font-medium" htmlFor="profile-email">Account email</label><input id="profile-email" value={account?.email ?? "Sign in to load your email"} disabled className="mt-2 w-full rounded-xl border border-border bg-muted px-4 py-3 text-muted-foreground" /></div>
+          <button type="submit" className="inline-flex w-fit rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Save profile</button>
           {saved && <p className="text-sm text-primary" role="status">Profile details saved for this session.</p>}
         </form>
-      </div>
-    </section>
+      </section>
+
+      <section className="mt-8 grid gap-4 md:grid-cols-3">
+        <Link to="/salons" className="surface group p-6"><MapPin className="size-5 text-primary" /><h2 className="mt-5 font-display text-2xl">Find a salon</h2><p className="mt-2 text-sm text-muted-foreground">Compare locations, services, prices and ratings.</p><span className="mt-5 inline-flex text-sm text-primary">Explore <ChevronRight className="ml-1 size-4" /></span></Link>
+        <Link to="/ai-preview" className="surface group p-6"><Sparkles className="size-5 text-primary" /><h2 className="mt-5 font-display text-2xl">Try AI hairstyle</h2><p className="mt-2 text-sm text-muted-foreground">Preview a style before you book an appointment.</p><span className="mt-5 inline-flex text-sm text-primary">Open preview <ChevronRight className="ml-1 size-4" /></span></Link>
+        <Link to="/prive" className="surface group p-6"><CalendarCheck className="size-5 text-primary" /><h2 className="mt-5 font-display text-2xl">Your rewards</h2><p className="mt-2 text-sm text-muted-foreground">See your points and member benefits.</p><span className="mt-5 inline-flex text-sm text-primary">View points <ChevronRight className="ml-1 size-4" /></span></Link>
+      </section>
+    </main>
   );
 }
