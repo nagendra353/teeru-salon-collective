@@ -31,6 +31,17 @@ function OwnerDashboard() {
       <p className="eyebrow">Salon workspace</p>
       <h1 className="mt-3 font-display text-5xl text-foreground">Owner dashboard</h1>
       <p className="mt-3 text-muted-foreground">Review requests and manage bookings for your branch.</p>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Today</p><p className="mt-3 font-display text-3xl">{bookings.filter((b) => b.bookingDate === new Date().toISOString().slice(0, 10)).length}</p><p className="mt-1 text-sm text-muted-foreground">Appointments</p></div>
+        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Requests</p><p className="mt-3 font-display text-3xl">{bookings.filter((b) => b.status === "requested").length}</p><p className="mt-1 text-sm text-muted-foreground">Awaiting response</p></div>
+        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Confirmed</p><p className="mt-3 font-display text-3xl">{bookings.filter((b) => b.status === "confirmed").length}</p><p className="mt-1 text-sm text-muted-foreground">Upcoming visits</p></div>
+        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Workspace</p><p className="mt-3 font-display text-xl text-primary">Live</p><p className="mt-1 text-sm text-muted-foreground">Server connected</p></div>
+      </div>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <a href="/owner/onboarding" className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary">Edit salon profile</a>
+        <a href="/owner/pending" className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary">View approval status</a>
+        <a href="/owner/dashboard" className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground">Refresh bookings</a>
+      </div>
       <div className="surface mt-8 flex flex-wrap items-end gap-3 p-5">
         <div className="min-w-72 flex-1">
           <label className="text-sm font-medium" htmlFor="branch-id">Branch ID</label>
