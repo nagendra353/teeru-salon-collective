@@ -6,7 +6,9 @@ interface WorkerEnv extends TeeruWorkerEnv {
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    const url = new URL(request.url);\n    // Normalize a trailing slash so API clients cannot miss the route.\n    if (url.pathname.length > 1 && url.pathname.endsWith("/")) url.pathname = url.pathname.slice(0, -1);
+    const url = new URL(request.url);
+    // Normalize a trailing slash so API clients cannot miss the route.
+    if (url.pathname.length > 1 && url.pathname.endsWith("/")) url.pathname = url.pathname.slice(0, -1);
 
     if (url.pathname.startsWith("/api/teeru/")) {
       return (
