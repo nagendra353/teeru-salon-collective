@@ -32,7 +32,8 @@ function OwnerDashboard(){
     let active=true;
     setNow(Date.now());
     const timer=setInterval(()=>setNow(Date.now()),60000);
-    fetch(api+"/api/teeru/owner/salon",{credentials:"include"}).then(async r=>{\n      if(r.status===401||r.status===403){ window.location.href="/owner/login"; return; }
+    fetch(api+"/api/teeru/owner/salon",{credentials:"include"}).then(async r=>{
+      if(r.status===401||r.status===403){ window.location.href="/owner/login"; return; }
       if(!r.ok) throw Error();
       const {salon:s}=await r.json();
       if(!active)return;
