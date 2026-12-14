@@ -1,59 +1,110 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-
-type Booking = { id:string; reference:string; customerUserId:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; };
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { CalendarDays, Clock3, IndianRupee, Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/owner/dashboard")({ component: OwnerDashboard });
-
-function OwnerDashboard() {
-  const [branchId, setBranchId] = useState("");
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [message, setMessage] = useState("");
-
-  async function loadBookings() {
-    if (!branchId.trim()) return setMessage("Enter your branch ID.");
-    const response = await fetch("/api/teeru/bookings?branchId=" + encodeURIComponent(branchId.trim()), { credentials: "include" });
-    const payload = await response.json() as { bookings?: Booking[]; error?: string };
-    if (!response.ok) return setMessage(payload.error ?? "Unable to load bookings.");
-    setBookings(payload.bookings ?? []);
-    setMessage("");
+type Booking = { id:string; reference:string; customerUserId:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string };
+type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string};
+const api = import.meta.env.VITE_AUTH_API_URL ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
+const pending = (b:Booking) => ["requested","pending"].includes(b.status);
+const total = (rows:Booking[]) => rows.some(b=>!Number.isFinite(b.finalAmountMinor ?? b.priceMinor)) ? "—" :
+  "₹" + (rows.reduce((sum,b)=>sum+(b.finalAmountMinor ?? b.priceMinor),0)/100).toLocaleString("en-IN");
+const tabs = ["All","Pending","Confirmed","Completed","Closed"];
+function matches(b:Booking,t:string) {
+  if(t==="All") return true;
+  if(t==="Pending") return pending(b);
+  if(t==="Closed") return ["cancelled","declined","no_show"].includes(b.status);
+  return b.status===t.toLowerCase();
+}
+function OwnerDashboard(){
+  const [salon,setSalon]=useState<Salon|null>(null);
+  const [profileError,setProfileError]=useState("");
+  const [branch,setBranch]=useState("");
+  const [rows,setRows]=useState<Booking[]|null>(null);
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState("");
+  const [tab,setTab]=useState("All");
+  const [day,setDay]=useState("");
+  const [query,setQuery]=useState("");
+  const [now,setNow]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    setNow(Date.now());
+    const timer=setInterval(()=>setNow(Date.now()),60000);
+    fetch(api+"/api/teeru/owner/salon",{credentials:"include"}).then(async r=>{
+      if(!r.ok) throw Error();
+      const {salon:s}=await r.json();
+      if(!active)return;
+      setSalon(s);
+      const id=s?.branchId || s?.branch_id;
+      if(id){setBranch(id);await load(id);}
+    }).catch(()=>{if(active)setProfileError("Couldn’t load your salon. Check your owner sign-in.")})
+      .finally(()=>{if(active)setBusy(false)});
+    return ()=>{active=false;clearInterval(timer)};
+  },[]);
+  async function load(id:string){
+    if(!id.trim())return;
+    setBusy(true);setError("");
+    try{
+      const r=await fetch("/api/teeru/bookings?branchId="+encodeURIComponent(id.trim()),{credentials:"include",cache:"no-store"});
+      const data=await r.json();
+      if(!r.ok || !Array.isArray(data.bookings))throw Error(data.error || "Bookings unavailable.");
+      setRows(data.bookings);
+    }catch(e){setRows(null);setError(e instanceof SyntaxError ? "Bookings unavailable. Try again." : String(e))}
+    finally{setBusy(false)}
   }
-
-  async function updateStatus(id: string, status: string) {
-    const response = await fetch("/api/teeru/bookings/" + id + "/status", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ status }) });
-    const payload = await response.json() as { error?: string };
-    if (!response.ok) return setMessage(payload.error ?? "Unable to update booking.");
-    await loadBookings();
+  async function change(b:Booking,status:string){
+    const completionCode=status==="completed"?window.prompt("Enter the customer’s completion code")?.trim():undefined;
+    if(status==="completed"&&!completionCode)return;
+    if(["declined","no_show"].includes(status)&&!window.confirm("Mark "+b.reference+" as "+status.replace("_"," ")+"?"))return;
+    setBusy(true);setError("");
+    try{
+      const r=await fetch("/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode})});
+      const data=await r.json();
+      if(!r.ok)throw Error(data.error || "Update failed.");
+      await load(branch);
+    }catch(e){setError(String(e))}finally{setBusy(false)}
   }
-
-  return (
-    <section className="mx-auto min-h-[calc(100vh-8rem)] max-w-6xl px-5 py-12 md:px-8">
-      <p className="eyebrow">Salon workspace</p>
-      <h1 className="mt-3 font-display text-5xl text-foreground">Owner dashboard</h1>
-      <p className="mt-3 text-muted-foreground">Review requests and manage bookings for your branch.</p>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Today</p><p className="mt-3 font-display text-3xl">{bookings.filter((b) => b.bookingDate === new Date().toISOString().slice(0, 10)).length}</p><p className="mt-1 text-sm text-muted-foreground">Appointments</p></div>
-        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Requests</p><p className="mt-3 font-display text-3xl">{bookings.filter((b) => b.status === "requested").length}</p><p className="mt-1 text-sm text-muted-foreground">Awaiting response</p></div>
-        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Confirmed</p><p className="mt-3 font-display text-3xl">{bookings.filter((b) => b.status === "confirmed").length}</p><p className="mt-1 text-sm text-muted-foreground">Upcoming visits</p></div>
-        <div className="surface p-5"><p className="text-xs uppercase tracking-widest text-muted-foreground">Workspace</p><p className="mt-3 font-display text-xl text-primary">Live</p><p className="mt-1 text-sm text-muted-foreground">Server connected</p></div>
-      </div>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <a href="/owner/onboarding" className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary">Edit salon profile</a>
-        <a href="/owner/pending" className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary">View approval status</a>
-        <a href="/owner/dashboard" className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground">Refresh bookings</a>
-      </div>
-      <div className="surface mt-8 flex flex-wrap items-end gap-3 p-5">
-        <div className="min-w-72 flex-1">
-          <label className="text-sm font-medium" htmlFor="branch-id">Branch ID</label>
-          <input id="branch-id" value={branchId} onChange={(event) => setBranchId(event.target.value)} placeholder="Paste your branch ID" className="mt-2 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
-        </div>
-        <button onClick={loadBookings} className="rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Load bookings</button>
-      </div>
-      {message && <p className="mt-4 text-sm text-destructive" role="alert">{message}</p>}
-      <div className="surface mt-6 overflow-hidden">
-        <div className="border-b border-border px-5 py-4"><h2 className="font-display text-2xl">Bookings</h2></div>
-        {bookings.length === 0 ? <p className="px-5 py-8 text-sm text-muted-foreground">No bookings loaded yet.</p> : <div className="divide-y divide-border">{bookings.map((booking) => <div key={booking.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"><div><p className="font-medium">{booking.reference}</p><p className="text-sm text-muted-foreground">{booking.serviceName} · {booking.bookingDate} at {booking.bookingTime}</p><p className="text-xs text-muted-foreground">Customer: {booking.customerUserId}</p></div><div className="flex items-center gap-2"><span className="rounded-full border border-border px-3 py-1 text-xs capitalize">{booking.status}</span>{booking.status === "requested" && <><button onClick={() => updateStatus(booking.id, "confirmed")} className="rounded-full bg-primary px-3 py-2 text-xs text-primary-foreground">Accept</button><button onClick={() => updateStatus(booking.id, "declined")} className="rounded-full border border-border px-3 py-2 text-xs">Decline</button></>}{booking.status === "confirmed" && <button onClick={() => updateStatus(booking.id, "cancelled")} className="rounded-full border border-border px-3 py-2 text-xs">Cancel</button>}</div></div>)}</div>}
-      </div>
-    </section>
-  );
+  const today=dateKey();
+  const all=rows??[];
+  const visits=all.filter(b=>b.bookingDate===today&&!matches(b,"Closed"));
+  const cards=[
+    {title:"Today’s bookings",value:visits.length,Icon:CalendarDays},
+    {title:"Pending requests",value:all.filter(pending).length,Icon:Clock3},
+    {title:"Expected today",value:total(visits.filter(b=>["confirmed","arrived","completed"].includes(b.status))),Icon:IndianRupee},
+    {title:"Completed revenue",value:total(all.filter(b=>b.status==="completed")),Icon:Wallet}
+  ];
+  const base=all.filter(b=>(!day||b.bookingDate===day)&&[b.serviceName,b.reference,b.customerUserId,b.stylistId].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const visible=base.filter(b=>matches(b,tab));
+  const field="min-w-0 rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary";
+  return <section className="mx-auto min-h-screen max-w-7xl px-5 py-10 md:px-8">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div><p className="eyebrow">Salon workspace</p><h1 className="mt-3 break-words text-4xl md:text-5xl">Orders{salon && " · "+salon.name}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{salon?.city} {salon && "· "}<span className={salon?.status==="approved"?"text-emerald-300":"text-primary"}>{salon?.status==="approved"?"● Approved":salon?.status}</span></p></div>
+      <Link to="/owner/onboarding" className="chip">Edit salon profile ↗</Link>
+    </div>
+    {profileError && <p role="alert">{profileError} <Link className="underline" to="/owner/login">Owner login</Link></p>}
+    <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"—"}</p></div>)}</div>
+    <form onSubmit={e=>{e.preventDefault();void load(branch)}} className="flex flex-wrap items-center gap-3">
+      <label htmlFor="branch" className="text-sm">Branch ID</label>
+      <input id="branch" disabled={busy} required className={field+" flex-1"} value={branch} onChange={e=>{setBranch(e.target.value);setRows(null);setError("")}} />
+      <button disabled={busy||!branch.trim()} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading…":rows?"Refresh bookings":"Load bookings"}</button>
+    </form>
+    {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
+    <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
+      <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>setQuery(e.target.value)}/>
+      <input className={field} type="date" aria-label="Appointment date" value={day} onChange={e=>setDay(e.target.value)}/>
+      <button className="chip" onClick={()=>setDay(day===today?"":today)}>{day===today?"All dates":"Today"}</button>
+    </div>
+    <div className="my-5 flex flex-wrap gap-2">{tabs.map(t=><button className="chip" key={t} aria-pressed={tab===t} data-active={tab===t} onClick={()=>setTab(t)}>{t}{rows && " ("+base.filter(b=>matches(b,t)).length+")"}</button>)}</div>
+    {!visible.length && <p role="status" className="surface p-8 text-center text-muted-foreground">{busy?"Loading workspace…":!rows?"Load your branch to view appointments.":all.length?"No bookings match these filters.":"No bookings for this branch yet."}</p>}
+    {visible.map(b=><article key={b.id} className="surface mb-3 grid items-center gap-4 p-5 md:grid-cols-[9rem_1fr_auto]">
+      <div><p className="font-display text-3xl text-primary">{b.bookingTime}</p><p className="text-sm">{b.bookingDate===today?"Today":b.bookingDate}</p></div>
+      <div className="min-w-0 break-words"><div className="flex flex-wrap items-center gap-3"><strong>{b.serviceName}</strong><span className="rounded-full border border-border px-3 py-1 text-xs capitalize">{pending(b)?"Pending":b.status.replace("_"," ")}</span></div>
+      <p className="mt-2 text-sm">{b.reference} · {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer ID {b.customerUserId}{b.stylistId && " · Stylist "+b.stylistId}</p>
+      {pending(b)&&b.createdAt&&now-Date.parse(b.createdAt)>1800000&&<p className="mt-2 text-sm text-primary">Waiting over 30 minutes</p>}</div>
+      <div className="flex flex-wrap gap-2">{(pending(b)?[["confirmed","Accept"],["declined","Decline"]]:b.status==="confirmed"?[["completed","Complete"],["no_show","No show"]]:[]).map(([status,label],i)=><button key={status} disabled={busy} className="chip" data-active={i===0} onClick={()=>change(b,status)}>{label}</button>)}</div>
+    </article>)}
+  </section>;
 }
