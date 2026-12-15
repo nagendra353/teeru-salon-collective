@@ -4,15 +4,32 @@ import { expireRequestedBookings } from "./lib/booking-cron";
 
 type RuntimeOptions = {
   context?: {
-    cloudflare?: { env?: TeeruWorkerEnv };
+    cloudflare?: { env?: TeeruWorkerEnv; context?: { env?: TeeruWorkerEnv } };
     env?: TeeruWorkerEnv;
     [key: string]: unknown;
   };
+  cloudflare?: { env?: TeeruWorkerEnv; context?: { env?: TeeruWorkerEnv } };
+  env?: TeeruWorkerEnv;
+  runtime?: { env?: TeeruWorkerEnv; cloudflare?: { env?: TeeruWorkerEnv } };
+  requestContext?: { env?: TeeruWorkerEnv; cloudflare?: { env?: TeeruWorkerEnv } };
   [key: string]: unknown;
 };
 
 function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
-  return options.context?.cloudflare?.env ?? options.context?.env ?? {};
+  return (
+    options.context?.cloudflare?.env ??
+    options.context?.cloudflare?.context?.env ??
+    options.context?.env ??
+    options.cloudflare?.env ??
+    options.cloudflare?.context?.env ??
+    options.env ??
+    options.runtime?.env ??
+    options.runtime?.cloudflare?.env ??
+    options.requestContext?.env ??
+    options.requestContext?.cloudflare?.env ??
+    (globalThis as { __CLOUDFLARE_ENV__?: TeeruWorkerEnv }).__CLOUDFLARE_ENV__ ??
+    {}
+  );
 }
 
 export default createServerEntry({
@@ -26,7 +43,7 @@ export default createServerEntry({
       ...options,
       context: {
         ...options.context,
-        cloudflare: { env },
+        cloudflare: { ...options.context?.cloudflare, env },
         env,
       },
     });
