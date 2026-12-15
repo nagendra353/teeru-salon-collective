@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/teeru/salons")({
   server: {
     handlers: {
       GET: async () => {
-        const db = (cloudflareEnv as { TEERU_DB?: D1Database }).TEERU_DB;
+        const db = (cloudflareEnv as any).TEERU_DB;
         if (!db) {
           return new Response(JSON.stringify({ error: "Database binding is unavailable." }), {
             status: 503,
