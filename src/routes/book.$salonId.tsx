@@ -28,6 +28,7 @@ const days = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d
 function Book() {
   const salon = Route.useLoaderData();
   const { service } = Route.useSearch();
+  if (!salon || !salon.hours || !Array.isArray(salon.services)) return <div className="mx-auto max-w-3xl px-5 py-16"><div className="surface p-8 text-center"><h1 className="text-3xl">Booking details are loading</h1><p className="mt-2 text-muted-foreground">This salon has not published complete services and hours yet. Please return to the salon page and try again.</p><Button asChild variant="gold" className="mt-6"><Link to="/salons">Back to salons</Link></Button></div></div>;
   const [svc, setSvc] = useState(service ?? "");
   const [sty, setSty] = useState<string | null>(null);
   const [date, setDate] = useState(() => days()[0]!.toISOString().slice(0, 10));
