@@ -1,4 +1,5 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
+import { env as cloudflareEnv } from "cloudflare:workers";
 import { handleTeeruApi, type TeeruWorkerEnv } from "./lib/teeru-api.server";
 import { expireRequestedBookings } from "./lib/booking-cron";
 
@@ -27,6 +28,7 @@ function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
     options.runtime?.cloudflare?.env ??
     options.requestContext?.env ??
     options.requestContext?.cloudflare?.env ??
+    (cloudflareEnv as unknown as TeeruWorkerEnv) ??
     (globalThis as { __CLOUDFLARE_ENV__?: TeeruWorkerEnv }).__CLOUDFLARE_ENV__ ??
     {}
   );
