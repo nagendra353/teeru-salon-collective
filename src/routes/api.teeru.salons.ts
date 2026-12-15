@@ -9,7 +9,10 @@ export const Route = createFileRoute("/api/teeru/salons")({
           runtime.cloudflare?.env ??
           runtime.cloudflare?.context?.env ??
           runtime.env ??
-          (globalThis as any).__CLOUDFLARE_ENV__;
+          (globalThis as any).__CLOUDFLARE_ENV__ ??
+          (globalThis as any).__env__ ??
+          (globalThis as any).env ??
+          (typeof process !== "undefined" ? (process as any).env : undefined);
         const db = env?.TEERU_DB;
         if (!db) {
           return new Response(JSON.stringify({ error: "Database binding is unavailable." }), {
