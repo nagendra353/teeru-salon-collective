@@ -248,7 +248,8 @@ const db = getDb(actualEnv);
     const rows = await db.prepare(
       "SELECT b.id, b.name, b.status, b.updated_at, p.address, p.city, p.contact_phone, p.holidays_json,
         (SELECT json_group_array(json_object('day', h.day, 'is_open', h.is_open, 'opens_at', h.opens_at, 'closes_at', h.closes_at)) FROM business_hours h WHERE h.business_id=b.id) AS hours_json,
-        (SELECT json_group_array(json_object('name', s.name, 'role', s.role, 'phone', s.phone)) FROM business_staff s WHERE s.business_id=b.id) AS staff_json
+        (SELECT json_group_array(json_object('name', s.name, 'role', s.role, 'phone', s.phone)) FROM business_staff s WHERE s.business_id=b.id) AS staff_json,
+        (SELECT json_group_array(json_object('name', sv.name, 'price_minor', sv.price_minor, 'duration_minutes', sv.duration_minutes)) FROM branches br JOIN services sv ON sv.branch_id=br.id AND sv.status='active' WHERE br.business_id=b.id) AS services_json
        FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' ORDER BY b.updated_at DESC"
     ).all<any>();
     const salons = (rows.results ?? []).map((row: any) => ({
@@ -256,6 +257,7 @@ const db = getDb(actualEnv);
       holidays: row.holidays_json ? JSON.parse(row.holidays_json) : [],
       hours: row.hours_json ? JSON.parse(row.hours_json) : [],
       staff: row.staff_json ? JSON.parse(row.staff_json) : [],
+      services: row.services_json ? JSON.parse(row.services_json) : [],
     }));
     return json({ salons });
   }
