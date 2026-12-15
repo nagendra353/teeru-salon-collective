@@ -39,7 +39,7 @@ function Book() {
   const slots = useMemo(() => slotsFor(salon, date, sty), [salon, date, sty]);
   const chosen = salon.services.find((x) => x.id === svc);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const er: Errs = {};
     if (!chosen) er.svc = "Choose a service";
@@ -48,6 +48,7 @@ function Book() {
     if (!r.success) for (const i of r.error.issues) (er as Record<string, string>)[String(i.path[0])] = i.message;
     setErrs(er);
     if (Object.keys(er).length || !chosen) return;
+    if ("liveBranchId" in salon) { const response = await fetch("/api/teeru/bookings", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ branchId: salon.liveBranchId, serviceId: chosen.id, bookingDate: date, bookingTime: time }) }); const payload = await response.json(); if (!response.ok) { setErrs({ time: payload.error ?? "Could not create booking request." }); return; } setDone({ ref: payload.booking?.reference ?? "PENDING", salonId: salon.id, salonName: salon.name, serviceName: chosen.name, price: chosen.price, stylist: "Any available", date, time, name: name.trim(), phone: phone.trim(), createdAt: new Date().toISOString() }); return; }
     const b: DemoBooking = { ref: makeRef(), salonId: salon.id, salonName: salon.name, serviceName: chosen.name, price: chosen.price,
       stylist: salon.stylists.find((s) => s.id === sty)?.name ?? "Any available", date, time, name: name.trim(), phone: phone.trim(), createdAt: new Date().toISOString() };
     saveBooking(b); setDone(b);
