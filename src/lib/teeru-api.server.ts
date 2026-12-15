@@ -31,6 +31,7 @@ export interface SessionUser { id: string; email: string; credits: number; role:
 const SESSION_COOKIE = "teeru_session";
 const SESSION_TTL = 30 * 24 * 60 * 60;
 const PBKDF2_ITERATIONS = 100_000;
+
 const getCookie = (request: Request, name: string) => {
   const raw = request.headers.get("cookie") ?? "";
   for (const part of raw.split(";")) {
@@ -39,15 +40,452 @@ const getCookie = (request: Request, name: string) => {
   }
   return null;
 };
-const cookie = (token: string, maxAge: number) => SESSION_COOKIE + "=" + encodeURIComponent(token) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+
+const cookie = (token: string, maxAge: number) =>
+  SESSION_COOKIE + "=" + encodeURIComponent(token) +
+  "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+
 const encoder = new TextEncoder();
-export const json = (body: unknown, status = 200, headers?: HeadersInit) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) } });
+
+export const json = (body: unknown, status = 200, headers?: HeadersInit) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...Object.fromEntries(new Headers(headers).entries()),
+    },
+  });
+
 export const nowIso = () => new Date().toISOString();
-export const randomToken = (size = 32) => { const bytes = new Uint8Array(size); crypto.getRandomValues(bytes); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+
+export const randomToken = (size = 32) => {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+};
+
 export function getDb(env?: TeeruWorkerEnv) {
-  const runtimeEnv = env?.TEERU_DB ? env : (cloudflareEnv as unknown as TeeruWorkerEnv);
-  if (runtimeEnv?.TEERU_DB) return runtimeEnv.TEERU_DB;
+  // 1. Try to use the env passed directly
+  if (env && env.TEERU_DB) return env.TEERU_DB;
+  
+  // 2. Fallback to the global scope we set in server.ts
   const globalEnv = (globalThis as any).__CLOUDFLARE_ENV__;
-  if (globalEnv?.TEERU_DB) return globalEnv.TEERU_DB;
-  throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
+  if (!globalEnv || !globalEnv.TEERU_DB) {
+    throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
+  }
+  return globalEnv.TEERU_DB;
+}
+
+export const hash = async (text: string) => {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+export const safeOrigin = (request: Request) => {
+  const origin = request.headers.get("origin");
+  return !origin || origin === new URL(request.url).origin;
+};
+export const readJson = async (request: Request, maxBytes = 9 * 1024 * 1024) => {
+  const length = Number(request.headers.get("content-length") ?? "0");
+  if (length > maxBytes) throw new Error("Request is too large.");
+  return await request.json() as Record<string, unknown>;
+};
+const normalizeEmail = (email: unknown) => typeof email === "string" ? email.trim().toLowerCase() : "";
+const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+export async function currentUser(request: Request, db: D1Database): Promise<SessionUser | null> {
+  const token = getCookie(request, SESSION_COOKIE);
+  if (!token || token.length > 128) return null;
+  const tokenHash = await hash(token);
+  const row = await db.prepare(
+    "SELECT u.id, u.email, u.credits, u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1",
+  ).bind(tokenHash, Date.now()).first<SessionUser>();
+  return row ?? null;
+}
+
+async function rateLimit(db: D1Database, email: string, ip: string) {
+  const emailKey = await hash("email:" + email);
+  const ipKey = await hash("ip:" + ip.slice(0, 128));
+  const now = Date.now();
+  const row = await db.prepare(
+    "SELECT COUNT(*) AS n FROM auth_attempts WHERE (email_key=? OR ip_key=?) AND created_at>?",
+  ).bind(emailKey, ipKey, now - 15 * 60 * 1000).first<{ n: number }>();
+  if ((row?.n ?? 0) >= 12) return false;
+  await db.prepare("INSERT INTO auth_attempts(email_key,ip_key,created_at) VALUES(?,?,?)").bind(emailKey, ipKey, now).run();
+  return true;
+}
+
+async function createSession(db: D1Database, userId: string) {
+  const token = randomToken();
+  await db.prepare("INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)")
+    .bind(await hash(token), userId, Date.now() + SESSION_TTL * 1000, nowIso()).run();
+  return token;
+}
+
+function parsePacks(env: TeeruWorkerEnv): CreditPack[] {
+  if (!env.TEERU_CREDIT_PACKS) return [];
+  try {
+    const parsed = JSON.parse(env.TEERU_CREDIT_PACKS) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((p): p is CreditPack => {
+      if (!p || typeof p !== "object") return false;
+      const v = p as Record<string, unknown>;
+      return typeof v.id === "string" && /^[a-z0-9_-]{1,32}$/.test(v.id) &&
+        typeof v.name === "string" && v.name.length <= 60 &&
+        Number.isInteger(v.credits) && Number(v.credits) > 0 && Number(v.credits) <= 100 &&
+        Number.isInteger(v.amountPaise) && Number(v.amountPaise) >= 100 && Number(v.amountPaise) <= 10_000_000 &&
+        v.currency === "INR";
+    }).slice(0, 5);
+  } catch { return []; }
+}
+
+async function settleOrder(db: D1Database, order: { provider_order_id: string; user_id: string; id: string; credits: number }, eventId: string, eventType: string) {
+  const time = nowIso();
+  const results = await db.batch([
+    db.prepare("INSERT OR IGNORE INTO payment_events(event_id,provider_order_id,event_type,created_at) VALUES(?,?,?,?)")
+      .bind(eventId, order.provider_order_id, eventType, time),
+    db.prepare("UPDATE payment_orders SET status='paid',paid_at=? WHERE id=? AND provider_order_id=? AND status='created' AND changes()=1")
+      .bind(time, order.id, order.provider_order_id),
+    db.prepare("UPDATE users SET credits=credits+? WHERE id=? AND changes()=1")
+      .bind(order.credits, order.user_id),
+    db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,reference_id,created_at) SELECT ?,?,?,?, ?,? WHERE changes()=1")
+      .bind(crypto.randomUUID(), order.user_id, order.credits, "razorpay_purchase", order.id, time),
+  ]);
+  return (results[1]?.meta?.changes ?? 0) === 1;
+}
+
+async function verifyPayment(env: TeeruWorkerEnv, orderId: string, paymentId: string, signature: string) {
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new Error("Payments are not configured yet.");
+  const expected = await hmac(env.RAZORPAY_KEY_SECRET, orderId + "|" + paymentId);
+  if (!constantTimeEqual(expected, signature)) throw new Error("Payment confirmation could not be verified.");
+  const auth = btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+  const response = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(paymentId), {
+    headers: { authorization: "Basic " + auth },
+  });
+  if (!response.ok) throw new Error("Payment is still being confirmed. Please refresh your balance shortly.");
+  const payment = await response.json() as { order_id?: string; amount?: number; currency?: string; status?: string };
+  return payment;
+}
+
+async function handleBilling(request: Request, env: TeeruWorkerEnv, db: D1Database, path: string): Promise<Response | null> {
+  if (path === "/api/teeru/billing/packs" && request.method === "GET") {
+    return json({ packs: parsePacks(env), enabled: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && parsePacks(env).length) });
+  }
+  if (path === "/api/teeru/billing/order" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Paid preview packs are not available yet." }, 503);
+    const user = await currentUser(request, db);
+    if (!user) return json({ error: "Sign in to buy preview credits." }, 401);
+    const body = await readJson(request, 16_000);
+    const pack = parsePacks(env).find(p => p.id === body.packId);
+    if (!pack) return json({ error: "This credit pack is not available." }, 400);
+    const internalId = crypto.randomUUID();
+    const receipt = "teeru_" + randomToken(8).slice(0, 16);
+    const auth = btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+    const gateway = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: { authorization: "Basic " + auth, "content-type": "application/json" },
+      body: JSON.stringify({ amount: pack.amountPaise, currency: pack.currency, receipt, notes: { teeru_order_id: internalId, teeru_user_id: user.id, pack_id: pack.id } }),
+    });
+    if (!gateway.ok) return json({ error: "Could not start payment. Please try again later." }, 502);
+    const created = await gateway.json() as { id?: string; amount?: number; currency?: string };
+    if (!created.id || created.amount !== pack.amountPaise || created.currency !== "INR") return json({ error: "Payment setup returned an invalid order." }, 502);
+    await db.prepare("INSERT INTO payment_orders(id,user_id,provider_order_id,pack_id,amount_paise,currency,credits,status,created_at) VALUES(?,?,?,?,?,?,?,'created',?)")
+      .bind(internalId, user.id, created.id, pack.id, pack.amountPaise, "INR", pack.credits, nowIso()).run();
+    return json({ orderId: created.id, keyId: env.RAZORPAY_KEY_ID, amount: pack.amountPaise, currency: "INR", name: "Teeru hairstyle preview credits", description: pack.name });
+  }
+  if (path === "/api/teeru/billing/confirm" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db);
+    if (!user) return json({ error: "Sign in to complete the purchase." }, 401);
+    const body = await readJson(request, 16_000);
+    if (typeof body.orderId !== "string" || typeof body.paymentId !== "string" || typeof body.signature !== "string") return json({ error: "Payment confirmation is incomplete." }, 400);
+    const order = await db.prepare("SELECT id,user_id,provider_order_id,amount_paise,currency,credits FROM payment_orders WHERE provider_order_id=? AND user_id=? AND status='created' LIMIT 1")
+      .bind(body.orderId, user.id).first<{ id: string; user_id: string; provider_order_id: string; amount_paise: number; currency: string; credits: number }>();
+    if (!order) return json({ error: "This payment order is not open." }, 400);
+    const payment = await verifyPayment(env, body.orderId, body.paymentId, body.signature);
+    if (payment.order_id !== order.provider_order_id || payment.amount !== order.amount_paise || payment.currency !== order.currency) return json({ error: "Payment details do not match the order." }, 400);
+    if (payment.status !== "captured") return json({ pending: true, error: "Payment is still being confirmed. Refresh your account in a moment." }, 202);
+    await settleOrder(db, order, "checkout:" + body.paymentId, "checkout_verified");
+    return json({ account: await currentUser(request, db) });
+  }
+  if (path === "/api/teeru/billing/webhook" && request.method === "POST") {
+    if (!env.RAZORPAY_WEBHOOK_SECRET) return json({ error: "Webhook is not configured." }, 503);
+    const raw = await request.text();
+    const signature = request.headers.get("x-razorpay-signature") ?? "";
+    if (!constantTimeEqual(await hmac(env.RAZORPAY_WEBHOOK_SECRET, raw), signature)) return json({ error: "Invalid webhook signature." }, 401);
+    const eventId = request.headers.get("x-razorpay-event-id");
+    if (!eventId || eventId.length > 160) return json({ error: "Missing payment event ID." }, 400);
+    const payload = JSON.parse(raw) as {
+      event?: string;
+      payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string } } };
+    };
+    if (payload.event !== "payment.captured") return json({ received: true });
+    const payment = payload.payload?.payment?.entity;
+    if (!payment?.id || !payment.order_id || payment.status !== "captured") return json({ error: "Incomplete captured payment event." }, 400);
+    const order = await db.prepare("SELECT id,user_id,provider_order_id,amount_paise,currency,credits FROM payment_orders WHERE provider_order_id=? AND status='created' LIMIT 1")
+      .bind(payment.order_id).first<{ id: string; user_id: string; provider_order_id: string; amount_paise: number; currency: string; credits: number }>();
+    if (!order) return json({ received: true });
+    if (payment.amount !== order.amount_paise || payment.currency !== order.currency) return json({ error: "Captured payment amount does not match." }, 400);
+    await settleOrder(db, order, eventId, "payment.captured");
+    return json({ received: true });
+  }
+  return null;
+}
+
+export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/teeru/")) return null;
+  const path = url.pathname;
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
+const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
+const db = getDb(actualEnv);
+  // Public directory: only approved salons are visible to customers.
+  if (path === "/api/teeru/salons" && request.method === "GET") {
+    const rows = await db.prepare(
+      "SELECT b.id, b.name, b.status, b.updated_at, p.address, p.city, p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' ORDER BY b.updated_at DESC"
+    ).all<any>();
+    return json({ salons: rows.results ?? [] });
+  }
+
+  // Owner salon profile API: server-backed onboarding data.
+  if (path === "/api/teeru/owner/salon" && (request.method === "GET" || request.method === "PUT")) {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db);
+    if (!user || (user.role !== "salon_owner" && user.role !== "admin")) return json({ error: "Salon owner access required." }, 403);
+    let business = await db.prepare("SELECT id, name, status, rejection_reason, created_at, updated_at FROM businesses WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first<any>();
+    if (request.method === "GET") {
+      if (!business) return json({ salon: null });
+      const profile = await db.prepare("SELECT contact_phone,address,city,holidays_json,updated_at FROM business_profiles WHERE business_id=?").bind(business.id).first<any>();
+      const hours = await db.prepare("SELECT day,is_open,opens_at,closes_at FROM business_hours WHERE business_id=? ORDER BY day").bind(business.id).all<any>();
+      const staff = await db.prepare("SELECT id,name,role,phone,profile_consent,photo_consent FROM business_staff WHERE business_id=? ORDER BY created_at").bind(business.id).all<any>();
+      return json({ salon: { ...business, ...(profile ?? {}), holidays: profile?.holidays_json ? JSON.parse(profile.holidays_json) : [], hours: hours.results ?? [], employees: (staff.results ?? []).map((s: any) => ({ ...s, profileConsent: Boolean(s.profile_consent), photoConsent: Boolean(s.photo_consent) })) } });
+    }
+    const body = await readJson(request, 48_000);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const contactPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const address = typeof body.address === "string" ? body.address.trim() : "";
+    const city = typeof body.city === "string" ? body.city.trim() : "";
+    const holidays = Array.isArray(body.holidays) ? body.holidays.filter((v): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())).map(v => v.trim()).slice(0, 50) : [];
+    const hours = Array.isArray(body.hours) ? body.hours : [];
+    const employees = Array.isArray(body.employees) ? body.employees : [];
+    if (name.length < 2 || name.length > 120 || !/^\+?[0-9 ()-]{7,24}$/.test(contactPhone) || address.length < 5 || address.length > 300 || city.length < 2 || city.length > 80) return json({ error: "Enter a valid shop name, contact number, address, and city." }, 400);
+    const validDays = new Set(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]);
+    const normalizedHours = hours.filter((h: any) => h && validDays.has(h.day)).map((h: any) => ({ day: h.day, is_open: h.open ? 1 : 0, opens_at: h.open && /^\d{2}:\d{2}$/.test(h.from ?? "") ? h.from : null, closes_at: h.open && /^\d{2}:\d{2}$/.test(h.to ?? "") ? h.to : null }));
+    if (normalizedHours.length !== 7 || normalizedHours.some((h: any) => h.is_open && (!h.opens_at || !h.closes_at))) return json({ error: "Provide opening hours for all seven days." }, 400);
+    const normalizedStaff = employees.filter((e: any) => e && typeof e.name === "string" && e.name.trim()).slice(0, 50).map((e: any) => ({ name: e.name.trim().slice(0, 120), role: typeof e.role === "string" ? e.role.trim().slice(0, 80) : "Stylist", phone: typeof e.phone === "string" ? e.phone.trim().slice(0, 24) : "", profile_consent: e.profileConsent === true ? 1 : 0, photo_consent: e.photoConsent === true ? 1 : 0 }));
+    const time = nowIso();
+    if (!business) { business = { id: crypto.randomUUID(), owner_user_id: user.id }; await db.prepare("INSERT INTO businesses(id,owner_user_id,name,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)").bind(business.id, user.id, name, time, time).run(); }
+    await db.prepare("UPDATE businesses SET name=?,status='pending',rejection_reason=NULL,updated_at=? WHERE id=? AND owner_user_id=?").bind(name, time, business.id, user.id).run();
+    const statements: D1Statement[] = [db.prepare("INSERT INTO business_profiles(business_id,contact_phone,address,city,holidays_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET contact_phone=excluded.contact_phone,address=excluded.address,city=excluded.city,holidays_json=excluded.holidays_json,updated_at=excluded.updated_at").bind(business.id, contactPhone, address, city, JSON.stringify(holidays), time, time), db.prepare("DELETE FROM business_hours WHERE business_id=?").bind(business.id), ...normalizedHours.map((h: any) => db.prepare("INSERT INTO business_hours(business_id,day,is_open,opens_at,closes_at) VALUES(?,?,?,?,?)").bind(business.id, h.day, h.is_open, h.opens_at, h.closes_at)), db.prepare("DELETE FROM business_staff WHERE business_id=?").bind(business.id), ...normalizedStaff.map((e: any) => db.prepare("INSERT INTO business_staff(id,business_id,name,role,phone,profile_consent,photo_consent,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(), business.id, e.name, e.role, e.phone, e.profile_consent, e.photo_consent, time, time))];
+    await db.batch(statements);
+    return json({ saved: true, salon: { id: business.id, name, status: "pending", updated_at: time } });
+  }
+
+const bookingResponse = await handleBookingApi(request, actualEnv, db, path); 
+  if (bookingResponse) return bookingResponse;
+  if (path === "/api/teeru/account" && request.method === "GET") {
+    return json({ account: await currentUser(request, db) });
+  }
+  if (path === "/api/teeru/auth/signup" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+
+    const body = await readJson(request, 16_000);
+    const email = normalizeEmail(body.email);
+    const password = typeof body.password === "string" ? body.password : "";
+    const role = typeof body.role === "string" ? body.role.trim().toLowerCase() : "";
+    if (role === "admin") return json({ error: "Admin accounts are created by the Teeru team." }, 400);
+    if (role !== "customer" && role !== "salon_owner") return json({ error: "Choose a valid account type." }, 400);
+    if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
+    if (password.length < 12 || password.length > 128) return json({ error: "Choose a password with at least 12 characters." }, 400);
+
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    if (!await rateLimit(db, email, ip)) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
+
+    try {
+      const id = crypto.randomUUID();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const passwordHash = await derivePassword(password, salt);
+      const finalRole = "customer";
+      const now = new Date().toISOString();
+
+      await db.prepare(
+        "INSERT INTO users (id,email,password_salt,password_hash,credits,created_at,role) VALUES (?,?,?,?,1,?,?)",
+      )
+        .bind(id, email, saltHex, passwordHash, now, finalRole)
+        .run();
+
+      const token = await createSession(db, id);
+      await db.prepare(
+        "INSERT INTO credit_ledger(id,user_id,delta,reason,created_at) VALUES(?,?,1,'welcome_credit',?)",
+      )
+        .bind(crypto.randomUUID(), id, now)
+        .run();
+
+      return json(
+        {
+          account: { id, email, role: finalRole },
+          redirectTo: finalRole === "salon_owner" ? "/owner/pending" : "/salons",
+        },
+        201,
+        { "set-cookie": cookie(token, SESSION_TTL) },
+      );
+    } catch (err) {
+      return new Response(
+        JSON.stringify({
+          error: "SIGNUP_FAILED",
+          details: err instanceof Error ? err.message : String(err),
+          stack: err instanceof Error ? err.stack : undefined,
+        }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+  }
+
+  if (path === "/api/teeru/auth/login" && request.method === "POST") {
+    try {
+      if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+
+      const body = await readJson(request, 16_000);
+      const email = normalizeEmail(body.email);
+      const password = typeof body.password === "string" ? body.password : "";
+
+      if (!validEmail(email) || password.length > 128) {
+        return json({ error: "Email or password is incorrect." }, 400);
+      }
+
+      const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+      if (!await rateLimit(db, email, ip)) {
+        return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
+      }
+
+      const row = await db.prepare(
+        "SELECT id,email,password_salt,password_hash,credits,role FROM users WHERE email=? LIMIT 1",
+      )
+        .bind(email)
+        .first<UserRow>();
+
+      if (!row) return json({ error: "Email or password is incorrect." }, 401);
+
+      const actual = await derivePassword(password, fromHex(row.password_salt));
+      if (!constantTimeEqual(actual, row.password_hash)) {
+        return json({ error: "Email or password is incorrect." }, 401);
+      }
+
+      const token = await createSession(db, row.id);
+      const redirectTo =
+        row.role === "admin" ? "/admin/salons" :
+        row.role === "salon_owner" ? "/owner/pending" :
+        row.role === "customer" ? "/salons" :
+        "/";
+
+      if (!row.role) {
+        console.warn(JSON.stringify({
+          evt: "auth_unknown_role",
+          userId: row.id,
+          email: row.email,
+        }));
+      }
+
+      return json(
+        {
+          account: {
+            id: row.id,
+            email: row.email,
+            credits: row.credits,
+            role: row.role ?? null,
+          },
+          redirectTo,
+        },
+        200,
+        { "set-cookie": cookie(token, SESSION_TTL) },
+      );
+    } catch (err) {
+      console.error("LOGIN ERROR:", err);
+      return new Response(
+        JSON.stringify({
+          error: "AUTH_ERROR",
+          details: err instanceof Error ? err.message : String(err),
+        }),
+        {
+          status: 500,
+          headers: { "content-type": "application/json; charset=utf-8" },
+        },
+      );
+    }
+  }
+
+  if (path === "/api/teeru/auth/logout" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const token = getCookie(request, SESSION_COOKIE);
+    if (token) await db.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();
+    return json({ account: null }, 200, { "set-cookie": cookie("", 0) });
+  }
+
+  if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {
+const billing = await handleBilling(request, actualEnv, db, path);    if (billing) return billing;
+  }
+  if (path === "/api/teeru/preview" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db);
+    if (!user) return json({ error: "Sign in before generating a preview." }, 401);
+    if (!env.FAL_KEY) return json({ error: "Hairstyle previews are temporarily unavailable while Teeru finishes Fal setup." }, 503);
+    const body = await readJson(request);
+    const image = typeof body.image === "string" ? body.image : "";
+    if (!new RegExp("^data:image/(" + ALLOWED_MIME.map(m => m.split("/")[1]).join("|") + ");base64,[A-Za-z0-9+/=]+$").test(image)) return json({ error: "Upload a JPG, PNG or WebP photo." }, 400);
+    if (Math.floor((image.length - image.indexOf(",") - 1) * 0.75) > MAX_IMAGE_BYTES) return json({ error: "Photo must be 6 MB or smaller." }, 400);
+    const target = typeof body.target_hairstyle === "string" && (TARGET_HAIRSTYLES as readonly string[]).includes(body.target_hairstyle) ? body.target_hairstyle : null;
+    const color = typeof body.hair_color === "string" && (HAIR_COLORS as readonly string[]).includes(body.hair_color) ? body.hair_color : null;
+    if (!target) return json({ error: "Choose a supported hairstyle." }, 400);
+    if (body.audience === "kids" && body.guardianConsent !== true) return json({ error: "Parent or guardian consent is required for a child photo." }, 403);
+    if (body.audience !== "men" && body.audience !== "women" && body.audience !== "kids") return json({ error: "Choose men, women, or kids." }, 400);
+    const ip = request.headers.get("cf-connecting-ip") ?? "anon";
+    const ipHash = await hash("preview:" + ip);
+    const throttle = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE ip_key=? AND created_at>?").bind(ipHash, Date.now() - 60 * 60 * 1000).first<{ n: number }>();
+    if ((throttle?.n ?? 0) >= 30) return json({ error: "Preview limit reached. Try again in an hour." }, 429);
+
+    const reservationId = crypto.randomUUID();
+    const time = nowIso();
+    const reserve = await db.batch([
+      db.prepare("UPDATE users SET credits=credits-1 WHERE id=? AND credits>0").bind(user.id),
+      db.prepare("INSERT INTO preview_reservations(id,user_id,status,created_at,updated_at) SELECT ?,?,'reserved',?,? WHERE changes()=1").bind(reservationId, user.id, time, time),
+      db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,reference_id,created_at) SELECT ?,?,-1,'preview_reserved',?,? WHERE changes()=1").bind(crypto.randomUUID(), user.id, reservationId, time),
+      db.prepare("INSERT INTO auth_attempts(email_key,ip_key,created_at) VALUES('preview',?,?)").bind(ipHash, Date.now()),
+    ]);
+    if ((reserve[1]?.meta?.changes ?? 0) !== 1) return json({ error: "You have no preview credits. Sign in or purchase a credit pack." }, 402);
+
+    const started = Date.now();
+    try {
+      const [meta, b64] = image.split(",");
+      const mime = meta.slice(5, meta.indexOf(";"));
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const { fal } = await import("@fal-ai/client");
+      fal.config({ credentials: env.FAL_KEY });
+      const imageUrl = await fal.storage.upload(new Blob([bytes], { type: mime }));
+      const result = await fal.subscribe(FAL_HAIR_ENDPOINT, { input: { image_url: imageUrl, target_hairstyle: target, hair_color: color ?? "natural" } as never });
+      const outputUrl = (result.data as { images?: { url?: string }[] }).images?.[0]?.url;
+      if (!outputUrl) throw new Error("No generated image returned");
+      await db.prepare("UPDATE preview_reservations SET status='consumed',updated_at=? WHERE id=? AND status='reserved'").bind(nowIso(), reservationId).run();
+      console.log(JSON.stringify({ evt: "hair_preview", requestId: result.requestId, userId: user.id, ms: Date.now() - started, ok: true }));
+      const fresh = await currentUser(request, db);
+      return json({ url: outputUrl, requestId: result.requestId, account: fresh });
+    } catch (e) {
+      const refundTime = nowIso();
+      await db.batch([
+        db.prepare("UPDATE preview_reservations SET status='refunded',updated_at=? WHERE id=? AND status='reserved'").bind(refundTime, reservationId),
+        db.prepare("UPDATE users SET credits=credits+1 WHERE id=? AND changes()=1").bind(user.id),
+        db.prepare("INSERT INTO credit_ledger(id,user_id,delta,reason,reference_id,created_at) SELECT ?,?,1,'preview_refund',?,? WHERE changes()=1").bind(crypto.randomUUID(), user.id, reservationId, refundTime),
+      ]);
+      console.error(JSON.stringify({ evt: "hair_preview_error", userId: user.id, ms: Date.now() - started, errorType: e instanceof Error ? e.name : "unknown" }));
+      return json({ error: "Preview generation failed. Your credit was returned. Please try again." }, 502);
+    }
+  }
+  return json({ error: "Not found." }, 404);
 }
