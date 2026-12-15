@@ -285,6 +285,7 @@ const db = getDb(actualEnv);
     const holidays = Array.isArray(body.holidays) ? body.holidays.filter((v): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())).map(v => v.trim()).slice(0, 50) : [];
     const hours = Array.isArray(body.hours) ? body.hours : [];
     const employees = Array.isArray(body.employees) ? body.employees : [];
+    const services = Array.isArray(body.services) ? body.services : [];
     if (name.length < 2 || name.length > 120 || !/^\+?[0-9 ()-]{7,24}$/.test(contactPhone) || address.length < 5 || address.length > 300 || city.length < 2 || city.length > 80) return json({ error: "Enter a valid shop name, contact number, address, and city." }, 400);
     const validDays = new Set(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]);
     const normalizedHours = hours.filter((h: any) => h && validDays.has(h.day)).map((h: any) => ({ day: h.day, is_open: h.open ? 1 : 0, opens_at: h.open && /^\d{2}:\d{2}$/.test(h.from ?? "") ? h.from : null, closes_at: h.open && /^\d{2}:\d{2}$/.test(h.to ?? "") ? h.to : null }));
