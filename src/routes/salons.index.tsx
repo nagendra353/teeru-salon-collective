@@ -1,9 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/site/SalonCard";
 import { DemoBadge } from "@/components/site/Reveal";
-import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, startingPrice } from "@/data/teeru";
+import { Clock, MapPin, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, images, startingPrice } from "@/data/teeru";
 
 type S = { locality?: string | undefined; category?: string | undefined };
 type ApprovedHour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
@@ -78,7 +80,13 @@ function Salons() {
 function ApprovedSalonCard({ salon }: { salon: ApprovedSalon }) {
   const [expanded, setExpanded] = useState(false);
   const hours = (salon.hours ?? []).filter((h) => h.is_open && h.opens_at && h.closes_at);
-  return <article className="surface p-6"><div className="flex items-start justify-between gap-3"><h3 className="font-display text-2xl">{salon.name}</h3><span className="rounded-full border border-primary/40 px-2 py-1 text-xs text-primary">Approved</span></div><p className="mt-3 text-sm text-muted-foreground">{salon.city || "Hyderabad"}</p>{salon.address && <p className="mt-1 text-sm text-muted-foreground">{salon.address}</p>}{salon.contact_phone && <p className="mt-4 text-sm">Contact: {salon.contact_phone}</p>}<button type="button" className="mt-5 inline-flex rounded-full border border-primary/50 px-4 py-2 text-sm text-primary transition hover:bg-primary hover:text-primary-foreground" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>{expanded ? "Hide details" : "View details"}</button>{expanded && <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm"><div><p className="font-medium">Opening hours</p>{hours.length ? <ul className="mt-2 space-y-1 text-muted-foreground">{hours.map((h) => <li key={h.day}>{h.day}: {h.opens_at}–{h.closes_at}</li>)}</ul> : <p className="mt-1 text-muted-foreground">Hours not provided</p>}</div>{(salon.staff ?? []).length > 0 && <div><p className="font-medium">Team</p><p className="mt-1 text-muted-foreground">{salon.staff!.map((member) => member.name).join(", ")}</p></div>}{salon.holidays && salon.holidays.length > 0 && <p className="text-muted-foreground">Holidays: {salon.holidays.join(", ")}</p>}<p className="text-xs text-muted-foreground">Bookings open after approval.</p></div>}</article>;
+  const hoursLabel = hours[0] ? `${hours[0].opens_at}–${hours[0].closes_at}` : "Hours on details";
+  return <article className="surface group flex flex-col overflow-hidden transition-transform hover:-translate-y-1">
+    <div className="relative aspect-[4/3] overflow-hidden"><img src={images.salon2} alt={`${salon.name} salon interior`} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" /><span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs backdrop-blur"><Star className="size-3.5 fill-primary text-primary" /> Approved</span></div>
+    <div className="flex flex-1 flex-col p-5"><h3 className="text-2xl font-medium">{salon.name}</h3><p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-3.5" /> {salon.city || "Hyderabad"}</p><div className="mt-3 flex flex-wrap gap-1.5"><span className="rounded-full border border-border px-2 py-0.5 text-[0.7rem] text-muted-foreground">Approved salon</span><span className="rounded-full border border-border px-2 py-0.5 text-[0.7rem] text-muted-foreground">Live listing</span></div><div className="mt-4 flex items-center justify-between text-sm"><span className="flex items-center gap-1.5 text-muted-foreground"><Clock className="size-3.5" /> {hoursLabel}</span><span className="text-primary">View pricing</span></div>
+      <div className="mt-5 grid grid-cols-2 gap-2 pt-1"><Button type="button" variant="line" onClick={() => setExpanded((value) => !value)}>{expanded ? "Hide details" : "View details"}</Button><Button asChild variant="gold"><Link to="/salons">Book now</Link></Button></div>
+      {expanded && <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm"><div><p className="font-medium">Opening hours</p>{hours.length ? <ul className="mt-2 space-y-1 text-muted-foreground">{hours.map((h) => <li key={h.day}>{h.day}: {h.opens_at}–{h.closes_at}</li>)}</ul> : <p className="mt-1 text-muted-foreground">Hours not provided</p>}</div>{salon.contact_phone && <p className="text-muted-foreground">Contact: {salon.contact_phone}</p>}{(salon.staff ?? []).length > 0 && <div><p className="font-medium">Team</p><p className="mt-1 text-muted-foreground">{salon.staff!.map((member) => member.name).join(", ")}</p></div>}{salon.address && <p className="text-muted-foreground">{salon.address}</p>}</div>}
+    </div></article>;
 }
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return <div><p className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">{label}</p><div className="flex flex-wrap gap-2">{children}</div></div>;
