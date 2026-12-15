@@ -6,13 +6,16 @@ interface WorkerEnv extends TeeruWorkerEnv {
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    // The Wrangler production entry receives bindings directly. Publish the
+    // request-scoped environment for server modules that run behind Start.
+    (globalThis as { __CLOUDFLARE_ENV__?: WorkerEnv }).__CLOUDFLARE_ENV__ = env;
+
     const url = new URL(request.url);
-    // Normalize a trailing slash so API clients cannot miss the route.
-    if (url.pathname.length > 1 && url.pathname.endsWith("/")) url.pathname = url.pathname.slice(0, -1);
+    if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+      url.pathname = url.pathname.slice(0, -1);
+    }
 
     if (url.pathname.startsWith("/api/teeru/")) {
-      // Pass the normalized URL to the API handler. The public workers.dev
-      // hostname must execute API routes before the assets fallback.
       const normalizedRequest = new Request(url, request);
       return (
         (await handleTeeruApi(normalizedRequest, env)) ??
