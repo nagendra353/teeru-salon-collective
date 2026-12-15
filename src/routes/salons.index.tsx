@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/site/SalonCard";
@@ -64,8 +64,7 @@ function Salons() {
       {(approvedLoading || approved.length > 0) && (
         <section className="mt-10" aria-labelledby="approved-salons">
           <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">Live directory</p><h2 id="approved-salons" className="mt-2 text-3xl">Approved salons</h2></div><span className="chip" data-active="true">{approved.length} live</span></div>
-          {approvedLoading ? <div className="surface mt-4 p-6 text-sm text-muted-foreground">Loading approved salons…</div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{approved.map((salon) => { const openHours = (salon.hours ?? []).filter((h) => h.is_open && h.opens_at && h.closes_at); return <article key={salon.id} className="surface p-6"><div className="flex items-start justify-between gap-3"><h3 className="font-display text-2xl">{salon.name}</h3><span className="rounded-full border border-primary/40 px-2 py-1 text-xs text-primary">Approved</span></div><p className="mt-3 text-sm text-muted-foreground">{salon.city || "Hyderabad"}</p>{salon.address && <p className="mt-1 text-sm text-muted-foreground">{salon.address}</p>}{salon.contact_phone && <p className="mt-4 text-sm">Contact: {salon.contact_phone}</p>}<div className="mt-4 space-y-1 text-xs text-muted-foreground">{openHours.length > 0 ? <p>Open {openHours[0].opens_at}–{openHours[0].closes_at} · {openHours.length} days</p> : <p>Hours available on details</p>} {(salon.staff ?? []).length > 0 && <p>{salon.staff!.length} staff member{salon.staff!.length === 1 ? "" : "s"}</p>}</div><Link to="/salons/$salonId" params={{ salonId: salon.id }} className="mt-5 inline-flex rounded-full border border-primary/50 px-4 py-2 text-sm text-primary transition hover:bg-primary hover:text-primary-foreground">View details</Link></article>; })}</div>}
-        </section>
+          {approvedLoading ? <div className="surface mt-4 p-6 text-sm text-muted-foreground">Loading approved salons…</div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{approved.map((salon) => <ApprovedSalonCard key={salon.id} salon={salon} />)}</div>}</section>
       )}
       <p className="mt-10 text-sm text-muted-foreground" aria-live="polite">{list.length} sample salon{list.length === 1 ? "" : "s"} found</p>
       {list.length ? (
@@ -75,6 +74,11 @@ function Salons() {
       )}
     </div>
   );
+}
+function ApprovedSalonCard({ salon }: { salon: ApprovedSalon }) {
+  const [expanded, setExpanded] = useState(false);
+  const hours = (salon.hours ?? []).filter((h) => h.is_open && h.opens_at && h.closes_at);
+  return <article className="surface p-6"><div className="flex items-start justify-between gap-3"><h3 className="font-display text-2xl">{salon.name}</h3><span className="rounded-full border border-primary/40 px-2 py-1 text-xs text-primary">Approved</span></div><p className="mt-3 text-sm text-muted-foreground">{salon.city || "Hyderabad"}</p>{salon.address && <p className="mt-1 text-sm text-muted-foreground">{salon.address}</p>}{salon.contact_phone && <p className="mt-4 text-sm">Contact: {salon.contact_phone}</p>}<button type="button" className="mt-5 inline-flex rounded-full border border-primary/50 px-4 py-2 text-sm text-primary transition hover:bg-primary hover:text-primary-foreground" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>{expanded ? "Hide details" : "View details"}</button>{expanded && <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm"><div><p className="font-medium">Opening hours</p>{hours.length ? <ul className="mt-2 space-y-1 text-muted-foreground">{hours.map((h) => <li key={h.day}>{h.day}: {h.opens_at}–{h.closes_at}</li>)}</ul> : <p className="mt-1 text-muted-foreground">Hours not provided</p>}</div>{(salon.staff ?? []).length > 0 && <div><p className="font-medium">Team</p><p className="mt-1 text-muted-foreground">{salon.staff!.map((member) => member.name).join(", ")}</p></div>}{salon.holidays && salon.holidays.length > 0 && <p className="text-muted-foreground">Holidays: {salon.holidays.join(", ")}</p>}<p className="text-xs text-muted-foreground">Bookings open after approval.</p></div>}</article>;
 }
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return <div><p className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">{label}</p><div className="flex flex-wrap gap-2">{children}</div></div>;
