@@ -1,11 +1,16 @@
-import { env as cloudflareEnv } from "cloudflare:workers";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/teeru/salons")({
   server: {
     handlers: {
-      GET: async () => {
-        const db = (cloudflareEnv as any).TEERU_DB;
+      GET: async ({ context }: any) => {
+        const runtime = context ?? {};
+        const env =
+          runtime.cloudflare?.env ??
+          runtime.cloudflare?.context?.env ??
+          runtime.env ??
+          (globalThis as any).__CLOUDFLARE_ENV__;
+        const db = env?.TEERU_DB;
         if (!db) {
           return new Response(JSON.stringify({ error: "Database binding is unavailable." }), {
             status: 503,
