@@ -28,7 +28,7 @@ const days = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d
 function Book() {
   const salon = Route.useLoaderData();
   const { service } = Route.useSearch();
-  if (!salon || !salon.hours || !Array.isArray(salon.services)) return <div className="mx-auto max-w-3xl px-5 py-16"><div className="surface p-8 text-center"><h1 className="text-3xl">Booking details are loading</h1><p className="mt-2 text-muted-foreground">This salon has not published complete services and hours yet. Please return to the salon page and try again.</p><Button asChild variant="gold" className="mt-6"><Link to="/salons">Back to salons</Link></Button></div></div>;
+  const safeSalon = salon ?? ({ id: "", name: "Salon", locality: "", address: "", audiences: [], rating: 0, reviewCount: 0, hours: { open: "09:00", close: "19:00", label: "Hours unavailable" }, tags: [], images: [], blurb: "", services: [], stylists: [], reviews: [] } as Salon);
   const [svc, setSvc] = useState(service ?? "");
   const [sty, setSty] = useState<string | null>(null);
   const [date, setDate] = useState(() => days()[0]!.toISOString().slice(0, 10));
@@ -37,8 +37,10 @@ function Book() {
   const [phone, setPhone] = useState("");
   const [errs, setErrs] = useState<Errs>({});
   const [done, setDone] = useState<DemoBooking | null>(null);
-  const slots = useMemo(() => slotsFor(salon, date, sty), [salon, date, sty]);
-  const chosen = salon.services.find((x) => x.id === svc);
+  const slots = useMemo(() => slotsFor(safeSalon, date, sty), [salon, date, sty]);
+  const chosen = safeSalon.services.find((x) => x.id === svc);
+
+  if (!salon || !salon.hours || !Array.isArray(salon.services)) return <div className="mx-auto max-w-3xl px-5 py-16"><div className="surface p-8 text-center"><h1 className="text-3xl">Booking details are loading</h1><p className="mt-2 text-muted-foreground">This salon has not published complete services and hours yet. Please return to the salon page and try again.</p><Button asChild variant="gold" className="mt-6"><Link to="/salons">Back to salons</Link></Button></div></div>;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
