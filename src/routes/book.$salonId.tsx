@@ -37,7 +37,7 @@ function Book() {
   const [phone, setPhone] = useState("");
   const [errs, setErrs] = useState<Errs>({});
   const [done, setDone] = useState<DemoBooking | null>(null);
-  const slots = useMemo(() => slotsFor(safeSalon, date, sty), [salon, date, sty]);
+  const slots = useMemo(() => salon?.hours ? slotsFor(safeSalon, date, sty) : [], [salon, safeSalon, date, sty]);
   const chosen = safeSalon.services.find((x) => x.id === svc);
 
   if (!salon || !salon.hours || !Array.isArray(salon.services) || salon.services.length === 0 || ("bookingUnavailable" in salon && salon.bookingUnavailable)) return <div className="mx-auto max-w-3xl px-5 py-16"><div className="surface p-8 text-center"><h1 className="text-3xl">Booking unavailable</h1><p className="mt-2 text-muted-foreground">This salon has not published complete opening hours and services yet. Please return to the salon page and try again.</p><Button asChild variant="gold" className="mt-6"><Link to="/salons">Back to salons</Link></Button></div></div>;
