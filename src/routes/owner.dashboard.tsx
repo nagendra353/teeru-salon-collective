@@ -92,11 +92,7 @@ function OwnerDashboard(){
     </div>
     {profileError && <p role="alert">{profileError} <Link className="underline" to="/owner/login">Owner login</Link></p>}
     <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"—"}</p></div>)}</div>
-    <form onSubmit={e=>{e.preventDefault();void load(branch)}} className="flex flex-wrap items-center gap-3">
-      <label htmlFor="branch" className="text-sm">Branch ID</label>
-      <input id="branch" disabled={busy} required className={field+" flex-1"} value={branch} onChange={e=>{setBranch(e.target.value);setRows(null);setError("")}} />
-      <button disabled={busy||!branch.trim()} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading…":rows?"Refresh bookings":"Load bookings"}</button>
-    </form>
+    <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted-foreground">Appointments for your approved salon</span><button disabled={busy||!branch.trim()} onClick={()=>void load(branch)} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading…":"Refresh bookings"}</button></div>
     {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
     <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
       <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>setQuery(e.target.value)}/>
