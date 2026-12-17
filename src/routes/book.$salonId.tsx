@@ -10,7 +10,7 @@ import { makeRef, saveBooking, type DemoBooking } from "@/lib/demo-store";
 
 export const Route = createFileRoute("/book/$salonId")({
   validateSearch: (s: Record<string, unknown>): { service?: string | undefined } => ({ service: typeof s["service"] === "string" ? s["service"] : undefined }),
-  loader: async ({ params }) => { const sample = getSalon(params.salonId); if (sample) return sample; const origin = typeof window !== "undefined" ? window.location.origin : "https://teeru-salon-collective.gullapudinagendra.workers.dev"; const response = await fetch(origin + "/api/teeru/salons"); if (!response.ok) throw notFound(); const data = await response.json() as { salons?: any[] }; const live = (data.salons ?? []).find((item) => item.id === params.salonId); if (!live || !live.branch_id) throw notFound(); const open = (live.hours ?? []).find((h: any) => h.is_open && h.opens_at && h.closes_at); return { id: live.id, name: live.name, locality: live.city ?? "Hyderabad", address: live.address ?? "", audiences: ["unisex"], rating: 0, reviewCount: 0, hours: { open: open?.opens_at ?? "09:00", close: open?.closes_at ?? "19:00", label: open ? open.opens_at + "–" + open.closes_at : "Hours unavailable" }, tags: ["Approved salon"], images: [images.salon2], blurb: "Live approved salon listing.", services: (live.services ?? []).map((s: any, i: number) => ({ id: s.id ?? ("live-service-" + i), name: s.name, category: "Haircut", durationMin: Number(s.duration_minutes ?? 30), price: Math.round(Number(s.price_minor ?? 0) / 100) })), stylists: [], reviews: [], liveBranchId: live.branch_id } as Salon & { liveBranchId: string }; },
+  loader: async ({ params }) => { const sample = getSalon(params.salonId); if (sample) return sample; const origin = typeof window !== "undefined" ? window.location.origin : "https://teeru-salon-collective.gullapudinagendra.workers.dev"; const response = await fetch(origin + "/api/teeru/salons"); if (!response.ok) throw notFound(); const data = await response.json() as { salons?: any[] }; const live = (data.salons ?? []).find((item) => item.id === params.salonId); if (!live || !live.branch_id) throw notFound(); const open = (live.hours ?? []).find((h: any) => h.is_open && h.opens_at && h.closes_at); const services = (live.services ?? []).filter((s: any) => typeof s.id === "string" && s.id && typeof s.name === "string"); return { id: live.id, name: live.name, locality: live.city ?? "Hyderabad", address: live.address ?? "", audiences: ["unisex"], rating: 0, reviewCount: 0, hours: open ? { open: open.opens_at, close: open.closes_at, label: open.opens_at + "–" + open.closes_at } : null, tags: ["Approved salon"], images: [images.salon2], blurb: "Live approved salon listing.", services: services.map((s: any) => ({ id: s.id, name: s.name, category: "Haircut", durationMin: Number(s.duration_minutes ?? 30), price: Math.round(Number(s.price_minor ?? 0) / 100) })), stylists: [], reviews: [], liveBranchId: live.branch_id, bookingUnavailable: !open || services.length === 0 } as Salon & { liveBranchId: string; bookingUnavailable: boolean }; },
   head: ({ loaderData }) => ({ meta: [
     { title: `Book ${loaderData?.name ?? "a salon"} — TEERU` },
     { name: "description", content: "Choose a service, stylist, date and time slot." },
@@ -28,7 +28,7 @@ const days = () => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d
 function Book() {
   const salon = Route.useLoaderData();
   const { service } = Route.useSearch();
-  const safeSalon = salon ?? ({ id: "", name: "Salon", locality: "", address: "", audiences: [], rating: 0, reviewCount: 0, hours: { open: "09:00", close: "19:00", label: "Hours unavailable" }, tags: [], images: [], blurb: "", services: [], stylists: [], reviews: [] } as Salon);
+  const safeSalon = salon ?? ({ id: "", name: "Salon", locality: "", address: "", audiences: [], rating: 0, reviewCount: 0, hours: null, tags: [], images: [], blurb: "", services: [], stylists: [], reviews: [] } as Salon);
   const [svc, setSvc] = useState(service ?? "");
   const [sty, setSty] = useState<string | null>(null);
   const [date, setDate] = useState(() => days()[0]!.toISOString().slice(0, 10));
@@ -40,7 +40,7 @@ function Book() {
   const slots = useMemo(() => slotsFor(safeSalon, date, sty), [salon, date, sty]);
   const chosen = safeSalon.services.find((x) => x.id === svc);
 
-  if (!salon || !salon.hours || !Array.isArray(salon.services)) return <div className="mx-auto max-w-3xl px-5 py-16"><div className="surface p-8 text-center"><h1 className="text-3xl">Booking details are loading</h1><p className="mt-2 text-muted-foreground">This salon has not published complete services and hours yet. Please return to the salon page and try again.</p><Button asChild variant="gold" className="mt-6"><Link to="/salons">Back to salons</Link></Button></div></div>;
+  if (!salon || !salon.hours || !Array.isArray(salon.services) || salon.services.length === 0 || ("bookingUnavailable" in salon && salon.bookingUnavailable)) return <div className="mx-auto max-w-3xl px-5 py-16"><div className="surface p-8 text-center"><h1 className="text-3xl">Booking unavailable</h1><p className="mt-2 text-muted-foreground">This salon has not published complete opening hours and services yet. Please return to the salon page and try again.</p><Button asChild variant="gold" className="mt-6"><Link to="/salons">Back to salons</Link></Button></div></div>;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +66,7 @@ function Book() {
         <dl className="mt-6 space-y-2 text-left text-sm">
           {[["Salon", done.salonName], ["Service", `${done.serviceName} · ${formatINR(done.price)}`], ["Stylist", done.stylist], ["When", `${done.date} at ${done.time}`], ["Name", done.name], ["Phone", done.phone], ["Privé points (demo)", `+${pointsFor(done.price)}`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-border pb-2"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        <p className="mt-6 rounded-xl bg-accent/10 p-3 text-xs text-accent">Demo only: this booking is saved in your browser and has not been sent to the salon.</p>
+        <p className="mt-6 rounded-xl bg-accent/10 p-3 text-xs text-accent">{("liveBranchId" in salon) ? "Your request was sent to the salon and is pending confirmation." : "Demo only: this booking is saved in your browser and has not been sent to the salon."}</p>
         <div className="mt-6 flex justify-center gap-3"><Button asChild variant="line"><Link to="/salons">More salons</Link></Button><Button asChild variant="gold"><Link to="/prive">View Privé</Link></Button></div>
       </div>
     </div>
@@ -74,7 +74,7 @@ function Book() {
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-3xl space-y-8 px-5 py-12">
-      <div><DemoBadge>Demo booking</DemoBadge><h1 className="mt-3 text-5xl">Book {salon.name}</h1><p className="text-muted-foreground">{salon.locality} · {salon.hours.label}</p></div>
+      <div><DemoBadge>{("liveBranchId" in salon) ? "Live booking" : "Demo booking"}</DemoBadge><h1 className="mt-3 text-5xl">Book {salon.name}</h1><p className="text-muted-foreground">{salon.locality} · {salon.hours.label}</p></div>
       <fieldset><legend className="eyebrow">1 · Service</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">{salon.services.map((x) => (
           <button type="button" key={x.id} aria-pressed={svc === x.id} onClick={() => setSvc(x.id)} className={`surface p-4 text-left ${svc === x.id ? "border-primary" : ""}`}>
