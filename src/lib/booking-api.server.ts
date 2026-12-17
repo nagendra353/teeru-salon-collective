@@ -52,7 +52,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
     if (branchId) {
       const member = await memberFor(db, user.id, branchId);
       if (!member) return json({error:"You are not authorised for this branch."},403);
-      const rows = await db.prepare("SELECT id,reference,customer_user_id AS customerUserId,branch_id AS branchId,service_name_snapshot AS serviceName,service_price_minor_snapshot AS priceMinor,stylist_id AS stylistId,booking_date AS bookingDate,booking_time AS bookingTime,status,final_amount_minor AS finalAmountMinor,created_at AS createdAt FROM bookings WHERE branch_id=? ORDER BY booking_date,booking_time").bind(branchId).all();
+      const rows = await db.prepare("SELECT b.id,b.reference,b.customer_user_id AS customerUserId,u.email AS customerEmail,b.branch_id AS branchId,b.service_name_snapshot AS serviceName,b.service_price_minor_snapshot AS priceMinor,b.stylist_id AS stylistId,b.booking_date AS bookingDate,b.booking_time AS bookingTime,b.status,b.final_amount_minor AS finalAmountMinor,b.created_at AS createdAt FROM bookings b JOIN users u ON u.id=b.customer_user_id WHERE b.branch_id=? ORDER BY b.booking_date,b.booking_time").bind(branchId).all();
       return json({bookings:rows.results??[]});
     }
     const rows=await db.prepare("SELECT id,reference,branch_id AS branchId,service_name_snapshot AS serviceName,service_price_minor_snapshot AS priceMinor,stylist_id AS stylistId,booking_date AS bookingDate,booking_time AS bookingTime,status,final_amount_minor AS finalAmountMinor,created_at AS createdAt FROM bookings WHERE customer_user_id=? ORDER BY created_at DESC").bind(user.id).all();
