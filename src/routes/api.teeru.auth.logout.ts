@@ -7,4 +7,4 @@ async function handle({ request, context }: any) {
   const response = await handleTeeruApi(request, env);
   return response ?? new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: { "content-type": "application/json" } });
 }
-export const Route = createFileRoute("/api/teeru/auth/logout")({ server: { handlers: { GET: handle } } });
+export const Route = createFileRoute("/api/teeru/auth/logout")({ server: { handlers: { POST: handle } } });
