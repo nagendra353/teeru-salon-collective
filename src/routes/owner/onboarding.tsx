@@ -26,6 +26,16 @@ function OwnerOnboarding() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setSaved(false);
+    const activeHours = hours.filter((item) => item.open);
+    const invalidHour = activeHours.some((item) => item.from >= item.to);
+    const invalidService = services.some((item) => !item.name.trim() || Number(item.price) < 0 || Number(item.duration) < 5);
+    const invalidPhone = !/^\\d{10}$/.test(phone.replace(/\\D/g, ""));
+    const invalidPin = !/^\\d{6}$/.test(pinCode);
+    if (!activeHours.length) { setError("Select at least one opening day."); setBusy(false); return; }
+    if (invalidHour) { setError("Each closing time must be later than its opening time."); setBusy(false); return; }
+    if (invalidService) { setError("Complete every service name, price and duration."); setBusy(false); return; }
+    if (invalidPhone) { setError("Enter a valid 10-digit contact number."); setBusy(false); return; }
+    if (invalidPin) { setError("Enter a valid 6-digit PIN code."); setBusy(false); return; }
     try { const response = await fetch(api + "/api/teeru/owner/salon", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, imageUrl, phone, address, city, type: salonType, locality, pinCode, tradeLicence, gstin, holidays: holidays.split(",").map((v) => v.trim()).filter(Boolean), hours, employees: employees.filter((e) => e.name.trim()), services: services.filter((s) => s.name.trim()) }) }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error ?? "Could not save salon details."); setSaved(true); setTimeout(() => navigate({ to: "/owner/pending" }), 500); } catch (e) { setError(e instanceof Error ? e.message : "Could not save salon details."); } finally { setBusy(false); }
   }
 
