@@ -330,7 +330,7 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, "0")).join("");
       const passwordHash = await derivePassword(password, salt);
-      const finalRole = "customer";
+      const finalRole = role as "customer" | "salon_owner";
       const now = new Date().toISOString();
 
       await db.prepare(
