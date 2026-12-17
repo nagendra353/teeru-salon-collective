@@ -31,6 +31,8 @@ function OwnerOnboarding() {
     const invalidService = services.some((item) => !item.name.trim() || Number(item.price) < 0 || Number(item.duration) < 5);
     const invalidPhone = !/^\\d{10}$/.test(phone.replace(/\\D/g, ""));
     const invalidPin = !/^\\d{6}$/.test(pinCode);
+    const missingDetails = !name.trim() || !address.trim() || !city.trim() || !locality.trim() || !tradeLicence.trim();
+    if (missingDetails) { setError("Complete the required salon details before submitting."); setBusy(false); return; }
     if (!activeHours.length) { setError("Select at least one opening day."); setBusy(false); return; }
     if (invalidHour) { setError("Each closing time must be later than its opening time."); setBusy(false); return; }
     if (invalidService) { setError("Complete every service name, price and duration."); setBusy(false); return; }
@@ -42,7 +44,7 @@ function OwnerOnboarding() {
   return <main className="mx-auto max-w-5xl px-5 py-16">
     <div className="mb-10"><p className="text-xs uppercase tracking-[0.3em] text-primary">Salon owner setup</p><h1 className="mt-3 text-4xl">Tell customers about your salon</h1><p className="mt-3 max-w-2xl text-muted-foreground">Your details are saved securely and sent to the admin approval queue.</p></div>
     {error && <p className="mb-5 rounded-xl border border-destructive/40 p-4 text-sm text-destructive" role="alert">{error}</p>}
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} noValidate className="space-y-6">
       <section className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl">Salon details</h2><div className="mt-5 grid gap-4 md:grid-cols-2">
         <label className="space-y-2"><span className="text-sm">Shop name</span><input required value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <div className="space-y-2 md:col-span-2"><span className="text-sm">Salon image or licence document</span><label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); handleImage(e.dataTransfer.files?.[0]); }} className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/50 bg-background px-5 py-8 text-center"><input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => handleImage(e.target.files?.[0])} /><span className="text-sm text-primary">{imageFileName ? imageFileName : "Drop a file here or choose from gallery"}</span><span className="mt-1 text-xs text-muted-foreground">JPG, JPEG, PNG or PDF · up to 6 MB</span>{imagePreview && <img src={imagePreview} alt="Salon preview" className="mt-4 max-h-32 rounded-lg object-cover" />}</label></div>
