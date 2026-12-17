@@ -12,7 +12,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
   const subtitle = role === "owner" ? "Create your owner account first, then complete your salon profile." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Discover salons and book your next appointment.";
 
   async function submit(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault();\n    if (busy) return;\n    setBusy(true); setError("");
     if (isSignup && password.length < 12) { setError("Password must be at least 12 characters."); setBusy(false); return; }
     if (isSignup && !/[A-Za-z]/.test(password)) { setError("Password must include a letter."); setBusy(false); return; }
     if (isSignup && !/[0-9]/.test(password)) { setError("Password must include a number."); setBusy(false); return; }
@@ -23,7 +23,7 @@ export function RoleAuth({ role, mode = "login" }: Props) {
       const raw = await response.text(); let payload: { error?: string; details?: string; redirectTo?: string } = {};
       try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
       if (!response.ok) return setError(payload.details ?? payload.error ?? "Email or password doesn't match.");
-      const destination = payload.redirectTo === "/customer" || payload.redirectTo === "/customer/login" ? "/salons" : payload.redirectTo === "/salon" || payload.redirectTo === "/owner/login" ? "/owner/pending" : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")); navigate({ to: isSignup ? (role === "owner" ? "/owner/onboarding" : "/customer/login") : destination });
+      const destination = payload.redirectTo === "/customer" || payload.redirectTo === "/customer/login" ? "/salons" : payload.redirectTo === "/salon" || payload.redirectTo === "/owner/login" ? "/owner/pending" : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")); navigate({ to: isSignup ? (role === "owner" ? "/owner/onboarding" : "/salons") : destination });
     } catch { setError("Unable to reach the authentication service. Please try again."); } finally { setBusy(false); }
   }
 
