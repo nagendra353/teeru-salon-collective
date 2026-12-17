@@ -3,6 +3,16 @@ import { D1Database, SessionUser, json, nowIso, randomToken, hash, readJson, saf
 
 type Env = { TEERU_DB?: D1Database };
 const reference = () => "TRU-" + randomToken(8).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase();
+const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function withinOpeningHours(hoursText: string, bookingDate: string, bookingTime: string) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(bookingDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(bookingTime)) return false;
+  let hours: unknown;
+  try { hours = JSON.parse(hoursText); } catch { return false; }
+  if (!Array.isArray(hours)) return false;
+  const day = dayNames[new Date(bookingDate + "T12:00:00+05:30").getDay()];
+  const row = hours.find((item) => item && typeof item === "object" && (item as any).day === day && (item as any).is_open && (item as any).opens_at && (item as any).closes_at) as any;
+  return !!row && bookingTime >= row.opens_at && bookingTime < row.closes_at;
+}
 const actor = (role: string) => role === "owner" || role === "manager" ? "owner" : "staff";
 
 async function memberFor(db: D1Database, userId: string, branchId: string) {
@@ -33,8 +43,11 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
     const body = await readJson(request, 16_000);
     const branchId=typeof body.branchId==="string"?body.branchId:"", serviceId=typeof body.serviceId==="string"?body.serviceId:"", stylistId=typeof body.stylistId==="string"?body.stylistId:null, bookingDate=typeof body.bookingDate==="string"?body.bookingDate:"", bookingTime=typeof body.bookingTime==="string"?body.bookingTime:"";
     if (!branchId||!serviceId||!bookingDate||!bookingTime) return json({error:"Branch, service, date and time are required."},400);
-    const service=await db.prepare("SELECT s.id,s.name,s.price_minor,b.id AS branch_id FROM services s JOIN branches b ON b.id=s.branch_id WHERE s.id=? AND s.branch_id=? AND s.status='active' AND b.status='approved' LIMIT 1").bind(serviceId,branchId).first<{id:string;name:string;price_minor:number;branch_id:string}>();
+    const service=await db.prepare("SELECT s.id,s.name,s.price_minor,b.id AS branch_id,b.hours FROM services s JOIN branches b ON b.id=s.branch_id WHERE s.id=? AND s.branch_id=? AND s.status='active' AND b.status='approved' LIMIT 1").bind(serviceId,branchId).first<{id:string;name:string;price_minor:number;branch_id:string;hours:string}>();
     if (!service) return json({error:"Service is not available."},400);
+    if (!withinOpeningHours(service.hours, bookingDate, bookingTime)) return json({error:"That time is outside the salon opening hours."},400);
+    const existing = await db.prepare("SELECT id FROM bookings WHERE branch_id=? AND booking_date=? AND booking_time=? AND status IN ('requested','confirmed') LIMIT 1").bind(branchId,bookingDate,bookingTime).first();
+    if (existing) return json({error:"That time slot is already requested. Choose another time."},409);
     if (stylistId) { const st=await db.prepare("SELECT id FROM stylists WHERE id=? AND branch_id=? AND status='active'").bind(stylistId,branchId).first(); if (!st) return json({error:"Stylist is not available."},400); }
     const id=crypto.randomUUID(), ref=reference(), time=nowIso();
     try {
