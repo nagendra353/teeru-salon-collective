@@ -1,0 +1,1 @@
+-- Completion-code rotation, expiry, and lockout fields.\nALTER TABLE bookings ADD COLUMN completion_code_salt TEXT;\nALTER TABLE bookings ADD COLUMN completion_code_expires_at TEXT;\nALTER TABLE bookings ADD COLUMN completion_code_attempts INTEGER NOT NULL DEFAULT 0;\nALTER TABLE bookings ADD COLUMN completion_code_locked INTEGER NOT NULL DEFAULT 0;\n
