@@ -25,26 +25,26 @@ const categoryFolders: Record<string, string> = {
 };
 const individualFiles: Record<string, Record<string, string>> = {
   'Formal and Professional': {
-    'Classic Side Part':'sleek-side-part.png','Slick Back':'professional-slick-back.png','Ivy League':'ivy-league.png','Modern Comb Over':'formal-comb-over.png',
-    'Executive Contour':'executive-contour.png','Side Swept':'classic-taper.png','Pompadour':'short-pompadour.png','Business Cut':'business-crop.png'
+    'Classic Side Part':'sleek-side-part.jpg','Slick Back':'professional-slick-back.jpg','Ivy League':'ivy-league.jpg','Modern Comb Over':'formal-comb-over.jpg',
+    'Executive Contour':'executive-contour.jpg','Side Swept':'classic-taper.jpg','Pompadour':'short-pompadour.jpg','Business Cut':'business-crop.jpg'
   },
   'Military Inspired': {
-    'Buzz Cut':'buzz-cut.png','High and Tight':'high-and-tight.png','Regulation Cut':'regulation-cut.png','Flat Top':'flat-top.png',
-    'Crew Cut':'crew-cut.png','Induction Cut':'induction-cut.png','Burr Cut':'burr-cut.png','High Fade':'high-fade.png'
+    'Buzz Cut':'buzz-cut.jpg','High and Tight':'high-and-tight.jpg','Regulation Cut':'regulation-cut.jpg','Flat Top':'flat-top.jpg',
+    'Crew Cut':'crew-cut.jpg','Induction Cut':'induction-cut.jpg','Burr Cut':'burr-cut.jpg','High Fade':'high-fade.jpg'
   },
   'Long and Expressive': {
-    'Shoulder-Length Hair':'shoulder-length-hair.png','Long Layers':'long-layers.png','Man Bun':'man-bun.png','Top Knot':'top-knot.png',
-    'Ponytail':'ponytail.png','Long Wavy Hair':'long-wavy-hair.png','Long Straight Hair':'long-straight-hair.png','Shag Haircut':'shag-haircut.png'
+    'Shoulder-Length Hair':'shoulder-length-hair.jpg','Long Layers':'long-layers.jpg','Man Bun':'man-bun.jpg','Top Knot':'top-knot.jpg',
+    'Ponytail':'ponytail.jpg','Long Wavy Hair':'long-wavy-hair.jpg','Long Straight Hair':'long-straight-hair.jpg','Shag Haircut':'shag-haircut.jpg'
   },
   'Traditional and Conservative': {
-    'Classic Scissor Cut':'classic-scissor-cut.png','Short Side Part':'short-side-part.png','Regular Haircut':'regular-haircut.png','Tapered Crew Cut':'tapered-crew-cut.png',
-    'Neat Fringe':'neat-fringe.png','Short Caesar':'short-caesar.png','Classic Brush Up':'classic-brush-up.png','Business Cut':'business-cut.png'
+    'Classic Scissor Cut':'classic-scissor-cut.jpg','Short Side Part':'short-side-part.jpg','Regular Haircut':'regular-haircut.jpg','Tapered Crew Cut':'tapered-crew-cut.jpg',
+    'Neat Fringe':'neat-fringe.jpg','Short Caesar':'short-caesar.jpg','Classic Brush Up':'classic-brush-up.jpg','Business Cut':'business-cut.jpg'
   },
   'Statement and Fashion': {
-    'Mohawk':'mohawk.png','Faux Hawk':'faux-hawk.png','Skin Fade':'skin-fade.png','Burst Fade':'burst-fade.png',
-    'Design Fade':'design-fade.png','Platinum Crop':'platinum-crop.png','Disconnected Undercut':'disconnected-undercut.png','Dyed Fringe':'dyed-fringe.png'
+    'Mohawk':'mohawk.jpg','Faux Hawk':'faux-hawk.jpg','Skin Fade':'skin-fade.jpg','Burst Fade':'burst-fade.jpg',
+    'Design Fade':'design-fade.jpg','Platinum Crop':'platinum-crop.jpg','Disconnected Undercut':'disconnected-undercut.jpg','Dyed Fringe':'dyed-fringe.jpg'
   },
 };
-export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names]) => names.map((name, index) => ({ id: (category + "-" + name).toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: 'https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/men/' + categoryFolders[category] + '/' + (individualFiles[category]?.[name] ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png'),
+export const MEN_STYLE_CATALOGUE: MenStyle[] = Object.entries(items).flatMap(([category, names]) => names.map((name, index) => ({ id: (category + "-" + name).toLowerCase().replace(/[^a-z0-9]+/g,'-'), name, category, description: name + ' style reference for Teeru salon discovery.', image: 'https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/optimized/teeru/men/' + categoryFolders[category] + '/' + (individualFiles[category]?.[name] ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.jpg'),
       imagePosition: 'center center' })));
 

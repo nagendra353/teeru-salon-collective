@@ -36,14 +36,14 @@ const schoolBoysFiles: Record<string, string> = {
 };
 
 const schoolGirlsFiles: Record<string, string> = {
-  "Classic Bob": "classic-bob.png",
-  "Shoulder-Length Layers": "shoulder-length-layers.png",
-  "Straight Cut": "straight-cut.png",
-  "Long Layers": "long-layers.png",
-  "Half-Up Ponytail": "half-up-ponytail.png",
-  "Twin Braids": "twin-braids.png",
-  "Simple Plait": "simple-plait.png",
-  "Low Ponytail": "low-ponytail.png"
+  "Classic Bob": "classic-bob.jpg",
+  "Shoulder-Length Layers": "shoulder-length-layers.jpg",
+  "Straight Cut": "straight-cut.jpg",
+  "Long Layers": "long-layers.jpg",
+  "Half-Up Ponytail": "half-up-ponytail.jpg",
+  "Twin Braids": "twin-braids.jpg",
+  "Simple Plait": "simple-plait.jpg",
+  "Low Ponytail": "low-ponytail.jpg"
 };
 
 const toddlerBoysFiles: Record<string, string> = {
@@ -154,44 +154,44 @@ const curlyGirlsFiles: Record<string, string> = {
 
 export const KIDS_STYLE_CATALOGUE: KidsStyle[] = Object.entries(categories).flatMap(([category, names], categoryIndex) =>
   names.map((name, styleIndex) => {
-    let image = "/images/teeru/kids/" + files[categoryIndex] + ".png";
+    let image = "/images/optimized/teeru/kids/" + files[categoryIndex] + ".jpg";
     let imagePosition = (styleIndex % 4 * 33.33) + "% " + (styleIndex < 4 ? "0%" : "100%");
 
     if (category === "School Boys") {
-      image = "/images/teeru/kids/school-boys/" + schoolBoysFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/school-boys/" + schoolBoysFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "School Girls") {
-      image = "/images/teeru/kids/school-girls/" + schoolGirlsFiles[name];
+      image = "/images/optimized/teeru/kids/school-girls/" + schoolGirlsFiles[name];
       imagePosition = "center center";
     } else if (category === "Toddler Boys") {
-      image = "/images/teeru/kids/toddler-boys/" + toddlerBoysFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/toddler-boys/" + toddlerBoysFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Toddler Girls") {
-      image = "/images/teeru/kids/toddler-girls/" + toddlerGirlsFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/toddler-girls/" + toddlerGirlsFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Modern Boys") {
-      image = "/images/teeru/kids/modern-boys/" + modernBoysFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/modern-boys/" + modernBoysFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Modern Girls") {
-      image = "/images/teeru/kids/modern-girls/" + modernGirlsFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/modern-girls/" + modernGirlsFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Festival and Celebration") {
-      image = "/images/teeru/kids/festival-celebration/" + festivalCelebrationFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/festival-celebration/" + festivalCelebrationFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Traditional Styles") {
-      image = "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/kids/traditional-styles/" + traditionalStylesFiles[name] + ".png";
+      image = "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/optimized/teeru/kids/traditional-styles/" + traditionalStylesFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Teen Styles") {
-      image = "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/teeru/kids/teen-styles/" + teenStylesFiles[name] + ".png";
+      image = "https://raw.githubusercontent.com/nagendra353/teeru-salon-collective/main/public/images/optimized/teeru/kids/teen-styles/" + teenStylesFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Active and Sports") {
-      image = "/images/teeru/kids/active-sports/" + activeSportsFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/active-sports/" + activeSportsFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Curly and Textured Boys") {
-      image = "/images/teeru/kids/curly-textured-boys/" + curlyTexturedBoysFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/curly-textured-boys/" + curlyTexturedBoysFiles[name] + ".jpg";
       imagePosition = "center center";
     } else if (category === "Curly and Textured Girls") {
-      image = "/images/teeru/kids/curly-textured-girls/" + curlyGirlsFiles[name] + ".png";
+      image = "/images/optimized/teeru/kids/curly-textured-girls/" + curlyGirlsFiles[name] + ".jpg";
       imagePosition = "center center";
     }
 
