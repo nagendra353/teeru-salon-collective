@@ -12,7 +12,9 @@ export function RoleAuth({ role, mode = "login" }: Props) {
   const subtitle = role === "owner" ? "Create your owner account first, then complete your salon profile." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Discover salons and book your next appointment.";
 
   async function submit(event: FormEvent) {
-    event.preventDefault();\n    if (busy) return;\n    setBusy(true); setError("");
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setError("");
     if (isSignup && password.length < 12) { setError("Password must be at least 12 characters."); setBusy(false); return; }
     if (isSignup && !/[A-Za-z]/.test(password)) { setError("Password must include a letter."); setBusy(false); return; }
     if (isSignup && !/[0-9]/.test(password)) { setError("Password must include a number."); setBusy(false); return; }
