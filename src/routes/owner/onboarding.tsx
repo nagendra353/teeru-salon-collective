@@ -8,7 +8,7 @@ const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sun
 const defaultHours: Day[] = days.map((day) => ({ day, open: day !== "Sunday", from: "09:00", to: "19:00" }));
 const emptyEmployee = (): Employee => ({ name: "", role: "Stylist", phone: "", profileConsent: false, photoConsent: false });
 const emptyService = (): Service => ({ name: "", price: "", duration: "30" });
-const normalizePhone = (value: unknown) => String(value ?? "").replace(/\\D/g, "").slice(-10);
+const normalizePhone = (value: unknown) => String(value ?? "").replace(/\D/g, "").slice(-10);
 
 export const Route = createFileRoute("/owner/onboarding")({ component: OwnerOnboarding });
 
@@ -31,8 +31,8 @@ function OwnerOnboarding() {
     const invalidHour = activeHours.some((item) => item.from >= item.to);
     const invalidService = services.some((item) => !item.name.trim() || Number(item.price) < 0 || Number(item.duration) < 5);
     const normalizedPhone = normalizePhone(phone);
-    const invalidPhone = !/^\\d{10}$/.test(normalizedPhone);
-    const invalidPin = !/^\\d{6}$/.test(pinCode);
+    const invalidPhone = !/^\d{10}$/.test(normalizedPhone);
+    const invalidPin = !/^\d{6}$/.test(pinCode);
     const missingDetails = !name.trim() || !address.trim() || !city.trim() || !locality.trim() || !tradeLicence.trim();
     if (missingDetails) { setError("Complete the required salon details before submitting."); setBusy(false); return; }
     if (!activeHours.length) { setError("Select at least one opening day."); setBusy(false); return; }
@@ -50,12 +50,12 @@ function OwnerOnboarding() {
       <section className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl">Salon details</h2><div className="mt-5 grid gap-4 md:grid-cols-2">
         <label className="space-y-2"><span className="text-sm">Shop name</span><input required value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <div className="space-y-2 md:col-span-2"><span className="text-sm">Salon image or licence document</span><label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); handleImage(e.dataTransfer.files?.[0]); }} className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/50 bg-background px-5 py-8 text-center"><input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => handleImage(e.target.files?.[0])} /><span className="text-sm text-primary">{imageFileName ? imageFileName : "Drop a file here or choose from gallery"}</span><span className="mt-1 text-xs text-muted-foreground">JPG, JPEG, PNG or PDF · up to 6 MB</span>{imagePreview && <img src={imagePreview} alt="Salon preview" className="mt-4 max-h-32 rounded-lg object-cover" />}</label></div>
-        <label className="space-y-2"><span className="text-sm">Contact number</span><input required type="tel" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => { const value = e.target.value.replace(/\\D/g, "").slice(0, 10); setPhone(value); if (/^\\d{10}$/.test(value)) setError(""); }} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
+        <label className="space-y-2"><span className="text-sm">Contact number</span><input required type="tel" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 10); setPhone(value); if (/^\d{10}$/.test(value)) setError(""); }} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <label className="space-y-2 md:col-span-2"><span className="text-sm">Address</span><textarea required value={address} onChange={(e) => setAddress(e.target.value)} rows={2} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <label className="space-y-2"><span className="text-sm">Salon type</span><select value={salonType} onChange={(e) => setSalonType(e.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3"><option>Unisex</option><option>Men</option><option>Women</option><option>Kids</option></select></label>
         <label className="space-y-2"><span className="text-sm">Location / city</span><input required value={city} onChange={(e) => setCity(e.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <label className="space-y-2"><span className="text-sm">Locality</span><input required value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="Kondapur" className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
-        <label className="space-y-2"><span className="text-sm">PIN code</span><input required inputMode="numeric" pattern="[0-9]{6}" value={pinCode} onChange={(e) => setPinCode(e.target.value.replace(/\\D/g, "").slice(0, 6))} placeholder="500084" className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
+        <label className="space-y-2"><span className="text-sm">PIN code</span><input required inputMode="numeric" pattern="[0-9]{6}" value={pinCode} onChange={(e) => setPinCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="500084" className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <label className="space-y-2"><span className="text-sm">Trade licence number</span><input required value={tradeLicence} onChange={(e) => setTradeLicence(e.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <label className="space-y-2"><span className="text-sm">GSTIN <span className="text-muted-foreground">(optional)</span></span><input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} className="w-full rounded-xl border border-border bg-background px-4 py-3" /></label>
         <label className="space-y-2"><span className="text-sm">Holiday dates</span><input value={holidays} onChange={(e) => setHolidays(e.target.value)} placeholder="YYYY-MM-DD, YYYY-MM-DD" className="w-full rounded-xl border border-border bg-background px-4 py-3" /><span className="text-xs text-muted-foreground">Use comma-separated dates.</span></label>
