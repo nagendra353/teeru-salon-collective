@@ -8,6 +8,7 @@ const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sun
 const defaultHours: Day[] = days.map((day) => ({ day, open: day !== "Sunday", from: "09:00", to: "19:00" }));
 const emptyEmployee = (): Employee => ({ name: "", role: "Stylist", phone: "", profileConsent: false, photoConsent: false });
 const emptyService = (): Service => ({ name: "", price: "", duration: "30" });
+const normalizePhone = (value: unknown) => String(value ?? "").replace(/\\D/g, "").slice(-10);
 
 export const Route = createFileRoute("/owner/onboarding")({ component: OwnerOnboarding });
 
@@ -18,7 +19,7 @@ function OwnerOnboarding() {
   const [holidays, setHolidays] = useState(""); const [hours, setHours] = useState(defaultHours); const [employees, setEmployees] = useState<Employee[]>([emptyEmployee()]); const [services, setServices] = useState<Service[]>([emptyService()]);
   const [busy, setBusy] = useState(true); const [error, setError] = useState(""); const [saved, setSaved] = useState(false);
 
-  useEffect(() => { fetch(api + "/api/teeru/owner/salon", { credentials: "include" }).then(async (r) => { const p = await r.json(); if (r.status === 401 || r.status === 403) { navigate({ to: "/owner/login" }); return; } if (!r.ok) throw new Error(p.error); const s = p.salon; if (!s) return; setName(s.name ?? ""); setImageUrl(s.image_url ?? ""); setPhone(s.contact_phone ?? ""); setAddress(s.address ?? ""); setCity(s.city ?? "Hyderabad"); setSalonType(s.type ?? "Unisex"); setLocality(s.locality ?? ""); setPinCode(s.pin_code ?? ""); setTradeLicence(s.trade_licence ?? ""); setGstin(s.gstin ?? ""); setHolidays((s.holidays ?? []).join(", ")); if (s.hours?.length) setHours(days.map((day) => { const h = s.hours.find((x: any) => x.day === day); return { day, open: Boolean(h?.is_open), from: h?.opens_at ?? "09:00", to: h?.closes_at ?? "19:00" }; })); if (s.employees?.length) setEmployees(s.employees); if (s.services?.length) setServices(s.services); }).catch((e) => setError(e.message)).finally(() => setBusy(false)); }, []);
+  useEffect(() => { fetch(api + "/api/teeru/owner/salon", { credentials: "include" }).then(async (r) => { const p = await r.json(); if (r.status === 401 || r.status === 403) { navigate({ to: "/owner/login" }); return; } if (!r.ok) throw new Error(p.error); const s = p.salon; if (!s) return; setName(s.name ?? ""); setImageUrl(s.image_url ?? ""); setPhone(normalizePhone(s.contact_phone)); setAddress(s.address ?? ""); setCity(s.city ?? "Hyderabad"); setSalonType(s.type ?? "Unisex"); setLocality(s.locality ?? ""); setPinCode(s.pin_code ?? ""); setTradeLicence(s.trade_licence ?? ""); setGstin(s.gstin ?? ""); setHolidays((s.holidays ?? []).join(", ")); if (s.hours?.length) setHours(days.map((day) => { const h = s.hours.find((x: any) => x.day === day); return { day, open: Boolean(h?.is_open), from: h?.opens_at ?? "09:00", to: h?.closes_at ?? "19:00" }; })); if (s.employees?.length) setEmployees(s.employees); if (s.services?.length) setServices(s.services); }).catch((e) => setError(e.message)).finally(() => setBusy(false)); }, []);
   const handleImage = (file?: File) => { if (!file) return; const allowed = ["image/jpeg", "image/png", "application/pdf"]; if (!allowed.includes(file.type)) { setError("Upload a JPG, JPEG, PNG or PDF file."); return; } if (file.size > 6 * 1024 * 1024) { setError("Image or licence file must be 6 MB or smaller."); return; } setError(""); setImageFileName(file.name); const reader = new FileReader(); reader.onload = () => { const value = String(reader.result ?? ""); setImageUrl(value); setImagePreview(file.type === "application/pdf" ? "" : value); }; reader.readAsDataURL(file); };
   const updateHour = (index: number, patch: Partial<Day>) => setHours((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item));
   const updateEmployee = (index: number, patch: Partial<Employee>) => setEmployees((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item));
@@ -29,7 +30,8 @@ function OwnerOnboarding() {
     const activeHours = hours.filter((item) => item.open);
     const invalidHour = activeHours.some((item) => item.from >= item.to);
     const invalidService = services.some((item) => !item.name.trim() || Number(item.price) < 0 || Number(item.duration) < 5);
-    const invalidPhone = !/^\\d{10}$/.test(phone.replace(/\\D/g, ""));
+    const normalizedPhone = normalizePhone(phone);
+    const invalidPhone = !/^\\d{10}$/.test(normalizedPhone);
     const invalidPin = !/^\\d{6}$/.test(pinCode);
     const missingDetails = !name.trim() || !address.trim() || !city.trim() || !locality.trim() || !tradeLicence.trim();
     if (missingDetails) { setError("Complete the required salon details before submitting."); setBusy(false); return; }
@@ -38,7 +40,7 @@ function OwnerOnboarding() {
     if (invalidService) { setError("Complete every service name, price and duration."); setBusy(false); return; }
     if (invalidPhone) { setError("Enter a valid 10-digit contact number."); setBusy(false); return; }
     if (invalidPin) { setError("Enter a valid 6-digit PIN code."); setBusy(false); return; }
-    try { const response = await fetch(api + "/api/teeru/owner/salon", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, imageUrl, phone, address, city, type: salonType, locality, pinCode, tradeLicence, gstin, holidays: holidays.split(",").map((v) => v.trim()).filter(Boolean), hours, employees: employees.filter((e) => e.name.trim()), services: services.filter((s) => s.name.trim()) }) }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error ?? "Could not save salon details."); setSaved(true); setTimeout(() => navigate({ to: "/owner/pending" }), 500); } catch (e) { setError(e instanceof Error ? e.message : "Could not save salon details."); } finally { setBusy(false); }
+    try { const response = await fetch(api + "/api/teeru/owner/salon", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, imageUrl, phone: normalizedPhone, address, city, type: salonType, locality, pinCode, tradeLicence, gstin, holidays: holidays.split(",").map((v) => v.trim()).filter(Boolean), hours, employees: employees.filter((e) => e.name.trim()), services: services.filter((s) => s.name.trim()) }) }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error ?? "Could not save salon details."); setSaved(true); setTimeout(() => navigate({ to: "/owner/pending" }), 500); } catch (e) { setError(e instanceof Error ? e.message : "Could not save salon details."); } finally { setBusy(false); }
   }
 
   return <main className="mx-auto max-w-5xl px-5 py-16">
