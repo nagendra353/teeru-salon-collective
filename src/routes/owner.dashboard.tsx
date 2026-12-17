@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CalendarDays, Clock3, IndianRupee, Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/owner/dashboard")({ component: OwnerDashboard });
-type Booking = { id:string; reference:string; customerUserId:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string };
+type Booking = { id:string; reference:string; customerUserId:string; customerEmail?:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string };
 type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string};
 const api = import.meta.env.VITE_AUTH_API_URL ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
 const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
@@ -28,6 +28,7 @@ function OwnerDashboard(){
   const [day,setDay]=useState("");
   const [query,setQuery]=useState("");
   const [now,setNow]=useState(0);
+  const [viewMode,setViewMode]=useState<"day"|"week">("day");
   useEffect(()=>{
     let active=true;
     setNow(Date.now());
@@ -61,7 +62,7 @@ function OwnerDashboard(){
     if(["declined","no_show"].includes(status)&&!window.confirm("Mark "+b.reference+" as "+status.replace("_"," ")+"?"))return;
     setBusy(true);setError("");
     try{
-      const r=await fetch("/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode})});
+      const r=await fetch("/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode,reason})});
       const data=await r.json();
       if(!r.ok)throw Error(data.error || "Update failed.");
       await load(branch);
@@ -76,7 +77,11 @@ function OwnerDashboard(){
     {title:"Expected today",value:total(visits.filter(b=>["confirmed","arrived","completed"].includes(b.status))),Icon:IndianRupee},
     {title:"Completed revenue",value:total(all.filter(b=>b.status==="completed")),Icon:Wallet}
   ];
-  const base=all.filter(b=>(!day||b.bookingDate===day)&&[b.serviceName,b.reference,b.customerUserId,b.stylistId].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const selected=new Date((day||today)+"T12:00:00");
+  const weekStart=new Date(selected); weekStart.setDate(selected.getDate()-((selected.getDay()+6)%7));
+  const weekEnd=new Date(weekStart); weekEnd.setDate(weekStart.getDate()+6);
+  const inRange=(date:string)=>viewMode==="day"?!day||date===day:(!day||date>=weekStart.toISOString().slice(0,10)&&date<=weekEnd.toISOString().slice(0,10));
+  const base=all.filter(b=>inRange(b.bookingDate)&&[b.serviceName,b.reference,b.customerUserId,b.customerEmail,b.stylistId].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const visible=base.filter(b=>matches(b,tab));
   const field="min-w-0 rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary";
   return <section className="mx-auto min-h-screen max-w-7xl px-5 py-10 md:px-8">
@@ -95,7 +100,8 @@ function OwnerDashboard(){
     {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
     <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
       <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>setQuery(e.target.value)}/>
-      <input className={field} type="date" aria-label="Appointment date" value={day} onChange={e=>setDay(e.target.value)}/>
+      <input className={field} type="date" aria-label={viewMode==="day"?"Appointment date":"Week containing date"} value={day} onChange={e=>setDay(e.target.value)}/>
+      <button className="chip" data-active={viewMode==="day"} onClick={()=>setViewMode("day")}>Day</button><button className="chip" data-active={viewMode==="week"} onClick={()=>setViewMode("week")}>Week</button>
       <button className="chip" onClick={()=>setDay(day===today?"":today)}>{day===today?"All dates":"Today"}</button>
     </div>
     <div className="my-5 flex flex-wrap gap-2">{tabs.map(t=><button className="chip" key={t} aria-pressed={tab===t} data-active={tab===t} onClick={()=>setTab(t)}>{t}{rows && " ("+base.filter(b=>matches(b,t)).length+")"}</button>)}</div>
@@ -103,7 +109,7 @@ function OwnerDashboard(){
     {visible.map(b=><article key={b.id} className="surface mb-3 grid items-center gap-4 p-5 md:grid-cols-[9rem_1fr_auto]">
       <div><p className="font-display text-3xl text-primary">{b.bookingTime}</p><p className="text-sm">{b.bookingDate===today?"Today":b.bookingDate}</p></div>
       <div className="min-w-0 break-words"><div className="flex flex-wrap items-center gap-3"><strong>{b.serviceName}</strong><span className="rounded-full border border-border px-3 py-1 text-xs capitalize">{pending(b)?"Pending":b.status.replace("_"," ")}</span></div>
-      <p className="mt-2 text-sm">{b.reference} · {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer ID {b.customerUserId}{b.stylistId && " · Stylist "+b.stylistId}</p>
+      <p className="mt-2 text-sm">{b.reference} · {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer {b.customerEmail || b.customerUserId}{b.customerEmail && <span className="block text-[11px] text-muted-foreground">ID {b.customerUserId}</span>}{b.stylistId && " · Stylist "+b.stylistId}</p>
       {pending(b)&&b.createdAt&&now-Date.parse(b.createdAt)>1800000&&<p className="mt-2 text-sm text-primary">Waiting over 30 minutes</p>}</div>
       <div className="flex flex-wrap gap-2">{(pending(b)?[["confirmed","Accept"],["declined","Decline"]]:b.status==="confirmed"?[["completed","Complete"],["no_show","No show"]]:[]).map(([status,label],i)=><button key={status} disabled={busy} className="chip" data-active={i===0} onClick={()=>change(b,status)}>{label}</button>)}</div>
     </article>)}
