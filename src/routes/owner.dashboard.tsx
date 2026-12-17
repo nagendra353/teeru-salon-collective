@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { CalendarDays, Clock3, IndianRupee, Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/owner/dashboard")({ component: OwnerDashboard });
-type Booking = { id:string; reference:string; customerUserId:string; customerEmail?:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string };
+type Booking = { id:string; reference:string; customerUserId:string; customerEmail?:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string; stylistName?:string };
 type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string};
 const api = import.meta.env.VITE_AUTH_API_URL ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
 const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
@@ -109,7 +109,7 @@ function OwnerDashboard(){
     {visible.map(b=><article key={b.id} className="surface mb-3 grid items-center gap-4 p-5 md:grid-cols-[9rem_1fr_auto]">
       <div><p className="font-display text-3xl text-primary">{b.bookingTime}</p><p className="text-sm">{b.bookingDate===today?"Today":b.bookingDate}</p></div>
       <div className="min-w-0 break-words"><div className="flex flex-wrap items-center gap-3"><strong>{b.serviceName}</strong><span className="rounded-full border border-border px-3 py-1 text-xs capitalize">{pending(b)?"Pending":b.status.replace("_"," ")}</span></div>
-      <p className="mt-2 text-sm">{b.reference} · {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer {b.customerEmail || b.customerUserId}{b.customerEmail && <span className="block text-[11px] text-muted-foreground">ID {b.customerUserId}</span>}{b.stylistId && " · Stylist "+b.stylistId}</p>
+      <p className="mt-2 text-sm">{b.reference} · {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer {b.customerEmail || b.customerUserId}{b.customerEmail && <span className="block text-[11px] text-muted-foreground">ID {b.customerUserId}</span>}{(b.stylistName||b.stylistId) && " · Staff "+(b.stylistName||b.stylistId)}</p>
       {pending(b)&&b.createdAt&&now-Date.parse(b.createdAt)>1800000&&<p className="mt-2 text-sm text-primary">Waiting over 30 minutes</p>}</div>
       <div className="flex flex-wrap gap-2">{(pending(b)?[["confirmed","Accept"],["declined","Decline"]]:b.status==="confirmed"?[["completed","Complete"],["no_show","No show"]]:[]).map(([status,label],i)=><button key={status} disabled={busy} className="chip" data-active={i===0} onClick={()=>change(b,status)}>{label}</button>)}</div>
     </article>)}
