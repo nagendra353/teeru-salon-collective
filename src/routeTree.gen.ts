@@ -11,17 +11,39 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiPreviewRouteImport } from './routes/ai-preview'
+import { Route as CustomerRouteImport } from './routes/customer'
+import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as PriveRouteImport } from './routes/prive'
-import { Route as AdminLoginRouteImport } from './routes/admin.login'
-import { Route as OwnerSignupRouteImport } from './routes/owner.signup'
-import { Route as OwnerLoginRouteImport } from './routes/owner.login'
-import { Route as CustomerSignupRouteImport } from './routes/customer.signup'
-import { Route as CustomerLoginRouteImport } from './routes/customer.login'
-import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ReferRouteImport } from './routes/refer'
+import { Route as SalonRouteImport } from './routes/salon'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminCustomersRouteImport } from './routes/admin/customers'
+import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
+import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as AdminOperationsRouteImport } from './routes/admin/operations'
+import { Route as AdminProfileRouteImport } from './routes/admin/profile'
+import { Route as AdminSalonsRouteImport } from './routes/admin/salons'
 import { Route as BookSalonIdRouteImport } from './routes/book.$salonId'
+import { Route as CustomerLoginRouteImport } from './routes/customer.login'
+import { Route as CustomerSignupRouteImport } from './routes/customer.signup'
+import { Route as OwnerIndexRouteImport } from './routes/owner/index'
+import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
+import { Route as OwnerLoginRouteImport } from './routes/owner.login'
+import { Route as OwnerOnboardingRouteImport } from './routes/owner/onboarding'
+import { Route as OwnerPendingRouteImport } from './routes/owner/pending'
+import { Route as OwnerSignupRouteImport } from './routes/owner.signup'
 import { Route as SalonsIndexRouteImport } from './routes/salons.index'
 import { Route as SalonsSalonIdRouteImport } from './routes/salons.$salonId'
+import { Route as ApiTeeruAccountRouteImport } from './routes/api.teeru.account'
+import { Route as ApiTeeruBookingsRouteImport } from './routes/api.teeru.bookings'
+import { Route as ApiTeeruSalonsRouteImport } from './routes/api.teeru.salons'
+import { Route as ApiTeeruAuthLoginRouteImport } from './routes/api.teeru.auth.login'
+import { Route as ApiTeeruAuthLogoutRouteImport } from './routes/api.teeru.auth.logout'
+import { Route as ApiTeeruAuthSignupRouteImport } from './routes/api.teeru.auth.signup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,6 +53,31 @@ const IndexRoute = IndexRouteImport.update({
 const AiPreviewRoute = AiPreviewRouteImport.update({
   id: '/ai-preview',
   path: '/ai-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerRoute = CustomerRouteImport.update({
+  id: '/customer',
+  path: '/customer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoverRoute = DiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerRoute = OwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PriveRoute = PriveRouteImport.update({
@@ -43,29 +90,29 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OwnerDashboardRoute = OwnerDashboardRouteImport.update({
-  id: '/owner/dashboard',
-  path: '/owner/dashboard',
+const ReferRoute = ReferRouteImport.update({
+  id: '/refer',
+  path: '/refer',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CustomerLoginRoute = CustomerLoginRouteImport.update({
-  id: '/customer/login',
-  path: '/customer/login',
+const SalonRoute = SalonRouteImport.update({
+  id: '/salon',
+  path: '/salon',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CustomerSignupRoute = CustomerSignupRouteImport.update({
-  id: '/customer/signup',
-  path: '/customer/signup',
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OwnerLoginRoute = OwnerLoginRouteImport.update({
-  id: '/owner/login',
-  path: '/owner/login',
+const AdminCustomersRoute = AdminCustomersRouteImport.update({
+  id: '/admin/customers',
+  path: '/admin/customers',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OwnerSignupRoute = OwnerSignupRouteImport.update({
-  id: '/owner/signup',
-  path: '/owner/signup',
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/admin/dashboard',
+  path: '/admin/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -73,10 +120,65 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminOperationsRoute = AdminOperationsRouteImport.update({
+  id: '/admin/operations',
+  path: '/admin/operations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminProfileRoute = AdminProfileRouteImport.update({
+  id: '/admin/profile',
+  path: '/admin/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSalonsRoute = AdminSalonsRouteImport.update({
+  id: '/admin/salons',
+  path: '/admin/salons',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookSalonIdRoute = BookSalonIdRouteImport.update({
   id: '/book/$salonId',
   path: '/book/$salonId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerLoginRoute = CustomerLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerSignupRoute = CustomerSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const OwnerIndexRoute = OwnerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OwnerRoute,
+} as any)
+const OwnerDashboardRoute = OwnerDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => OwnerRoute,
+} as any)
+const OwnerLoginRoute = OwnerLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => OwnerRoute,
+} as any)
+const OwnerOnboardingRoute = OwnerOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => OwnerRoute,
+} as any)
+const OwnerPendingRoute = OwnerPendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
+  getParentRoute: () => OwnerRoute,
+} as any)
+const OwnerSignupRoute = OwnerSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => OwnerRoute,
 } as any)
 const SalonsIndexRoute = SalonsIndexRouteImport.update({
   id: '/salons/',
@@ -88,90 +190,289 @@ const SalonsSalonIdRoute = SalonsSalonIdRouteImport.update({
   path: '/salons/$salonId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTeeruAccountRoute = ApiTeeruAccountRouteImport.update({
+  id: '/api/teeru/account',
+  path: '/api/teeru/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeeruBookingsRoute = ApiTeeruBookingsRouteImport.update({
+  id: '/api/teeru/bookings',
+  path: '/api/teeru/bookings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeeruSalonsRoute = ApiTeeruSalonsRouteImport.update({
+  id: '/api/teeru/salons',
+  path: '/api/teeru/salons',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeeruAuthLoginRoute = ApiTeeruAuthLoginRouteImport.update({
+  id: '/api/teeru/auth/login',
+  path: '/api/teeru/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeeruAuthLogoutRoute = ApiTeeruAuthLogoutRouteImport.update({
+  id: '/api/teeru/auth/logout',
+  path: '/api/teeru/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeeruAuthSignupRoute = ApiTeeruAuthSignupRouteImport.update({
+  id: '/api/teeru/auth/signup',
+  path: '/api/teeru/auth/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
+  '/customer': typeof CustomerRouteWithChildren
+  '/discover': typeof DiscoverRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/owner': typeof OwnerRouteWithChildren
   '/prive': typeof PriveRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/owner/signup': typeof OwnerSignupRoute
-  '/owner/login': typeof OwnerLoginRoute
-  '/customer/signup': typeof CustomerSignupRoute
-  '/customer/login': typeof CustomerLoginRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/owner/signup': typeof OwnerSignupRoute
-  '/owner/login': typeof OwnerLoginRoute
-  '/customer/signup': typeof CustomerSignupRoute
-  '/customer/login': typeof CustomerLoginRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/owner/signup': typeof OwnerSignupRoute
-  '/owner/login': typeof OwnerLoginRoute
-  '/customer/signup': typeof CustomerSignupRoute
-  '/customer/login': typeof CustomerLoginRoute
-  '/owner/dashboard': typeof OwnerDashboardRoute
-  '/owner/dashboard': typeof OwnerDashboardRoute
-  '/owner/dashboard': typeof OwnerDashboardRoute
   '/profile': typeof ProfileRoute
+  '/refer': typeof ReferRoute
+  '/salon': typeof SalonRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/operations': typeof AdminOperationsRoute
+  '/admin/profile': typeof AdminProfileRoute
+  '/admin/salons': typeof AdminSalonsRoute
   '/book/$salonId': typeof BookSalonIdRoute
+  '/customer/login': typeof CustomerLoginRoute
+  '/customer/signup': typeof CustomerSignupRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/login': typeof OwnerLoginRoute
+  '/owner/onboarding': typeof OwnerOnboardingRoute
+  '/owner/pending': typeof OwnerPendingRoute
+  '/owner/signup': typeof OwnerSignupRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/owner/': typeof OwnerIndexRoute
   '/salons/': typeof SalonsIndexRoute
+  '/api/teeru/account': typeof ApiTeeruAccountRoute
+  '/api/teeru/bookings': typeof ApiTeeruBookingsRoute
+  '/api/teeru/salons': typeof ApiTeeruSalonsRoute
+  '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
+  '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
+  '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
+  '/customer': typeof CustomerRouteWithChildren
+  '/discover': typeof DiscoverRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
   '/prive': typeof PriveRoute
   '/profile': typeof ProfileRoute
+  '/refer': typeof ReferRoute
+  '/salon': typeof SalonRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/operations': typeof AdminOperationsRoute
+  '/admin/profile': typeof AdminProfileRoute
+  '/admin/salons': typeof AdminSalonsRoute
   '/book/$salonId': typeof BookSalonIdRoute
+  '/customer/login': typeof CustomerLoginRoute
+  '/customer/signup': typeof CustomerSignupRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/login': typeof OwnerLoginRoute
+  '/owner/onboarding': typeof OwnerOnboardingRoute
+  '/owner/pending': typeof OwnerPendingRoute
+  '/owner/signup': typeof OwnerSignupRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
+  '/admin': typeof AdminIndexRoute
+  '/owner': typeof OwnerIndexRoute
   '/salons': typeof SalonsIndexRoute
+  '/api/teeru/account': typeof ApiTeeruAccountRoute
+  '/api/teeru/bookings': typeof ApiTeeruBookingsRoute
+  '/api/teeru/salons': typeof ApiTeeruSalonsRoute
+  '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
+  '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
+  '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ai-preview': typeof AiPreviewRoute
+  '/customer': typeof CustomerRouteWithChildren
+  '/discover': typeof DiscoverRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/owner': typeof OwnerRouteWithChildren
   '/prive': typeof PriveRoute
+  '/profile': typeof ProfileRoute
+  '/refer': typeof ReferRoute
+  '/salon': typeof SalonRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/operations': typeof AdminOperationsRoute
+  '/admin/profile': typeof AdminProfileRoute
+  '/admin/salons': typeof AdminSalonsRoute
   '/book/$salonId': typeof BookSalonIdRoute
+  '/customer/login': typeof CustomerLoginRoute
+  '/customer/signup': typeof CustomerSignupRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/login': typeof OwnerLoginRoute
+  '/owner/onboarding': typeof OwnerOnboardingRoute
+  '/owner/pending': typeof OwnerPendingRoute
+  '/owner/signup': typeof OwnerSignupRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/owner/': typeof OwnerIndexRoute
   '/salons/': typeof SalonsIndexRoute
+  '/api/teeru/account': typeof ApiTeeruAccountRoute
+  '/api/teeru/bookings': typeof ApiTeeruBookingsRoute
+  '/api/teeru/salons': typeof ApiTeeruSalonsRoute
+  '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
+  '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
+  '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/ai-preview'
+    | '/customer'
+    | '/discover'
+    | '/forgot-password'
+    | '/login'
+    | '/owner'
     | '/prive'
     | '/profile'
+    | '/refer'
+    | '/salon'
+    | '/admin/customers'
+    | '/admin/dashboard'
+    | '/admin/login'
+    | '/admin/operations'
+    | '/admin/profile'
+    | '/admin/salons'
     | '/book/$salonId'
+    | '/customer/login'
+    | '/customer/signup'
+    | '/owner/dashboard'
+    | '/owner/login'
+    | '/owner/onboarding'
+    | '/owner/pending'
+    | '/owner/signup'
     | '/salons/$salonId'
+    | '/admin/'
+    | '/owner/'
     | '/salons/'
+    | '/api/teeru/account'
+    | '/api/teeru/bookings'
+    | '/api/teeru/salons'
+    | '/api/teeru/auth/login'
+    | '/api/teeru/auth/logout'
+    | '/api/teeru/auth/signup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/ai-preview'
+    | '/customer'
+    | '/discover'
+    | '/forgot-password'
+    | '/login'
     | '/prive'
     | '/profile'
+    | '/refer'
+    | '/salon'
+    | '/admin/customers'
+    | '/admin/dashboard'
+    | '/admin/login'
+    | '/admin/operations'
+    | '/admin/profile'
+    | '/admin/salons'
     | '/book/$salonId'
+    | '/customer/login'
+    | '/customer/signup'
+    | '/owner/dashboard'
+    | '/owner/login'
+    | '/owner/onboarding'
+    | '/owner/pending'
+    | '/owner/signup'
     | '/salons/$salonId'
+    | '/admin'
+    | '/owner'
     | '/salons'
+    | '/api/teeru/account'
+    | '/api/teeru/bookings'
+    | '/api/teeru/salons'
+    | '/api/teeru/auth/login'
+    | '/api/teeru/auth/logout'
+    | '/api/teeru/auth/signup'
   id:
     | '__root__'
     | '/'
     | '/ai-preview'
+    | '/customer'
+    | '/discover'
+    | '/forgot-password'
+    | '/login'
+    | '/owner'
     | '/prive'
     | '/profile'
+    | '/refer'
+    | '/salon'
+    | '/admin/customers'
+    | '/admin/dashboard'
+    | '/admin/login'
+    | '/admin/operations'
+    | '/admin/profile'
+    | '/admin/salons'
     | '/book/$salonId'
+    | '/customer/login'
+    | '/customer/signup'
+    | '/owner/dashboard'
+    | '/owner/login'
+    | '/owner/onboarding'
+    | '/owner/pending'
+    | '/owner/signup'
     | '/salons/$salonId'
+    | '/admin/'
+    | '/owner/'
     | '/salons/'
+    | '/api/teeru/account'
+    | '/api/teeru/bookings'
+    | '/api/teeru/salons'
+    | '/api/teeru/auth/login'
+    | '/api/teeru/auth/logout'
+    | '/api/teeru/auth/signup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiPreviewRoute: typeof AiPreviewRoute
+  CustomerRoute: typeof CustomerRouteWithChildren
+  DiscoverRoute: typeof DiscoverRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  OwnerRoute: typeof OwnerRouteWithChildren
   PriveRoute: typeof PriveRoute
   ProfileRoute: typeof ProfileRoute
+  ReferRoute: typeof ReferRoute
+  SalonRoute: typeof SalonRoute
+  AdminCustomersRoute: typeof AdminCustomersRoute
+  AdminDashboardRoute: typeof AdminDashboardRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminOperationsRoute: typeof AdminOperationsRoute
+  AdminProfileRoute: typeof AdminProfileRoute
+  AdminSalonsRoute: typeof AdminSalonsRoute
   BookSalonIdRoute: typeof BookSalonIdRoute
   SalonsSalonIdRoute: typeof SalonsSalonIdRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   SalonsIndexRoute: typeof SalonsIndexRoute
+  ApiTeeruAccountRoute: typeof ApiTeeruAccountRoute
+  ApiTeeruBookingsRoute: typeof ApiTeeruBookingsRoute
+  ApiTeeruSalonsRoute: typeof ApiTeeruSalonsRoute
+  ApiTeeruAuthLoginRoute: typeof ApiTeeruAuthLoginRoute
+  ApiTeeruAuthLogoutRoute: typeof ApiTeeruAuthLogoutRoute
+  ApiTeeruAuthSignupRoute: typeof ApiTeeruAuthSignupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -190,53 +491,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
+    '/customer': {
+      id: '/customer'
+      path: '/customer'
+      fullPath: '/customer'
+      preLoaderRoute: typeof CustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/owner/dashboard': {
-      id: '/owner/dashboard'
-      path: '/owner/dashboard'
-      fullPath: '/owner/dashboard'
-      preLoaderRoute: typeof OwnerDashboardRouteImport
+    '/discover': {
+      id: '/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof DiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/customer/login': {
-      id: '/customer/login'
-      path: '/customer/login'
-      fullPath: '/customer/login'
-      preLoaderRoute: typeof CustomerLoginRouteImport
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/customer/signup': {
-      id: '/customer/signup'
-      path: '/customer/signup'
-      fullPath: '/customer/signup'
-      preLoaderRoute: typeof CustomerSignupRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/owner/login': {
-      id: '/owner/login'
-      path: '/owner/login'
-      fullPath: '/owner/login'
-      preLoaderRoute: typeof OwnerLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/owner/signup': {
-      id: '/owner/signup'
-      path: '/owner/signup'
-      fullPath: '/owner/signup'
-      preLoaderRoute: typeof OwnerSignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/login': {
-      id: '/admin/login'
-      path: '/admin/login'
-      fullPath: '/admin/login'
-      preLoaderRoute: typeof AdminLoginRouteImport
+    '/owner': {
+      id: '/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof OwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prive': {
@@ -246,12 +533,138 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PriveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refer': {
+      id: '/refer'
+      path: '/refer'
+      fullPath: '/refer'
+      preLoaderRoute: typeof ReferRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salon': {
+      id: '/salon'
+      path: '/salon'
+      fullPath: '/salon'
+      preLoaderRoute: typeof SalonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/customers': {
+      id: '/admin/customers'
+      path: '/admin/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminCustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/dashboard': {
+      id: '/admin/dashboard'
+      path: '/admin/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/operations': {
+      id: '/admin/operations'
+      path: '/admin/operations'
+      fullPath: '/admin/operations'
+      preLoaderRoute: typeof AdminOperationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/profile': {
+      id: '/admin/profile'
+      path: '/admin/profile'
+      fullPath: '/admin/profile'
+      preLoaderRoute: typeof AdminProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/salons': {
+      id: '/admin/salons'
+      path: '/admin/salons'
+      fullPath: '/admin/salons'
+      preLoaderRoute: typeof AdminSalonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book/$salonId': {
       id: '/book/$salonId'
       path: '/book/$salonId'
       fullPath: '/book/$salonId'
       preLoaderRoute: typeof BookSalonIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/customer/login': {
+      id: '/customer/login'
+      path: '/login'
+      fullPath: '/customer/login'
+      preLoaderRoute: typeof CustomerLoginRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/signup': {
+      id: '/customer/signup'
+      path: '/signup'
+      fullPath: '/customer/signup'
+      preLoaderRoute: typeof CustomerSignupRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/owner/': {
+      id: '/owner/'
+      path: '/'
+      fullPath: '/owner/'
+      preLoaderRoute: typeof OwnerIndexRouteImport
+      parentRoute: typeof OwnerRoute
+    }
+    '/owner/dashboard': {
+      id: '/owner/dashboard'
+      path: '/dashboard'
+      fullPath: '/owner/dashboard'
+      preLoaderRoute: typeof OwnerDashboardRouteImport
+      parentRoute: typeof OwnerRoute
+    }
+    '/owner/login': {
+      id: '/owner/login'
+      path: '/login'
+      fullPath: '/owner/login'
+      preLoaderRoute: typeof OwnerLoginRouteImport
+      parentRoute: typeof OwnerRoute
+    }
+    '/owner/onboarding': {
+      id: '/owner/onboarding'
+      path: '/onboarding'
+      fullPath: '/owner/onboarding'
+      preLoaderRoute: typeof OwnerOnboardingRouteImport
+      parentRoute: typeof OwnerRoute
+    }
+    '/owner/pending': {
+      id: '/owner/pending'
+      path: '/pending'
+      fullPath: '/owner/pending'
+      preLoaderRoute: typeof OwnerPendingRouteImport
+      parentRoute: typeof OwnerRoute
+    }
+    '/owner/signup': {
+      id: '/owner/signup'
+      path: '/signup'
+      fullPath: '/owner/signup'
+      preLoaderRoute: typeof OwnerSignupRouteImport
+      parentRoute: typeof OwnerRoute
     }
     '/salons/': {
       id: '/salons/'
@@ -267,23 +680,113 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalonsSalonIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/teeru/account': {
+      id: '/api/teeru/account'
+      path: '/api/teeru/account'
+      fullPath: '/api/teeru/account'
+      preLoaderRoute: typeof ApiTeeruAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teeru/bookings': {
+      id: '/api/teeru/bookings'
+      path: '/api/teeru/bookings'
+      fullPath: '/api/teeru/bookings'
+      preLoaderRoute: typeof ApiTeeruBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teeru/salons': {
+      id: '/api/teeru/salons'
+      path: '/api/teeru/salons'
+      fullPath: '/api/teeru/salons'
+      preLoaderRoute: typeof ApiTeeruSalonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teeru/auth/login': {
+      id: '/api/teeru/auth/login'
+      path: '/api/teeru/auth/login'
+      fullPath: '/api/teeru/auth/login'
+      preLoaderRoute: typeof ApiTeeruAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teeru/auth/logout': {
+      id: '/api/teeru/auth/logout'
+      path: '/api/teeru/auth/logout'
+      fullPath: '/api/teeru/auth/logout'
+      preLoaderRoute: typeof ApiTeeruAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teeru/auth/signup': {
+      id: '/api/teeru/auth/signup'
+      path: '/api/teeru/auth/signup'
+      fullPath: '/api/teeru/auth/signup'
+      preLoaderRoute: typeof ApiTeeruAuthSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface CustomerRouteChildren {
+  CustomerLoginRoute: typeof CustomerLoginRoute
+  CustomerSignupRoute: typeof CustomerSignupRoute
+}
+
+const CustomerRouteChildren: CustomerRouteChildren = {
+  CustomerLoginRoute: CustomerLoginRoute,
+  CustomerSignupRoute: CustomerSignupRoute,
+}
+
+const CustomerRouteWithChildren = CustomerRoute._addFileChildren(
+  CustomerRouteChildren,
+)
+
+interface OwnerRouteChildren {
+  OwnerDashboardRoute: typeof OwnerDashboardRoute
+  OwnerLoginRoute: typeof OwnerLoginRoute
+  OwnerOnboardingRoute: typeof OwnerOnboardingRoute
+  OwnerPendingRoute: typeof OwnerPendingRoute
+  OwnerSignupRoute: typeof OwnerSignupRoute
+  OwnerIndexRoute: typeof OwnerIndexRoute
+}
+
+const OwnerRouteChildren: OwnerRouteChildren = {
+  OwnerDashboardRoute: OwnerDashboardRoute,
+  OwnerLoginRoute: OwnerLoginRoute,
+  OwnerOnboardingRoute: OwnerOnboardingRoute,
+  OwnerPendingRoute: OwnerPendingRoute,
+  OwnerSignupRoute: OwnerSignupRoute,
+  OwnerIndexRoute: OwnerIndexRoute,
+}
+
+const OwnerRouteWithChildren = OwnerRoute._addFileChildren(OwnerRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiPreviewRoute: AiPreviewRoute,
+  CustomerRoute: CustomerRouteWithChildren,
+  DiscoverRoute: DiscoverRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  OwnerRoute: OwnerRouteWithChildren,
   PriveRoute: PriveRoute,
-  AdminLoginRoute: AdminLoginRoute,
-  OwnerSignupRoute: OwnerSignupRoute,
-  OwnerLoginRoute: OwnerLoginRoute,
-  CustomerSignupRoute: CustomerSignupRoute,
-  CustomerLoginRoute: CustomerLoginRoute,
-  OwnerDashboardRoute: OwnerDashboardRoute,
   ProfileRoute: ProfileRoute,
+  ReferRoute: ReferRoute,
+  SalonRoute: SalonRoute,
+  AdminCustomersRoute: AdminCustomersRoute,
+  AdminDashboardRoute: AdminDashboardRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminOperationsRoute: AdminOperationsRoute,
+  AdminProfileRoute: AdminProfileRoute,
+  AdminSalonsRoute: AdminSalonsRoute,
   BookSalonIdRoute: BookSalonIdRoute,
   SalonsSalonIdRoute: SalonsSalonIdRoute,
+  AdminIndexRoute: AdminIndexRoute,
   SalonsIndexRoute: SalonsIndexRoute,
+  ApiTeeruAccountRoute: ApiTeeruAccountRoute,
+  ApiTeeruBookingsRoute: ApiTeeruBookingsRoute,
+  ApiTeeruSalonsRoute: ApiTeeruSalonsRoute,
+  ApiTeeruAuthLoginRoute: ApiTeeruAuthLoginRoute,
+  ApiTeeruAuthLogoutRoute: ApiTeeruAuthLogoutRoute,
+  ApiTeeruAuthSignupRoute: ApiTeeruAuthSignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
