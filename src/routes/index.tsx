@@ -2,9 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, CalendarCheck, Camera, CheckCircle2, Crown, DoorOpen, MapPin, Scissors, Search, ShieldCheck, Sparkles, Star, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DemoBadge, Reveal, SectionHead } from "@/components/site/Reveal";
-import { CircularCarousel } from "@/components/site/CircularCarousel";
 import { CATEGORIES, images, LOCALITIES, SALONS, TESTIMONIALS } from "@/data/teeru";
 
 export const Route = createFileRoute("/")({
@@ -30,39 +29,41 @@ function Hero() {
   const fade = (d: number) => ({ initial: reduce ? false : { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay: d, ease: [0.22, 1, 0.36, 1] as const } });
 
   return (
-    <section className="bg-hero relative overflow-hidden">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-12 md:px-8 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-        <div>
-          <motion.p {...fade(0)} className="eyebrow">Hyderabad · Salon discovery & booking</motion.p>
-          <motion.h1 {...fade(0.1)} className="mt-5 text-[3.2rem] font-medium leading-[0.95] sm:text-7xl lg:text-[5.6rem]">
-            Your look.<br /><em className="text-gold not-italic font-display italic">Your salon.</em><br />Your time.
-          </motion.h1>
-          <motion.p {...fade(0.2)} className="mt-6 max-w-md text-lg text-muted-foreground">
-            Compare salons near you, book in seconds, and see a new style on yourself before the first snip.
-          </motion.p>
-          <motion.div {...fade(0.3)} className="mt-8 flex flex-col gap-3 sm:flex-row">
+    <section className="relative flex min-h-[calc(100svh-4rem)] items-end overflow-hidden bg-espresso">
+      <SalonWalkFilm />
+      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-end px-5 pb-10 pt-20 text-center md:px-8 md:pb-14 lg:pb-16">
+        <div className="mx-auto max-w-5xl">
+          <motion.div {...fade(0.3)} className="flex justify-center">
             <Button asChild variant="gold" size="xl"><Link to="/login">Get started <ArrowRight /></Link></Button>
-            <Button asChild variant="line" size="xl"><Link to="/salons">Discover salons <MapPin /></Link></Button>
-          </motion.div>
-          <motion.div {...fade(0.4)} className="mt-10 flex flex-wrap gap-2">
-            {LOCALITIES.slice(0, 5).map((l) => (
-              <Link key={l} to="/salons" search={{ locality: l }} className="chip"><MapPin className="size-3" />{l}</Link>
-            ))}
           </motion.div>
         </div>
 
-        <div className="relative h-[460px] sm:h-[560px]">
-          <CircularCarousel
-            items={[
-              { src: images.salon1, alt: "Warm, modern salon interior", title: "Maison Noir", subtitle: "Banjara Hills" },
-              { src: images.woman, alt: "Salon styling portrait", title: "The Gentry", subtitle: "Kondapur" },
-              { src: images.man, alt: "Fresh salon haircut", title: "Root & Ritual", subtitle: "Jubilee Hills" },
-            ]}
-          />
-        </div>
       </div>
     </section>
   );
+}
+
+const WALK_FILM = "/teeru-walkin.mp4";
+
+function SalonWalkFilm() {
+  const reduce = useReducedMotion();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (reduce) return;
+    const timer = window.setTimeout(() => {
+      const video = videoRef.current;
+      if (!video || video.src) return;
+      video.src = WALK_FILM;
+      video.load();
+      void video.play().catch(() => undefined);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [reduce]);
+  return <div className="pointer-events-none absolute inset-0" aria-label="Teeru salon walk-in film">
+    <video ref={videoRef} className="absolute inset-0 size-full object-cover object-[56%_50%] md:object-[54%_50%]" muted playsInline loop preload="none" aria-hidden="true" />
+    <div className="absolute inset-0 bg-gradient-to-r from-background via-background/65 to-background/20" aria-hidden="true" />
+    <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-background/25" aria-hidden="true" />
+  </div>;
 }
 
 function Home() {
@@ -122,8 +123,8 @@ function Home() {
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-24 md:px-8 lg:grid-cols-2">
         <Reveal className="relative">
           <div className="grid grid-cols-2 gap-4">
-            <div className="overflow-hidden rounded-3xl border border-border"><img src={images.man} alt="Sample: before — your photo" loading="lazy" width={896} height={1152} className="aspect-[3/4] w-full object-cover grayscale-[40%]" /></div>
-            <div className="mt-10 overflow-hidden rounded-3xl border border-primary/40 shadow-gold"><img src={images.man} alt="Sample: after — styled preview" loading="lazy" width={896} height={1152} className="aspect-[3/4] w-full object-cover saturate-125" /></div>
+            <div className="overflow-hidden rounded-3xl border border-border"><img src={images.man} alt="Sample: before — your photo" loading="lazy" decoding="async" width={896} height={1152} className="aspect-[3/4] w-full object-cover grayscale-[40%]" /></div>
+            <div className="mt-10 overflow-hidden rounded-3xl border border-primary/40 shadow-gold"><img src={images.man} alt="Sample: after — styled preview" loading="lazy" decoding="async" width={896} height={1152} className="aspect-[3/4] w-full object-cover saturate-125" /></div>
           </div>
           <span className="absolute left-3 top-3"><DemoBadge>Demo preview</DemoBadge></span>
         </Reveal>
@@ -179,18 +180,14 @@ const JOURNEY = [
 
 function SalonJourney() {
   const [step, setStep] = useState(0);
-  const reduce = useReducedMotion();
-  useEffect(() => { if (reduce) return; const timer = window.setInterval(() => setStep((current) => (current + 1) % JOURNEY.length), 5200); return () => window.clearInterval(timer); }, [reduce]);
   const current = JOURNEY[step];
   return <section className="border-y border-border bg-espresso/70 py-20 md:py-28" aria-labelledby="journey-title">
     <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 md:px-8 lg:grid-cols-[.85fr_1.15fr]">
       <div><p className="eyebrow">The Teeru journey</p><h2 id="journey-title" className="mt-4 font-display text-4xl md:text-6xl">From first glance<br /><em className="text-gold">to fresh cut.</em></h2><p className="mt-5 max-w-md text-muted-foreground">A better salon visit, choreographed around you.</p><div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Teeru journey stages">{JOURNEY.map((item, index) => <button key={item.label} role="tab" aria-selected={step === index} onClick={() => setStep(index)} className="chip" data-active={step === index}>{String(index + 1).padStart(2, "0")} · {item.label}</button>)}</div><Button asChild variant="gold" size="xl" className="mt-9"><Link to="/login">Start your journey <ArrowRight /></Link></Button></div>
       <div className="relative min-h-[420px] overflow-hidden rounded-[2rem] border border-primary/30 bg-background shadow-gold md:min-h-[500px]">
-        <AnimatePresence mode="wait"><motion.div key={step} initial={reduce ? false : { opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0, x: -40 }} transition={{ duration: .65, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0">
-          <img src={current.image} alt="" className="absolute inset-0 size-full object-cover opacity-55" />
+          <img src={current.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover opacity-55" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/10" />
           <div className="absolute inset-x-6 bottom-6 md:inset-x-10 md:bottom-10"><div className="mb-5 flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground"><current.Icon className="size-5" /></span><span className="eyebrow">{current.accent}</span></div><h3 className="font-display text-4xl md:text-5xl">{current.title}</h3><p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">{current.copy}</p><div className="mt-6 flex items-center gap-2 text-xs text-primary"><CheckCircle2 className="size-4" /> Teeru keeps the details moving</div></div>
-        </motion.div></AnimatePresence>
         <div className="absolute right-6 top-6 rounded-full border border-border bg-background/70 px-3 py-1 text-xs text-muted-foreground">{String(step + 1).padStart(2, "0")} / {String(JOURNEY.length).padStart(2, "0")}</div>
       </div>
     </div>
