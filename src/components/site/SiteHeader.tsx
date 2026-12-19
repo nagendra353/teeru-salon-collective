@@ -18,6 +18,8 @@ export function SiteHeader() {
   const location = useLocation();
   const [role, setRole] = useState<string | null>(() => { try { return localStorage.getItem("teeru_role"); } catch { return null; } });
   useEffect(() => {
+    const syncRoleHint = () => { try { setRole(localStorage.getItem("teeru_role")); } catch { /* ignore storage restrictions */ } };
+    window.addEventListener("teeru:auth-changed", syncRoleHint);
     fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" })
       .then(async (r) => r.ok ? r.json() : undefined)
       .then((d) => {
@@ -27,6 +29,7 @@ export function SiteHeader() {
         try { localStorage.setItem("teeru_role", nextRole); } catch { /* ignore storage restrictions */ }
       })
       .catch(() => undefined);
+    return () => window.removeEventListener("teeru:auth-changed", syncRoleHint);
   }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
   const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/login", label: "Sign up" }] as const;
