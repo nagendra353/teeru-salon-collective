@@ -398,10 +398,14 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
         { "set-cookie": cookie(token, SESSION_TTL, secureCookie(request)) },
       );
     } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      if (detail.toLowerCase().includes("users.email") || detail.toLowerCase().includes("email")) {
+        return json({ error: "EMAIL_EXISTS", details: "This email is already registered. Please sign in instead." }, 409);
+      }
       return new Response(
         JSON.stringify({
           error: "SIGNUP_FAILED",
-          details: err instanceof Error ? err.message : String(err),
+          details: detail,
           stack: err instanceof Error ? err.stack : undefined,
         }),
         {
