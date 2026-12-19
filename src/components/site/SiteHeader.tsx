@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
-const NAV = [
+const CUSTOMER_NAV = [
   { to: "/salons", label: "Home" },
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
@@ -31,8 +31,9 @@ export function SiteHeader() {
   }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
   const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/login", label: "Sign up" }] as const;
-  const isOwner = location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login");
-  const nav = location.pathname.startsWith("/admin") || role === "admin" ? adminNav : role ? NAV : landingNav;
+  const isOwner = role === "salon_owner" || (location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login"));
+  const isAdmin = location.pathname.startsWith("/admin") || role === "admin";
+  const nav = isAdmin ? adminNav : role === "customer" ? CUSTOMER_NAV : landingNav;
   if (isOwner) return <OwnerHeader />;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
