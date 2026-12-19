@@ -1,4 +1,4 @@
-import { handleTeeruApi, safeOrigin, type TeeruWorkerEnv } from "./lib/teeru-api.server";
+import { handleTeeruApi, json, safeOrigin, type TeeruWorkerEnv } from "./lib/teeru-api.server";
 
 function withCors(response: Response, request: Request) {
   const headers = new Headers(response.headers);
@@ -36,10 +36,15 @@ export default {
     if (request.method === "OPTIONS") {
       return withCors(new Response(null, { status: 204 }), request);
     }
-    const response = await handleTeeruApi(request, env);
-    return withCors(response ?? new Response(JSON.stringify({ error: "Not found." }), {
-      status: 404,
-      headers: { "content-type": "application/json; charset=utf-8" },
-    }), request);
+    try {
+      const response = await handleTeeruApi(request, env);
+      return withCors(response ?? new Response(JSON.stringify({ error: "Not found." }), {
+        status: 404,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      }), request);
+    } catch (error) {
+      console.error("teeru_api_error", error instanceof Error ? error.message : "unknown error");
+      return withCors(json({ error: "The request could not be completed. Please try again." }, 500), request);
+    }
   },
 };
