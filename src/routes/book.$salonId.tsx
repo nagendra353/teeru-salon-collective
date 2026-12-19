@@ -69,7 +69,7 @@ function Book() {
           {[["Salon", done.salonName], ["Service", `${done.serviceName} · ${formatINR(done.price)}`], ["Stylist", done.stylist], ["When", `${done.date} at ${done.time}`], ["Name", done.name], ["Phone", done.phone], ["Privé points (demo)", `+${pointsFor(done.price)}`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-border pb-2"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
         </dl>
         <p className="mt-6 rounded-xl bg-accent/10 p-3 text-xs text-accent">{("liveBranchId" in salon) ? "Your request was sent to the salon and is pending confirmation." : "Demo only: this booking is saved in your browser and has not been sent to the salon."}</p>
-        <div className="mt-6 flex justify-center gap-3"><Button asChild variant="line"><Link to="/salons">More salons</Link></Button><Button asChild variant="gold"><Link to="/prive">View Privé</Link></Button></div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3"><Button asChild variant="line"><Link to="/salons">More salons</Link></Button><Button asChild variant="line"><Link to="/profile" hash="bookings">View my bookings</Link></Button><Button asChild variant="gold"><Link to="/prive">View Privé</Link></Button></div>
       </div>
     </div>
   );

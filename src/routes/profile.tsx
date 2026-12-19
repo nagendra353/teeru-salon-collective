@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarCheck, ChevronRight, Crown, MapPin, Sparkles } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChevronRight, Crown, MapPin, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type Account = { email?: string; credits?: number; role?: string; full_name?: string | null; phone?: string | null; city?: string | null };
+type Booking = { id: string; reference: string; serviceName: string; bookingDate: string; bookingTime: string; status: string; priceMinor?: number; finalAmountMinor?: number | null };
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
@@ -17,6 +18,8 @@ function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingsLoading, setBookingsLoading] = useState(true);
 
   const loadAccount = () => {
     setLoading(true); setError("");
@@ -33,6 +36,11 @@ function ProfilePage() {
 
   useEffect(() => {
     loadAccount();
+    setBookingsLoading(true);
+    fetch(api + "/api/teeru/bookings", { credentials: "include", cache: "no-store" })
+      .then(async (response) => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data?.error ?? "Unable to load bookings."); setBookings(Array.isArray(data?.bookings) ? data.bookings : []); })
+      .catch(() => setBookings([]))
+      .finally(() => setBookingsLoading(false));
   }, [api]);
 
   return (
@@ -67,6 +75,14 @@ function ProfilePage() {
           <button type="submit" disabled={loading || saving} className="inline-flex w-fit rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Saving…" : "Save profile"}</button>
           {saved && <p className="text-sm text-primary" role="status">Profile details saved for this session.</p>}
         </form>
+      </section>
+
+      <section id="bookings" className="surface mt-8 p-7 md:p-9" aria-labelledby="bookings-heading">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div><p className="eyebrow">Appointment history</p><h2 id="bookings-heading" className="mt-2 font-display text-3xl">Your bookings</h2><p className="mt-2 text-sm text-muted-foreground">Track requests and confirmed visits in one place.</p></div>
+          <CalendarDays className="size-7 text-primary" />
+        </div>
+        {bookingsLoading ? <p className="mt-6 text-sm text-muted-foreground" role="status">Loading bookings…</p> : bookings.length === 0 ? <div className="mt-6 rounded-xl border border-border p-5"><p className="text-sm text-muted-foreground">You have no bookings yet.</p><Link to="/salons" className="mt-4 inline-flex text-sm text-primary">Find a salon <ChevronRight className="ml-1 size-4" /></Link></div> : <div className="mt-6 space-y-3">{bookings.map((booking) => <article key={booking.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border p-4"><div><p className="font-medium">{booking.serviceName}</p><p className="mt-1 text-xs text-muted-foreground">{booking.bookingDate} · {booking.bookingTime} · {booking.reference}</p></div><span className="rounded-full border border-primary/40 px-3 py-1 text-xs capitalize text-primary">{booking.status.replace("_", " ")}</span></article>)}</div>}
       </section>
 
       <section className="mt-8 grid gap-4 md:grid-cols-3">
