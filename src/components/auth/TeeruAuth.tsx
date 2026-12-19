@@ -20,8 +20,9 @@ export function RoleAuth({ role, mode = "login" }: Props) {
     if (isSignup && !/[0-9]/.test(password)) { setError("Password must include a number."); setBusy(false); return; }
     if (isSignup && !/^\d{10}$/.test(phone.replace(/\D/g, ""))) { setError("Mobile number must contain 10 digits."); setBusy(false); return; }
     try {
-      // Use the main site origin so the HttpOnly session cookie is sent to booking APIs.\n      const apiBase = window.location.origin;
-      const authOrigin = import.meta.env.DEV ? ((import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? "http://localhost:8788") : apiBase;
+      const authOrigin = import.meta.env.DEV
+        ? ((import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? "http://localhost:8788")
+        : ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
       const response = await fetch(authOrigin + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, ...(isSignup ? { name, phone: phone.replace(/\D/g, ""), city, salonName, role: role === "owner" ? "salon_owner" : role } : {}) }) });
       const raw = await response.text(); let payload: { error?: string; details?: string; redirectTo?: string } = {};
       try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
