@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
 const NAV = [
-  { to: "/", label: "Home" },
+  { to: "/salons", label: "Home" },
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
 ] as const;
