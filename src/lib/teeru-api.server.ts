@@ -307,7 +307,7 @@ const db = getDb(actualEnv);
       const staff = await db.prepare("SELECT id,name,role,phone,profile_consent,photo_consent FROM business_staff WHERE business_id=? ORDER BY created_at").bind(business.id).all<any>();
       const branch = await db.prepare("SELECT id,locality FROM branches WHERE business_id=? ORDER BY created_at LIMIT 1").bind(business.id).first<any>();
       const services = branch ? await db.prepare("SELECT name,price_minor,duration_minutes FROM services WHERE branch_id=? AND status='active' ORDER BY created_at").bind(branch.id).all<any>() : { results: [] };
-      return json({ salon: { ...business, ...(profile ?? {}), holidays: profile?.holidays_json ? JSON.parse(profile.holidays_json) : [], hours: hours.results ?? [], employees: (staff.results ?? []).map((s: any) => ({ ...s, profileConsent: Boolean(s.profile_consent), photoConsent: Boolean(s.photo_consent) })), services: (services.results ?? []).map((s: any) => ({ name: s.name, price: String((s.price_minor ?? 0) / 100), duration: String(s.duration_minutes ?? 30) })), locality: branch?.locality ?? "" } });
+      return json({ salon: { ...business, ...(profile ?? {}), branchId: branch?.id ?? null, holidays: profile?.holidays_json ? JSON.parse(profile.holidays_json) : [], hours: hours.results ?? [], employees: (staff.results ?? []).map((s: any) => ({ ...s, profileConsent: Boolean(s.profile_consent), photoConsent: Boolean(s.photo_consent) })), services: (services.results ?? []).map((s: any) => ({ name: s.name, price: String((s.price_minor ?? 0) / 100), duration: String(s.duration_minutes ?? 30) })), locality: branch?.locality ?? "" } });
     }
     const body = await readJson(request, 48_000);
     const name = typeof body.name === "string" ? body.name.trim() : "";
