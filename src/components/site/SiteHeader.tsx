@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
 const NAV = [
+  { to: "/", label: "Home" },
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
   { to: "/profile", hash: "bookings", label: "Bookings" },
@@ -15,8 +16,17 @@ const NAV = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const [role, setRole] = useState<string | null>(null);
-  useEffect(() => { fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then((d) => setRole(d?.account?.role ?? null)).catch(() => setRole(null)); }, []);
+  const [role, setRole] = useState<string | null>(() => { try { return localStorage.getItem("teeru_role"); } catch { return null; } });
+  useEffect(() => {
+    fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" })
+      .then(async (r) => r.ok ? r.json() : null)
+      .then((d) => {
+        const nextRole = d?.account?.role ?? null;
+        setRole(nextRole);
+        try { if (nextRole) localStorage.setItem("teeru_role", nextRole); else localStorage.removeItem("teeru_role"); } catch { /* ignore storage restrictions */ }
+      })
+      .catch(() => undefined);
+  }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
   const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/login", label: "Sign up" }] as const;
   const isOwner = location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login");
@@ -51,7 +61,7 @@ function AccountMenu({ role }: { role: string }) {
   const navigate = useNavigate();
   const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
   const logout = async () => { await fetch(api + "/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); navigate({ to: "/" }); };
-  return <details className="relative hidden md:block"><summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-border px-3 py-2 text-sm"><UserRound className="size-4 text-primary" /><span>{role === "salon_owner" ? "Owner" : "Account"}</span><ChevronDown className="size-3" /></summary><div className="absolute right-0 top-12 z-50 min-w-44 rounded-xl border border-border bg-background p-2 shadow-xl"><Link to={role === "salon_owner" ? "/owner/dashboard" : "/profile"} className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">Profile</Link>{role !== "salon_owner" && <Link to="/refer" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">Refer & earn</Link>}<button onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"><LogOut className="size-4" /> Log out</button></div></details>;
+  return <details className="relative hidden md:block"><summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-border px-3 py-2 text-sm"><UserRound className="size-4 text-primary" /><span>{role === "salon_owner" ? "Owner" : "Account"}</span><ChevronDown className="size-3" /></summary><div className="absolute right-0 top-12 z-50 min-w-44 rounded-xl border border-border bg-background p-2 shadow-xl"><Link to={role === "salon_owner" ? "/owner/dashboard" : "/profile"} className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">Profile</Link>{role !== "salon_owner" && <Link to="/refer" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">Refer & earn</Link>}<button onClick={() => { try { localStorage.removeItem("teeru_role"); } catch { /* ignore storage restrictions */ } void logout(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"><LogOut className="size-4" /> Log out</button></div></details>;
 }
 
 function OwnerHeader() {
