@@ -14,6 +14,13 @@ function withinOpeningHours(hoursText: string, bookingDate: string, bookingTime:
   return !!row && bookingTime >= row.opens_at && bookingTime < row.closes_at;
 }
 const actor = (role: string) => role === "owner" || role === "manager" ? "owner" : "staff";
+export const bookingWriteError = (error: unknown) => {
+  const detail = error instanceof Error ? error.message.toLowerCase() : String(error ?? "").toLowerCase();
+  if (detail.includes("unique") || detail.includes("constraint") || detail.includes("already booked")) {
+    return { error: "That time slot is already requested. Choose another time.", status: 409 } as const;
+  }
+  return { error: "We could not create the booking right now. Please try again.", status: 500 } as const;
+};
 
 async function memberFor(db: D1Database, userId: string, branchId: string) {
   return db.prepare("SELECT m.role,m.business_id,m.branch_id FROM members m JOIN branches b ON b.id=? AND b.business_id=m.business_id WHERE m.user_id=? AND (m.branch_id IS NULL OR m.branch_id=?) AND b.status='approved' LIMIT 1").bind(branchId, userId, branchId).first<{role:string;business_id:string;branch_id:string|null}>();
@@ -56,7 +63,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
         db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,null,"requested","customer",user.id,null,time),
         db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) SELECT ?,?,?,'email',u.email,?,? FROM members m JOIN users u ON u.id=m.user_id WHERE m.business_id=(SELECT business_id FROM branches WHERE id=?) AND (m.branch_id IS NULL OR m.branch_id=?)").bind(crypto.randomUUID(),id,"booking_requested","{}",time,branchId,branchId)
       ]);
-    } catch { return json({error:"That stylist and time is already booked, or the booking is invalid."},409); }
+    } catch (error) { const failure = bookingWriteError(error); return json({ error: failure.error }, failure.status); }
     return json({booking:{id,reference:ref,status:"requested"}},201);
   }
   const match=path.match(/^\/api\/teeru\/bookings\/([^/]+)(?:\/([^/]+))?$/);

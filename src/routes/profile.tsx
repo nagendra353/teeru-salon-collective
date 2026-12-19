@@ -15,12 +15,25 @@ function ProfilePage() {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const loadAccount = () => {
+    setLoading(true); setError("");
+    fetch(api + "/api/teeru/account", { credentials: "include" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data?.error ?? "Unable to load your profile.");
+        return data;
+      })
+      .then((data) => { const next = data?.account ?? null; setAccount(next); setName(next?.full_name ?? ""); setPhone(next?.phone ?? ""); setCity(next?.city ?? ""); })
+      .catch((cause) => { setAccount(null); setError(cause instanceof Error ? cause.message : "Unable to load your profile."); })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    fetch(api + "/api/teeru/account", { credentials: "include" })
-      .then(async (response) => (response.ok ? response.json() : null))
-      .then((data) => { const next = data?.account ?? null; setAccount(next); setName(next?.full_name ?? ""); setPhone(next?.phone ?? ""); setCity(next?.city ?? ""); })
-      .catch(() => setAccount(null));
+    loadAccount();
   }, [api]);
 
   return (
@@ -45,12 +58,14 @@ function ProfilePage() {
           </div>
         </div>
 
-        <form className="surface grid gap-5 p-7 md:p-9" onSubmit={async (event) => { event.preventDefault(); setSaved(false); const response = await fetch(api + "/api/teeru/account", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ fullName: name, phone, city }) }); if (response.ok) { const data = await response.json(); setAccount(data.account ?? null); setSaved(true); } }}>
+        <form className="surface grid gap-5 p-7 md:p-9" onSubmit={async (event) => { event.preventDefault(); setSaved(false); setError(""); setSaving(true); try { const response = await fetch(api + "/api/teeru/account", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ fullName: name, phone, city }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data?.error ?? "Unable to save your profile."); setAccount(data.account ?? null); setSaved(true); } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save your profile."); } finally { setSaving(false); } }}>
+          {loading && <p className="text-sm text-muted-foreground" role="status">Loading your profile…</p>}
+          {error && <div className="rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert"><p>{error}</p><div className="mt-3 flex flex-wrap gap-3"><button type="button" className="underline" onClick={loadAccount}>Try again</button><Link to="/customer/login" className="underline">Sign in again</Link></div></div>}
           <div><label className="text-sm font-medium" htmlFor="profile-name">Full name</label><input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
           <div><label className="text-sm font-medium" htmlFor="profile-phone">Phone number</label><input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Your phone number" type="tel" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
           <div><label className="text-sm font-medium" htmlFor="profile-city">City</label><input id="profile-city" value={city} onChange={(event) => setCity(event.target.value)} placeholder="Your city" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
           <div><label className="text-sm font-medium" htmlFor="profile-email">Account email</label><input id="profile-email" value={account?.email ?? "Sign in to load your email"} disabled className="mt-2 w-full rounded-xl border border-border bg-muted px-4 py-3 text-muted-foreground" /></div>
-          <button type="submit" className="inline-flex w-fit rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Save profile</button>
+          <button type="submit" disabled={loading || saving} className="inline-flex w-fit rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Saving…" : "Save profile"}</button>
           {saved && <p className="text-sm text-primary" role="status">Profile details saved for this session.</p>}
         </form>
       </section>
