@@ -107,6 +107,7 @@ export const safeOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   if (origin === new URL(request.url).origin) return true;
+  if (origin === "https://teeru-salon-collective.gullapudinagendra.workers.dev") return true;
   try {
     const parsed = new URL(origin);
     return parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
