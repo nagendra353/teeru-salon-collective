@@ -5,7 +5,7 @@ type Env = { TEERU_DB?: D1Database };
 const reference = () => "TRU-" + randomToken(8).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase();
 const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function withinOpeningHours(hoursText: string, bookingDate: string, bookingTime: string) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(bookingDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(bookingTime)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(bookingDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(bookingTime)) return false;
   let hours: unknown;
   try { hours = JSON.parse(hoursText); } catch { return false; }
   if (!Array.isArray(hours)) return false;

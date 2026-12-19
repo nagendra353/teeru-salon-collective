@@ -27,7 +27,7 @@ export interface TeeruWorkerEnv {
   TEERU_CREDIT_PACKS?: string;
 }
 export type UserRole = "customer" | "salon_owner" | "admin";
-export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null }
+export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null; full_name?: string | null; phone?: string | null; city?: string | null }
 const SESSION_COOKIE = "teeru_session";
 const SESSION_TTL = 30 * 24 * 60 * 60;
 const PBKDF2_ITERATIONS = 100_000;
@@ -41,9 +41,10 @@ const getCookie = (request: Request, name: string) => {
   return null;
 };
 
-const cookie = (token: string, maxAge: number) =>
+const cookie = (token: string, maxAge: number, secure = true) =>
   SESSION_COOKIE + "=" + encodeURIComponent(token) +
-  "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+  "; Path=/; HttpOnly; " + (secure ? "Secure; " : "") + "SameSite=Lax; Max-Age=" + maxAge;
+const secureCookie = (request: Request) => new URL(request.url).protocol === "https:";
 
 const encoder = new TextEncoder();
 
@@ -104,7 +105,14 @@ const constantTimeEqual = (left: string, right: string) => {
 };
 export const safeOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
-  return !origin || origin === new URL(request.url).origin;
+  if (!origin) return true;
+  if (origin === new URL(request.url).origin) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  } catch {
+    return false;
+  }
 };
 export const readJson = async (request: Request, maxBytes = 9 * 1024 * 1024) => {
   const length = Number(request.headers.get("content-length") ?? "0");
@@ -119,7 +127,7 @@ export async function currentUser(request: Request, db: D1Database): Promise<Ses
   if (!token || token.length > 128) return null;
   const tokenHash = await hash(token);
   const row = await db.prepare(
-    "SELECT u.id, u.email, u.credits, u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1",
+    "SELECT u.id, u.email, u.credits, u.role, u.full_name, u.phone, u.city FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1",
   ).bind(tokenHash, Date.now()).first<SessionUser>();
   return row ?? null;
 }
@@ -325,8 +333,21 @@ const db = getDb(actualEnv);
 
 const bookingResponse = await handleBookingApi(request, actualEnv, db, path); 
   if (bookingResponse) return bookingResponse;
-  if (path === "/api/teeru/account" && request.method === "GET") {
-    return json({ account: await currentUser(request, db) });
+  if (path === "/api/teeru/account" && (request.method === "GET" || request.method === "PUT")) {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db);
+    if (!user) return json({ error: "Sign in to view your profile." }, 401);
+    if (request.method === "PUT") {
+      const body = await readJson(request, 16_000);
+      const fullName = typeof body.fullName === "string" ? body.fullName.trim().slice(0, 120) : "";
+      const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "").slice(0, 15) : "";
+      const city = typeof body.city === "string" ? body.city.trim().slice(0, 80) : "";
+      if (fullName.length < 2) return json({ error: "Enter your full name." }, 400);
+      if (phone && (phone.length < 10 || phone.length > 15)) return json({ error: "Enter a valid phone number." }, 400);
+      await db.prepare("UPDATE users SET full_name=?, phone=?, city=? WHERE id=?").bind(fullName, phone || null, city || null, user.id).run();
+      return json({ account: await currentUser(request, db) });
+    }
+    return json({ account: user });
   }
   if (path === "/api/teeru/auth/signup" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
@@ -351,10 +372,13 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
       const finalRole = role as "customer" | "salon_owner";
       const now = new Date().toISOString();
 
+      const fullName = typeof body.name === "string" ? body.name.trim().slice(0, 120) : null;
+      const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "").slice(0, 15) : null;
+      const city = typeof body.city === "string" ? body.city.trim().slice(0, 80) : null;
       await db.prepare(
-        "INSERT INTO users (id,email,password_salt,password_hash,credits,created_at,role) VALUES (?,?,?,?,1,?,?)",
+        "INSERT INTO users (id,email,password_salt,password_hash,credits,created_at,role,full_name,phone,city) VALUES (?,?,?,?,1,?,?,?,?,?)",
       )
-        .bind(id, email, saltHex, passwordHash, now, finalRole)
+        .bind(id, email, saltHex, passwordHash, now, finalRole, fullName, phone, city)
         .run();
 
       const token = await createSession(db, id);
@@ -370,7 +394,7 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
           redirectTo: finalRole === "salon_owner" ? "/owner/pending" : "/salons",
         },
         201,
-        { "set-cookie": cookie(token, SESSION_TTL) },
+        { "set-cookie": cookie(token, SESSION_TTL, secureCookie(request)) },
       );
     } catch (err) {
       return new Response(
@@ -443,7 +467,7 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
           redirectTo,
         },
         200,
-        { "set-cookie": cookie(token, SESSION_TTL) },
+        { "set-cookie": cookie(token, SESSION_TTL, secureCookie(request)) },
       );
     } catch (err) {
       console.error("LOGIN ERROR:", err);
@@ -464,7 +488,7 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
     const token = getCookie(request, SESSION_COOKIE);
     if (token) await db.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();
-    return json({ account: null }, 200, { "set-cookie": cookie("", 0) });
+    return json({ account: null }, 200, { "set-cookie": cookie("", 0, secureCookie(request)) });
   }
 
   if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {

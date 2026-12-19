@@ -2,21 +2,24 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarCheck, ChevronRight, Crown, MapPin, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
-type Account = { email?: string; credits?: number; role?: string };
+type Account = { email?: string; credits?: number; role?: string; full_name?: string | null; phone?: string | null; city?: string | null };
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
 function ProfilePage() {
-  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+  const api = import.meta.env.DEV
+    ? ((import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? "http://localhost:8788")
+    : ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
   const [account, setAccount] = useState<Account | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     fetch(api + "/api/teeru/account", { credentials: "include" })
       .then(async (response) => (response.ok ? response.json() : null))
-      .then((data) => setAccount(data?.account ?? null))
+      .then((data) => { const next = data?.account ?? null; setAccount(next); setName(next?.full_name ?? ""); setPhone(next?.phone ?? ""); setCity(next?.city ?? ""); })
       .catch(() => setAccount(null));
   }, [api]);
 
@@ -42,9 +45,10 @@ function ProfilePage() {
           </div>
         </div>
 
-        <form className="surface grid gap-5 p-7 md:p-9" onSubmit={(event) => { event.preventDefault(); setSaved(true); }}>
+        <form className="surface grid gap-5 p-7 md:p-9" onSubmit={async (event) => { event.preventDefault(); setSaved(false); const response = await fetch(api + "/api/teeru/account", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ fullName: name, phone, city }) }); if (response.ok) { const data = await response.json(); setAccount(data.account ?? null); setSaved(true); } }}>
           <div><label className="text-sm font-medium" htmlFor="profile-name">Full name</label><input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
           <div><label className="text-sm font-medium" htmlFor="profile-phone">Phone number</label><input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Your phone number" type="tel" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
+          <div><label className="text-sm font-medium" htmlFor="profile-city">City</label><input id="profile-city" value={city} onChange={(event) => setCity(event.target.value)} placeholder="Your city" className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" /></div>
           <div><label className="text-sm font-medium" htmlFor="profile-email">Account email</label><input id="profile-email" value={account?.email ?? "Sign in to load your email"} disabled className="mt-2 w-full rounded-xl border border-border bg-muted px-4 py-3 text-muted-foreground" /></div>
           <button type="submit" className="inline-flex w-fit rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">Save profile</button>
           {saved && <p className="text-sm text-primary" role="status">Profile details saved for this session.</p>}
