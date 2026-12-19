@@ -1,18 +1,15 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { Menu, Sparkles } from "lucide-react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { ChevronDown, LogOut, Menu, Sparkles, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
 const NAV = [
-  { to: "/", label: "Home" },
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
-  { to: "/prive", label: "Teeru Points" },
-  { to: "/refer", label: "Refer & earn" },
-  { to: "/profile", label: "My Profile" },
-  { to: "/login", label: "Get started" },
+  { to: "/profile", hash: "bookings", label: "Bookings" },
+  { to: "/prive", label: "Points" },
 ] as const;
 
 export function SiteHeader() {
@@ -21,10 +18,9 @@ export function SiteHeader() {
   const [role, setRole] = useState<string | null>(null);
   useEffect(() => { fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then((d) => setRole(d?.account?.role ?? null)).catch(() => setRole(null)); }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
-  const landingNav = [{ to: "/", label: "Home" }, { to: "/customer/login", label: "Customer login / sign up" }, { to: "/owner/login", label: "Salon owner login / sign up" }] as const;
-  const isLanding = location.pathname === "/";
+  const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/prive", label: "Teeru Points" }, { to: "/customer/login", label: "Log in" }, { to: "/login", label: "Sign up" }] as const;
   const isOwner = location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login");
-  const nav = isLanding ? landingNav : location.pathname.startsWith("/admin") || role === "admin" ? adminNav : NAV;
+  const nav = location.pathname.startsWith("/admin") || role === "admin" ? adminNav : role ? NAV : landingNav;
   if (isOwner) return <OwnerHeader />;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
@@ -33,22 +29,29 @@ export function SiteHeader() {
         <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
           {nav.map((n) => <Link key={n.to} to={n.to} className="text-sm text-muted-foreground transition-colors hover:text-foreground" activeProps={{ className: "text-sm text-primary" }}>{n.label}</Link>)}
         </nav>
-        {!isLanding && <div className="hidden md:block"><Button asChild variant="gold"><Link to="/salons">Book now</Link></Button></div>}
+        {role && <AccountMenu role={role} />}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild><button className="rounded-full border border-border p-2.5 md:hidden" aria-label="Open menu"><Menu className="size-5" /></button></SheetTrigger>
           <SheetContent side="right" className="border-border bg-background">
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <div className="mt-10 flex flex-col gap-6 px-2">
-              {nav.map((n) => <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="font-display text-3xl">{n.label}</Link>)}
-              {!isLanding && <><div className="hairline my-2" />
-              <Button asChild variant="gold" size="xl"><Link to="/salons" onClick={() => setOpen(false)}>Book an appointment</Link></Button>
-              <Button asChild variant="line" size="xl"><Link to="/ai-preview" onClick={() => setOpen(false)}><Sparkles /> Try AI hairstyle</Link></Button></>}
+              {nav.map((n) => <Link key={n.to} to={n.to} hash={"hash" in n ? n.hash : undefined} onClick={() => setOpen(false)} className="font-display text-3xl">{n.label}</Link>)}
+              <div className="hairline my-2" />
+              {role ? <><Link to={role === "salon_owner" ? "/owner/dashboard" : "/profile"} onClick={() => setOpen(false)} className="text-lg">Profile</Link>{role !== "salon_owner" && <Link to="/refer" onClick={() => setOpen(false)} className="text-lg">Refer & earn</Link>}<button onClick={async () => { await fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); setOpen(false); window.location.href = "/"; }} className="flex items-center gap-2 text-left text-lg"><LogOut className="size-4" /> Log out</button></> : <Button asChild variant="gold" size="xl"><Link to="/login" onClick={() => setOpen(false)}>Get started</Link></Button>}
+              <Button asChild variant="line" size="xl"><Link to="/ai-preview" onClick={() => setOpen(false)}><Sparkles /> Try AI hairstyle</Link></Button>
             </div>
           </SheetContent>
         </Sheet>
       </div>
     </header>
   );
+}
+
+function AccountMenu({ role }: { role: string }) {
+  const navigate = useNavigate();
+  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+  const logout = async () => { await fetch(api + "/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); navigate({ to: "/" }); };
+  return <details className="relative hidden md:block"><summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-border px-3 py-2 text-sm"><UserRound className="size-4 text-primary" /><span>{role === "salon_owner" ? "Owner" : "Account"}</span><ChevronDown className="size-3" /></summary><div className="absolute right-0 top-12 z-50 min-w-44 rounded-xl border border-border bg-background p-2 shadow-xl"><Link to={role === "salon_owner" ? "/owner/dashboard" : "/profile"} className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">Profile</Link>{role !== "salon_owner" && <Link to="/refer" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">Refer & earn</Link>}<button onClick={() => void logout()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"><LogOut className="size-4" /> Log out</button></div></details>;
 }
 
 function OwnerHeader() {

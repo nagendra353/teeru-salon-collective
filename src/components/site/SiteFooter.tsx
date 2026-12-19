@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="md:col-span-2">
           <Logo />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">Hyderabad's salon discovery and booking companion. Your look. Your salon. Your time.</p>
-          <p className="mt-6 max-w-sm text-xs text-muted-foreground/80">Prototype: all salons, reviews, prices and loyalty values shown are sample content. Bookings are stored only in your browser and are not sent to any salon.</p>
+          {import.meta.env.DEV && <p className="mt-6 max-w-sm text-xs text-muted-foreground/80">Development preview: sample salons and loyalty values are used locally.</p>}
         </div>
         <div>
           <p className="eyebrow">Explore</p>

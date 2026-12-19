@@ -40,8 +40,8 @@ function Hero() {
             Compare salons near you, book in seconds, and see a new style on yourself before the first snip.
           </motion.p>
           <motion.div {...fade(0.3)} className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild variant="gold" size="xl"><Link to="/discover">Explore salons <ArrowRight /></Link></Button>
-            <Button asChild variant="line" size="xl"><Link to="/ai-preview"><Sparkles /> Try AI hairstyle</Link></Button>
+            <Button asChild variant="gold" size="xl"><Link to="/login">Get started <ArrowRight /></Link></Button>
+            <Button asChild variant="line" size="xl"><Link to="/salons">Discover salons <MapPin /></Link></Button>
           </motion.div>
           <motion.div {...fade(0.4)} className="mt-10 flex flex-wrap gap-2">
             {LOCALITIES.slice(0, 5).map((l) => (
