@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, CalendarCheck, Crown, MapPin, Search, ShieldCheck, Sparkles, Star, Wand2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, CalendarCheck, Camera, CheckCircle2, Crown, DoorOpen, MapPin, Scissors, Search, ShieldCheck, Sparkles, Star, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 import { DemoBadge, Reveal, SectionHead } from "@/components/site/Reveal";
 import { CircularCarousel } from "@/components/site/CircularCarousel";
 import { CATEGORIES, images, LOCALITIES, SALONS, TESTIMONIALS } from "@/data/teeru";
@@ -68,6 +69,7 @@ function Home() {
   return (
     <>
       <Hero />
+      <SalonJourney />
       <section className="border-y border-border bg-espresso/60">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 md:grid-cols-4 md:px-8">
           {[
@@ -167,6 +169,32 @@ function Home() {
       </section>
     </>
   );
+}
+
+const JOURNEY = [
+  { label: "Arrive", title: "Walk into your next look.", copy: "Find a salon that feels like you, close to home and ready when you are.", Icon: DoorOpen, image: images.salon1, accent: "Banjara Hills" },
+  { label: "Preview", title: "See the style before the first snip.", copy: "Try a curated hairstyle on your own photo, then book with confidence.", Icon: Camera, image: images.woman, accent: "AI hairstyle preview" },
+  { label: "Transform", title: "Take the chair. Leave feeling new.", copy: "Your barber or stylist has the brief, your slot is saved, and your next visit is already easier.", Icon: Scissors, image: images.man, accent: "Your appointment" },
+] as const;
+
+function SalonJourney() {
+  const [step, setStep] = useState(0);
+  const reduce = useReducedMotion();
+  useEffect(() => { if (reduce) return; const timer = window.setInterval(() => setStep((current) => (current + 1) % JOURNEY.length), 5200); return () => window.clearInterval(timer); }, [reduce]);
+  const current = JOURNEY[step];
+  return <section className="border-y border-border bg-espresso/70 py-20 md:py-28" aria-labelledby="journey-title">
+    <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 md:px-8 lg:grid-cols-[.85fr_1.15fr]">
+      <div><p className="eyebrow">The Teeru journey</p><h2 id="journey-title" className="mt-4 font-display text-4xl md:text-6xl">From first glance<br /><em className="text-gold">to fresh cut.</em></h2><p className="mt-5 max-w-md text-muted-foreground">A better salon visit, choreographed around you.</p><div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Teeru journey stages">{JOURNEY.map((item, index) => <button key={item.label} role="tab" aria-selected={step === index} onClick={() => setStep(index)} className="chip" data-active={step === index}>{String(index + 1).padStart(2, "0")} · {item.label}</button>)}</div><Button asChild variant="gold" size="xl" className="mt-9"><Link to="/login">Start your journey <ArrowRight /></Link></Button></div>
+      <div className="relative min-h-[420px] overflow-hidden rounded-[2rem] border border-primary/30 bg-background shadow-gold md:min-h-[500px]">
+        <AnimatePresence mode="wait"><motion.div key={step} initial={reduce ? false : { opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0, x: -40 }} transition={{ duration: .65, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0">
+          <img src={current.image} alt="" className="absolute inset-0 size-full object-cover opacity-55" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/10" />
+          <div className="absolute inset-x-6 bottom-6 md:inset-x-10 md:bottom-10"><div className="mb-5 flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground"><current.Icon className="size-5" /></span><span className="eyebrow">{current.accent}</span></div><h3 className="font-display text-4xl md:text-5xl">{current.title}</h3><p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">{current.copy}</p><div className="mt-6 flex items-center gap-2 text-xs text-primary"><CheckCircle2 className="size-4" /> Teeru keeps the details moving</div></div>
+        </motion.div></AnimatePresence>
+        <div className="absolute right-6 top-6 rounded-full border border-border bg-background/70 px-3 py-1 text-xs text-muted-foreground">{String(step + 1).padStart(2, "0")} / {String(JOURNEY.length).padStart(2, "0")}</div>
+      </div>
+    </div>
+  </section>;
 }
 
 export function PriveCardVisual({ name = "Your Name", tier = "Gold", points = 1940 }: { name?: string; tier?: string; points?: number }) {
