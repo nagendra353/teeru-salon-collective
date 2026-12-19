@@ -19,11 +19,12 @@ export function SiteHeader() {
   const [role, setRole] = useState<string | null>(() => { try { return localStorage.getItem("teeru_role"); } catch { return null; } });
   useEffect(() => {
     fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" })
-      .then(async (r) => r.ok ? r.json() : null)
+      .then(async (r) => r.ok ? r.json() : undefined)
       .then((d) => {
-        const nextRole = d?.account?.role ?? null;
+        if (!d?.account?.role) return;
+        const nextRole = d.account.role;
         setRole(nextRole);
-        try { if (nextRole) localStorage.setItem("teeru_role", nextRole); else localStorage.removeItem("teeru_role"); } catch { /* ignore storage restrictions */ }
+        try { localStorage.setItem("teeru_role", nextRole); } catch { /* ignore storage restrictions */ }
       })
       .catch(() => undefined);
   }, []);
