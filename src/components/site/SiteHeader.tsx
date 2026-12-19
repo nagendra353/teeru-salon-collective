@@ -31,9 +31,11 @@ export function SiteHeader() {
   }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
   const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/login", label: "Sign up" }] as const;
-  const isOwner = role === "salon_owner" || (location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login"));
-  const isAdmin = location.pathname.startsWith("/admin") || role === "admin";
-  const nav = isAdmin ? adminNav : role === "customer" ? CUSTOMER_NAV : landingNav;
+  const isPublicHome = location.pathname === "/";
+  const visibleRole = isPublicHome ? null : role;
+  const isOwner = !isPublicHome && (role === "salon_owner" || (location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login")));
+  const isAdmin = !isPublicHome && (location.pathname.startsWith("/admin") || role === "admin");
+  const nav = isAdmin ? adminNav : visibleRole === "customer" ? CUSTOMER_NAV : landingNav;
   if (isOwner) return <OwnerHeader />;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
@@ -42,7 +44,7 @@ export function SiteHeader() {
         <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
           {nav.map((n) => <Link key={n.to} to={n.to} className="text-sm text-muted-foreground transition-colors hover:text-foreground" activeProps={{ className: "text-sm text-primary" }}>{n.label}</Link>)}
         </nav>
-        {role && <AccountMenu role={role} />}
+        {visibleRole && <AccountMenu role={visibleRole} />}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild><button className="rounded-full border border-border p-2.5 md:hidden" aria-label="Open menu"><Menu className="size-5" /></button></SheetTrigger>
           <SheetContent side="right" className="border-border bg-background">
@@ -50,7 +52,7 @@ export function SiteHeader() {
             <div className="mt-10 flex flex-col gap-6 px-2">
               {nav.map((n) => <Link key={n.to} to={n.to} hash={"hash" in n ? n.hash : undefined} onClick={() => setOpen(false)} className="font-display text-3xl">{n.label}</Link>)}
               <div className="hairline my-2" />
-              {role ? <><Link to={role === "salon_owner" ? "/owner/dashboard" : "/profile"} onClick={() => setOpen(false)} className="text-lg">Profile</Link>{role !== "salon_owner" && <Link to="/refer" onClick={() => setOpen(false)} className="text-lg">Refer & earn</Link>}<button onClick={async () => { await fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); setOpen(false); window.location.href = "/"; }} className="flex items-center gap-2 text-left text-lg"><LogOut className="size-4" /> Log out</button></> : <Button asChild variant="gold" size="xl"><Link to="/login" onClick={() => setOpen(false)}>Get started</Link></Button>}
+              {visibleRole ? <><Link to={visibleRole === "salon_owner" ? "/owner/dashboard" : "/profile"} onClick={() => setOpen(false)} className="text-lg">Profile</Link>{visibleRole !== "salon_owner" && <Link to="/refer" onClick={() => setOpen(false)} className="text-lg">Refer & earn</Link>}<button onClick={async () => { await fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); setOpen(false); window.location.href = "/"; }} className="flex items-center gap-2 text-left text-lg"><LogOut className="size-4" /> Log out</button></> : <Button asChild variant="gold" size="xl"><Link to="/login" onClick={() => setOpen(false)}>Get started</Link></Button>}
               <Button asChild variant="line" size="xl"><Link to="/ai-preview" onClick={() => setOpen(false)}><Sparkles /> Try AI hairstyle</Link></Button>
             </div>
           </SheetContent>
