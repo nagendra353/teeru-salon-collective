@@ -9,8 +9,6 @@ const NAV = [
   { to: "/", label: "Home" },
   { to: "/salons", label: "Discover salons" },
   { to: "/ai-preview", label: "AI hairstyle" },
-  { to: "/profile", hash: "bookings", label: "Bookings" },
-  { to: "/prive", label: "Points" },
 ] as const;
 
 export function SiteHeader() {
