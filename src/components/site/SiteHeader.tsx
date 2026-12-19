@@ -18,7 +18,7 @@ export function SiteHeader() {
   const [role, setRole] = useState<string | null>(null);
   useEffect(() => { fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then((d) => setRole(d?.account?.role ?? null)).catch(() => setRole(null)); }, []);
   const adminNav = [{ to: "/", label: "Home" }, { to: "/admin/dashboard", label: "Dashboard" }, { to: "/admin/operations", label: "Admin operations" }, { to: "/admin/salons", label: "Salon approvals" }, { to: "/admin/customers", label: "Accounts" }, { to: "/admin/profile", label: "My Profile" }] as const;
-  const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/prive", label: "Teeru Points" }, { to: "/customer/login", label: "Log in" }, { to: "/login", label: "Sign up" }] as const;
+  const landingNav = [{ to: "/salons", label: "Discover" }, { to: "/ai-preview", label: "AI hairstyle" }, { to: "/prive", label: "Teeru Points" }, { to: "/login", label: "Sign up" }] as const;
   const isOwner = location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login");
   const nav = location.pathname.startsWith("/admin") || role === "admin" ? adminNav : role ? NAV : landingNav;
   if (isOwner) return <OwnerHeader />;
