@@ -1,19 +1,41 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Building2, Home, Users, ArrowRight, ShieldCheck, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type Salon = { id: string; name: string; status: string; owner_email?: string; created_at?: string };
 type Account = { id: string; email: string; role?: string; status?: string; created_at?: string };
 
-export const Route = createFileRoute("/admin/dashboard")({ component: AdminDashboard });
+export const Route = createFileRoute("/admin/dashboard")({
+  beforeLoad: async () => {
+    if (typeof window === "undefined") return;
+    const api = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? ((import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? "http://localhost:8788") : ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
+    try {
+      const response = await fetch(api + "/api/teeru/account", { credentials: "include" });
+      const payload = await response.json().catch(() => null) as { account?: { role?: string } } | null;
+      if (!response.ok || payload?.account?.role !== "admin") throw redirect({ to: "/admin/login" });
+    } catch (error) {
+      if (error && typeof error === "object" && "isRedirect" in error) throw error;
+      throw redirect({ to: "/admin/login" });
+    }
+  },
+  component: AdminDashboard,
+});
 
 function AdminDashboard() {
+  const navigate = useNavigate();
   const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
   const [salons, setSalons] = useState<Salon[]>([]);
   const [customers, setCustomers] = useState<Account[]>([]);
   const [owners, setOwners] = useState<Account[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const origin = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:8788" : "https://teeru-auth-api.gullapudinagendra.workers.dev";
+    fetch(origin + "/api/teeru/account", { credentials: "include" }).then(async (response) => {
+      const payload = await response.json().catch(() => null) as { account?: { role?: string } } | null;
+      if (!response.ok || payload?.account?.role !== "admin") navigate({ to: "/admin/login", replace: true });
+    }).catch(() => navigate({ to: "/admin/login", replace: true }));
+  }, [navigate]);
 
   async function loadDashboard() {
     setLoading(true); setError("");
@@ -24,6 +46,10 @@ function AdminDashboard() {
         fetch(api + "/api/teeru/admin/users?role=salon_owner", { credentials: "include" }),
       ]);
       const data = await Promise.all(responses.map((response) => response.json()));
+      if (responses.every((response) => response.status === 401 || response.status === 403)) {
+        navigate({ to: "/admin/login" });
+        return;
+      }
       const failed = responses.findIndex((response) => !response.ok);
       if (failed >= 0) throw new Error(data[failed]?.error ?? "The server could not load admin data.");
       setSalons(data[0]?.salons ?? []);

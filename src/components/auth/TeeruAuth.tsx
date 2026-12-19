@@ -1,13 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-type Props = { role: "customer" | "owner" | "admin"; mode?: "login" | "signup" };
+type Props = { role: "customer" | "owner" | "admin"; mode?: "login" | "signup"; forceSignup?: boolean };
 
-export function RoleAuth({ role, mode = "login" }: Props) {
+export function RoleAuth({ role, mode = "login", forceSignup = false }: Props) {
   const navigate = useNavigate();
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
   const [phone, setPhone] = useState(""); const [city, setCity] = useState(""); const [salonName, setSalonName] = useState(""); const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const [signupMode, setSignupMode] = useState(mode === "signup"); const isSignup = signupMode;
+  const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const [hydrated, setHydrated] = useState(false); const [signupMode, setSignupMode] = useState(forceSignup || mode === "signup"); const isSignup = forceSignup || signupMode;
+  useEffect(() => setHydrated(true), []);
   const roleLabel = role === "owner" ? "Salon owner" : role === "admin" ? "Admin staff" : "Customer";
   const subtitle = role === "owner" ? "Create your owner account first, then complete your salon profile." : role === "admin" ? "Staff access only. Admin accounts are created by Teeru." : "Discover salons and book your next appointment.";
 
@@ -20,9 +21,8 @@ export function RoleAuth({ role, mode = "login" }: Props) {
     if (isSignup && !/[0-9]/.test(password)) { setError("Password must include a number."); setBusy(false); return; }
     if (isSignup && !/^\d{10}$/.test(phone.replace(/\D/g, ""))) { setError("Mobile number must contain 10 digits."); setBusy(false); return; }
     try {
-      const authOrigin = import.meta.env.DEV
-        ? ((import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? "http://localhost:8788")
-        : ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
+      const authOrigin = (import.meta.env.VITE_LOCAL_API_URL as string | undefined)
+        ?? ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
       const response = await fetch(authOrigin + (isSignup ? "/api/teeru/auth/signup" : "/api/teeru/auth/login"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, ...(isSignup ? { name, phone: phone.replace(/\D/g, ""), city, salonName, role: role === "owner" ? "salon_owner" : role } : {}) }) });
       const raw = await response.text(); let payload: { error?: string; details?: string; redirectTo?: string } = {};
       try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
@@ -32,19 +32,19 @@ export function RoleAuth({ role, mode = "login" }: Props) {
   }
 
   return <section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-2xl items-center justify-center px-5 py-12">
-    <form onSubmit={submit} className="w-full rounded-[2rem] border border-border border-t-8 border-t-primary bg-card px-6 py-12 shadow-xl sm:px-12">
+    <form data-testid={forceSignup ? "customer-signup-form" : undefined} data-hydration-state={hydrated ? "ready" : "pending"} onSubmit={submit} className="w-full rounded-[2rem] border border-border border-t-8 border-t-primary bg-card px-6 py-12 shadow-xl sm:px-12">
       <div className="mx-auto max-w-lg"><p className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-primary">{roleLabel} access</p><h1 className="mt-3 text-center font-display text-4xl">{isSignup ? "Create your account" : "Welcome back"}</h1><p className="mt-2 text-center text-muted-foreground">{subtitle}</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {isSignup && <label className="text-sm font-medium">Full name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
-          <label className={isSignup ? "text-sm font-medium" : "text-sm font-medium sm:col-span-2"}>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
-          {isSignup && <label className="text-sm font-medium">Mobile number<input required type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="10-digit mobile number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
-          {isSignup && role === "customer" && <label className="text-sm font-medium">City<input required value={city} onChange={e=>setCity(e.target.value)} placeholder="Hyderabad" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          {isSignup && <label htmlFor="full-name" className="text-sm font-medium">Full name<input id="full-name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          <label className={isSignup ? "text-sm font-medium" : "text-sm font-medium sm:col-span-2"}>Email address<input id="email" required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>
+          {isSignup && <label htmlFor="phone" className="text-sm font-medium">Mobile number<input id="phone" required type="tel" inputMode="numeric" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="10-digit mobile number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
+          {isSignup && role === "customer" && <label htmlFor="city" className="text-sm font-medium">City<input id="city" required value={city} onChange={e=>setCity(e.target.value)} placeholder="Hyderabad" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
           {isSignup && role === "owner" && <label className="text-sm font-medium sm:col-span-2">Salon name<input required value={salonName} onChange={e=>setSalonName(e.target.value)} placeholder="Your salon name" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>}
-          <label className="text-sm font-medium sm:col-span-2">Password<input required minLength={12} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="12+ characters, with a letter and number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>{!isSignup && <Link className="text-right text-xs text-primary underline sm:col-span-2" to="/forgot-password">Forgot password?</Link>}
+          <label htmlFor="password" className="text-sm font-medium sm:col-span-2">Password<input id="password" required minLength={12} type={showPassword ? "text" : "password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="12+ characters, with a letter and number" className="mt-1 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm" /></label>{!isSignup && <Link className="text-right text-xs text-primary underline sm:col-span-2" to="/forgot-password">Forgot password?</Link>}
           {isSignup && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} /> Show password</label>}
         </div>
         {error && <p className="mt-5 rounded-lg border border-destructive/40 px-4 py-3 text-sm text-destructive" role="alert">{error}</p>}
-        <button disabled={busy} className="mt-7 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}</button>
+        <button type="submit" disabled={busy} className="mt-7 w-full rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}</button>
         {role !== "admin" && (isSignup ? <p className="mt-5 text-center text-sm text-muted-foreground">Already registered? <button type="button" className="text-primary underline" onClick={() => { setSignupMode(false); setError(""); }}>Sign in</button></p> : <div className="mt-5 text-center"><p className="text-sm text-muted-foreground">New to Teeru?</p><button type="button" className="mt-3 inline-flex rounded-full border border-primary px-5 py-2.5 text-sm text-primary hover:bg-primary/10" onClick={() => { setSignupMode(true); setError(""); }}>Create a new account</button></div>)}
       </div>
     </form>

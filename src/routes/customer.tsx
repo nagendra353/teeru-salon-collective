@@ -1,10 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { RoleAuth } from "@/components/auth/TeeruAuth";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/customer")({
-  component: CustomerEntry,
+  component: () => <Outlet />,
 });
-
-function CustomerEntry() {
-  return <RoleAuth role="customer" mode="login" />;
-}

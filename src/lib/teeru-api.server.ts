@@ -128,12 +128,17 @@ export async function currentUser(request: Request, db: D1Database): Promise<Ses
   if (!token || token.length > 128) return null;
   const tokenHash = await hash(token);
   const row = await db.prepare(
-    "SELECT u.id, u.email, u.credits, u.role, u.full_name, u.phone, u.city FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1",
+    "SELECT u.id, u.email, u.credits, u.role, u.full_name, u.phone, u.city FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.deactivated_at IS NULL LIMIT 1",
   ).bind(tokenHash, Date.now()).first<SessionUser>();
   return row ?? null;
 }
 
 async function rateLimit(db: D1Database, email: string, ip: string) {
+  // Keep transient security tables bounded without requiring a separate cron trigger.
+  await db.batch([
+    db.prepare("DELETE FROM sessions WHERE expires_at<=?").bind(Date.now()),
+    db.prepare("DELETE FROM auth_attempts WHERE created_at<?").bind(Date.now() - 24 * 60 * 60 * 1000),
+  ]);
   const emailKey = await hash("email:" + email);
   const ipKey = await hash("ip:" + ip.slice(0, 128));
   const now = Date.now();
@@ -297,7 +302,7 @@ const db = getDb(actualEnv);
     let business = await db.prepare("SELECT id, name, status, rejection_reason, created_at, updated_at FROM businesses WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first<any>();
     if (request.method === "GET") {
       if (!business) return json({ salon: null });
-      const profile = await db.prepare("SELECT contact_phone,address,city,holidays_json,updated_at FROM business_profiles WHERE business_id=?").bind(business.id).first<any>();
+      const profile = await db.prepare("SELECT contact_phone,address,city,locality,pin_code,trade_licence,gstin,image_url,type,holidays_json,updated_at FROM business_profiles WHERE business_id=?").bind(business.id).first<any>();
       const hours = await db.prepare("SELECT day,is_open,opens_at,closes_at FROM business_hours WHERE business_id=? ORDER BY day").bind(business.id).all<any>();
       const staff = await db.prepare("SELECT id,name,role,phone,profile_consent,photo_consent FROM business_staff WHERE business_id=? ORDER BY created_at").bind(business.id).all<any>();
       const branch = await db.prepare("SELECT id,locality FROM branches WHERE business_id=? ORDER BY created_at LIMIT 1").bind(business.id).first<any>();
@@ -309,11 +314,17 @@ const db = getDb(actualEnv);
     const contactPhone = typeof body.phone === "string" ? body.phone.trim() : "";
     const address = typeof body.address === "string" ? body.address.trim() : "";
     const city = typeof body.city === "string" ? body.city.trim() : "";
+    const locality = typeof body.locality === "string" ? body.locality.trim() : "";
+    const pinCode = typeof body.pinCode === "string" ? body.pinCode.trim() : "";
+    const tradeLicence = typeof body.tradeLicence === "string" ? body.tradeLicence.trim() : "";
+    const gstin = typeof body.gstin === "string" ? body.gstin.trim() : "";
+    const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
+    const type = typeof body.type === "string" ? body.type.trim() : "";
     const holidays = Array.isArray(body.holidays) ? body.holidays.filter((v): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())).map(v => v.trim()).slice(0, 50) : [];
     const hours = Array.isArray(body.hours) ? body.hours : [];
     const employees = Array.isArray(body.employees) ? body.employees : [];
     const services = Array.isArray(body.services) ? body.services : [];
-    if (name.length < 2 || name.length > 120 || !/^\+?[0-9 ()-]{7,24}$/.test(contactPhone) || address.length < 5 || address.length > 300 || city.length < 2 || city.length > 80) return json({ error: "Enter a valid shop name, contact number, address, and city." }, 400);
+    if (name.length < 2 || name.length > 120 || !/^\+?[0-9 ()-]{7,24}$/.test(contactPhone) || address.length < 5 || address.length > 300 || city.length < 2 || city.length > 80 || locality.length < 2 || !/^\d{6}$/.test(pinCode) || !tradeLicence) return json({ error: "Enter valid shop, contact, address, city, locality, PIN, and trade licence details." }, 400);
     const validDays = new Set(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]);
     const normalizedHours = hours.filter((h: any) => h && validDays.has(h.day)).map((h: any) => ({ day: h.day, is_open: h.open ? 1 : 0, opens_at: h.open && /^\d{2}:\d{2}$/.test(h.from ?? "") ? h.from : null, closes_at: h.open && /^\d{2}:\d{2}$/.test(h.to ?? "") ? h.to : null }));
     if (normalizedHours.length !== 7 || normalizedHours.some((h: any) => h.is_open && (!h.opens_at || !h.closes_at))) return json({ error: "Provide opening hours for all seven days." }, 400);
@@ -321,7 +332,7 @@ const db = getDb(actualEnv);
     const time = nowIso();
     if (!business) { business = { id: crypto.randomUUID(), owner_user_id: user.id }; await db.prepare("INSERT INTO businesses(id,owner_user_id,name,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)").bind(business.id, user.id, name, time, time).run(); }
     await db.prepare("UPDATE businesses SET name=?,status=CASE WHEN status='approved' THEN 'approved' ELSE 'pending' END,rejection_reason=NULL,updated_at=? WHERE id=? AND owner_user_id=?").bind(name, time, business.id, user.id).run();
-    const statements: D1Statement[] = [db.prepare("INSERT INTO business_profiles(business_id,contact_phone,address,city,holidays_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET contact_phone=excluded.contact_phone,address=excluded.address,city=excluded.city,holidays_json=excluded.holidays_json,updated_at=excluded.updated_at").bind(business.id, contactPhone, address, city, JSON.stringify(holidays), time, time), db.prepare("DELETE FROM business_hours WHERE business_id=?").bind(business.id), ...normalizedHours.map((h: any) => db.prepare("INSERT INTO business_hours(business_id,day,is_open,opens_at,closes_at) VALUES(?,?,?,?,?)").bind(business.id, h.day, h.is_open, h.opens_at, h.closes_at)), db.prepare("DELETE FROM business_staff WHERE business_id=?").bind(business.id), ...normalizedStaff.map((e: any) => db.prepare("INSERT INTO business_staff(id,business_id,name,role,phone,profile_consent,photo_consent,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(), business.id, e.name, e.role, e.phone, e.profile_consent, e.photo_consent, time, time))];
+    const statements: D1Statement[] = [db.prepare("INSERT INTO business_profiles(business_id,contact_phone,address,city,locality,pin_code,trade_licence,gstin,image_url,type,holidays_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET contact_phone=excluded.contact_phone,address=excluded.address,city=excluded.city,locality=excluded.locality,pin_code=excluded.pin_code,trade_licence=excluded.trade_licence,gstin=excluded.gstin,image_url=excluded.image_url,type=excluded.type,holidays_json=excluded.holidays_json,updated_at=excluded.updated_at").bind(business.id, contactPhone, address, city, locality, pinCode, tradeLicence, gstin, imageUrl, type || "Unisex", JSON.stringify(holidays), time, time), db.prepare("DELETE FROM business_hours WHERE business_id=?").bind(business.id), ...normalizedHours.map((h: any) => db.prepare("INSERT INTO business_hours(business_id,day,is_open,opens_at,closes_at) VALUES(?,?,?,?,?)").bind(business.id, h.day, h.is_open, h.opens_at, h.closes_at)), db.prepare("DELETE FROM business_staff WHERE business_id=?").bind(business.id), ...normalizedStaff.map((e: any) => db.prepare("INSERT INTO business_staff(id,business_id,name,role,phone,profile_consent,photo_consent,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(), business.id, e.name, e.role, e.phone, e.profile_consent, e.photo_consent, time, time))];
     await db.batch(statements);
     const branchId = crypto.randomUUID();
     const existingBranch = await db.prepare("SELECT id FROM branches WHERE business_id=? ORDER BY created_at LIMIT 1").bind(business.id).first<any>();
@@ -345,7 +356,9 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
       const city = typeof body.city === "string" ? body.city.trim().slice(0, 80) : "";
       if (fullName.length < 2) return json({ error: "Enter your full name." }, 400);
       if (phone && (phone.length < 10 || phone.length > 15)) return json({ error: "Enter a valid phone number." }, 400);
-      await db.prepare("UPDATE users SET full_name=?, phone=?, city=? WHERE id=?").bind(fullName, phone || null, city || null, user.id).run();
+      // Profile edits are allowed to omit city; retain the existing value instead of
+      // silently erasing it when a client sends a partial update.
+      await db.prepare("UPDATE users SET full_name=?, phone=?, city=? WHERE id=?").bind(fullName, phone || user.phone || null, city || user.city || null, user.id).run();
       return json({ account: await currentUser(request, db) });
     }
     return json({ account: user });
@@ -434,12 +447,13 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
       }
 
       const row = await db.prepare(
-        "SELECT id,email,password_salt,password_hash,credits,role FROM users WHERE email=? LIMIT 1",
+        "SELECT id,email,password_salt,password_hash,credits,role,deactivated_at FROM users WHERE email=? LIMIT 1",
       )
         .bind(email)
         .first<UserRow>();
 
       if (!row) return json({ error: "Email or password is incorrect." }, 401);
+      if (row.deactivated_at) return json({ error: "This account is deactivated. Contact Teeru support." }, 403);
 
       const actual = await derivePassword(password, fromHex(row.password_salt));
       if (!constantTimeEqual(actual, row.password_hash)) {
@@ -494,6 +508,64 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
     const token = getCookie(request, SESSION_COOKIE);
     if (token) await db.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();
     return json({ account: null }, 200, { "set-cookie": cookie("", 0, secureCookie(request)) });
+  }
+
+  // The admin directory renders identity/contact fields, so keep this response
+  // contract aligned with the customer profile fields stored on users.
+  if (path === "/api/teeru/admin/users" && request.method === "GET") {
+    const user = await currentUser(request, db);
+    if (!user || user.role !== "admin") return json({ error: "Admin access required." }, 403);
+    const role = new URL(request.url).searchParams.get("role");
+    const params = new URL(request.url).searchParams;
+    const limit = Math.min(Math.max(Number(params.get("limit") ?? 50) || 50, 1), 100);
+    const offset = Math.max(Number(params.get("offset") ?? 0) || 0, 0);
+    if (role !== "customer" && role !== "salon_owner") return json({ error: "A valid account role is required." }, 400);
+    const result = await db.prepare(
+      "SELECT id, email, role, full_name AS name, phone, city, credits, created_at, deactivated_at, deactivation_reason FROM users WHERE role=? ORDER BY created_at DESC LIMIT ? OFFSET ?",
+    ).bind(role, limit, offset).all<Record<string, unknown>>();
+    return json({ users: result.results ?? [], limit, offset });
+  }
+
+  if (path === "/api/teeru/admin/salons" && request.method === "GET") {
+    const user = await currentUser(request, db);
+    if (!user || user.role !== "admin") return json({ error: "Admin access required." }, 403);
+    const status = new URL(request.url).searchParams.get("status") ?? "pending";
+    const params = new URL(request.url).searchParams;
+    const limit = Math.min(Math.max(Number(params.get("limit") ?? 50) || 50, 1), 100);
+    const offset = Math.max(Number(params.get("offset") ?? 0) || 0, 0);
+    if (!["pending", "approved", "rejected", "suspended"].includes(status)) return json({ error: "A valid salon status is required." }, 400);
+    const result = await db.prepare("SELECT b.id,b.name,b.status,b.created_at,b.rejection_reason,u.email AS owner_email,p.city AS profile_city,p.address,p.contact_phone,p.holidays_json FROM businesses b JOIN users u ON u.id=b.owner_user_id LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status=? ORDER BY b.created_at DESC LIMIT ? OFFSET ?").bind(status, limit, offset).all<Record<string, unknown>>();
+    return json({ salons: result.results ?? [], limit, offset });
+  }
+
+  const salonAction = path.match(/^\/api\/teeru\/admin\/salons\/([^/]+)\/(approve|reject|suspend|reinstate)$/);
+  if (salonAction && request.method === "POST") {
+    const user = await currentUser(request, db);
+    if (!user || user.role !== "admin") return json({ error: "Admin access required." }, 403);
+    const action = salonAction[2];
+    const nextStatus = action === "approve" || action === "reinstate" ? "approved" : action === "reject" ? "rejected" : "suspended";
+    const body = action === "reject" ? await readJson(request, 16_000) : {};
+    const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : null;
+    if (action === "reject" && !reason) return json({ error: "A rejection reason is required." }, 400);
+    const now = nowIso();
+    const result = await db.prepare("UPDATE businesses SET status=?, rejection_reason=?, reviewed_by=?, reviewed_at=?, updated_at=? WHERE id=?").bind(nextStatus, nextStatus === "rejected" ? reason : null, user.id, now, now, salonAction[1]).run();
+    if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Salon was not found." }, 404);
+    return json({ updated: true, status: nextStatus });
+  }
+
+  const accountAction = path.match(/^\/api\/teeru\/admin\/users\/([^/]+)\/(deactivate|reactivate)$/);
+  if (accountAction && request.method === "POST") {
+    const admin = await currentUser(request, db);
+    if (!admin || admin.role !== "admin") return json({ error: "Admin access required." }, 403);
+    if (accountAction[1] === admin.id) return json({ error: "An administrator cannot change their own access." }, 400);
+    const target = await db.prepare("SELECT id,role FROM users WHERE id=? LIMIT 1").bind(accountAction[1]).first<{ id: string; role: string }>();
+    if (!target || (target.role !== "customer" && target.role !== "salon_owner")) return json({ error: "Only customer or salon-owner accounts can be changed." }, 400);
+    const action = accountAction[2];
+    const now = nowIso();
+    const result = action === "deactivate" ? await db.prepare("UPDATE users SET deactivated_at=?, deactivation_reason=? WHERE id=?").bind(now, "Deactivated by administrator", target.id).run() : await db.prepare("UPDATE users SET deactivated_at=NULL, deactivation_reason=NULL WHERE id=?").bind(target.id).run();
+    if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Account was not changed." }, 409);
+    if (action === "deactivate") await db.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id).run();
+    return json({ updated: true, deactivated: action === "deactivate" });
   }
 
   if (path === "/api/teeru/billing/packs" || path.startsWith("/api/teeru/billing/")) {

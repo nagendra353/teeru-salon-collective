@@ -1,3 +1,3 @@
-ALTER TABLE users ADD COLUMN full_name TEXT;
-ALTER TABLE users ADD COLUMN phone TEXT;
-ALTER TABLE users ADD COLUMN city TEXT;
+-- Customer profile columns are included in 0006_account_deactivation.sql.
+-- This migration is retained as a no-op for databases that already recorded
+-- the earlier filename, preventing duplicate-column failures on fresh setups.

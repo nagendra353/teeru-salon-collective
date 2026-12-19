@@ -7,9 +7,8 @@ type Account = { email?: string; credits?: number; role?: string; full_name?: st
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
 function ProfilePage() {
-  const api = import.meta.env.DEV
-    ? ((import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? "http://localhost:8788")
-    : ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
+  const api = (import.meta.env.VITE_LOCAL_API_URL as string | undefined)
+    ?? ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
   const [account, setAccount] = useState<Account | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");

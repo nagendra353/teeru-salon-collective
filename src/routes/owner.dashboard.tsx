@@ -49,7 +49,7 @@ function OwnerDashboard(){
     if(!id.trim())return;
     setBusy(true);setError("");
     try{
-      const r=await fetch("/api/teeru/bookings?branchId="+encodeURIComponent(id.trim()),{credentials:"include",cache:"no-store"});
+      const r=await fetch(api+"/api/teeru/bookings?branchId="+encodeURIComponent(id.trim()),{credentials:"include",cache:"no-store"});
       const data=await r.json();
       if(!r.ok || !Array.isArray(data.bookings))throw Error(data.error || "Bookings unavailable.");
       setRows(data.bookings);
@@ -58,11 +58,12 @@ function OwnerDashboard(){
   }
   async function change(b:Booking,status:string){
     const completionCode=status==="completed"?window.prompt("Enter the customer’s completion code")?.trim():undefined;
+    const reason=["declined","no_show"].includes(status)?window.prompt("Reason (optional)")?.trim():undefined;
     if(status==="completed"&&!completionCode)return;
     if(["declined","no_show"].includes(status)&&!window.confirm("Mark "+b.reference+" as "+status.replace("_"," ")+"?"))return;
     setBusy(true);setError("");
     try{
-      const r=await fetch("/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode,reason})});
+      const r=await fetch(api+"/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode,reason})});
       const data=await r.json();
       if(!r.ok)throw Error(data.error || "Update failed.");
       await load(branch);

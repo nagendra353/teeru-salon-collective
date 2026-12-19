@@ -1,0 +1,3 @@
+-- Reserved migration slot. Account deactivation is canonically introduced by
+-- 0006_account_deactivation.sql; this file intentionally performs no changes
+-- so migration runners that already discovered 0008 remain idempotent.
