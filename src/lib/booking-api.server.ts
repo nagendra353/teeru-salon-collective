@@ -39,7 +39,10 @@ async function transition(db: D1Database, booking: {id:string;status:BookingStat
   if ((result.meta?.changes ?? 0) !== 1) throw new Error("Booking changed; retry.");
   await event(db, booking.id, booking.status, to, actorType, actorId, reason);
   const ev = notificationEventFor(to);
-  if (ev) await notify(db, booking.id, ev, booking.customer_user_id, completionCode ? { completionCode } : {});
+  if (ev) {
+    const customer = await db.prepare("SELECT email FROM users WHERE id=? LIMIT 1").bind(booking.customer_user_id).first<{ email?: string }>();
+    if (customer?.email) await notify(db, booking.id, ev, customer.email, completionCode ? { completionCode } : {});
+  }
 }
 export async function handleBookingApi(request: Request, env: Env, db: D1Database, path: string): Promise<Response|null> {
   if (!path.startsWith("/api/teeru/bookings")) return null;
@@ -47,6 +50,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   const user = await currentUser(request, db);
   if (!user) return json({error:"Sign in to manage bookings."},401);
   if (path === "/api/teeru/bookings" && request.method === "POST") {
+    if (user.role !== "customer") return json({ error: "Only customer accounts can create bookings." }, 403);
     const body = await readJson(request, 16_000);
     const branchId=typeof body.branchId==="string"?body.branchId:"", serviceId=typeof body.serviceId==="string"?body.serviceId:"", stylistId=typeof body.stylistId==="string"?body.stylistId:null, bookingDate=typeof body.bookingDate==="string"?body.bookingDate:"", bookingTime=typeof body.bookingTime==="string"?body.bookingTime:"";
     if (!branchId||!serviceId||!bookingDate||!bookingTime) return json({error:"Branch, service, date and time are required."},400);
