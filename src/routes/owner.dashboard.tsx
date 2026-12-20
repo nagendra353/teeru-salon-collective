@@ -5,7 +5,7 @@ import { CalendarDays, Clock3, IndianRupee, Wallet } from "lucide-react";
 export const Route = createFileRoute("/owner/dashboard")({ component: OwnerDashboard });
 type Booking = { id:string; reference:string; customerUserId:string; customerEmail?:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string; stylistName?:string };
 type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string};
-const api = import.meta.env.VITE_AUTH_API_URL ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+const api = import.meta.env.VITE_LOCAL_API_URL ?? import.meta.env.VITE_AUTH_API_URL ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
 const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
 const pending = (b:Booking) => ["requested","pending"].includes(b.status);
 const total = (rows:Booking[]) => rows.some(b=>!Number.isFinite(b.finalAmountMinor ?? b.priceMinor)) ? "—" :

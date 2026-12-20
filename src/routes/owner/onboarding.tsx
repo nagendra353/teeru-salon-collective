@@ -13,7 +13,7 @@ const normalizePhone = (value: unknown) => String(value ?? "").replace(/\D/g, ""
 export const Route = createFileRoute("/owner/onboarding")({ component: OwnerOnboarding });
 
 function OwnerOnboarding() {
-  const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+  const api = (import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
   const navigate = useNavigate();
   const [name, setName] = useState(""); const [imageUrl, setImageUrl] = useState(""); const [imageFileName, setImageFileName] = useState(""); const [imagePreview, setImagePreview] = useState(""); const [phone, setPhone] = useState(""); const [address, setAddress] = useState(""); const [city, setCity] = useState("Hyderabad"); const [salonType, setSalonType] = useState("Unisex"); const [locality, setLocality] = useState(""); const [pinCode, setPinCode] = useState(""); const [tradeLicence, setTradeLicence] = useState(""); const [gstin, setGstin] = useState("");
   const [holidays, setHolidays] = useState(""); const [hours, setHours] = useState(defaultHours); const [employees, setEmployees] = useState<Employee[]>([emptyEmployee()]); const [services, setServices] = useState<Service[]>([emptyService()]);
