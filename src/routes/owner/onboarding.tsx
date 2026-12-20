@@ -44,7 +44,7 @@ function OwnerOnboarding() {
   }
 
   return <main className="mx-auto max-w-5xl px-5 py-16">
-    <div className="mb-10"><p className="text-xs uppercase tracking-[0.3em] text-primary">Salon owner setup</p><h1 className="mt-3 text-4xl">Tell customers about your salon</h1><p className="mt-3 max-w-2xl text-muted-foreground">Your details are saved securely and sent to the admin approval queue.</p></div>
+    <div className="mb-10"><p className="text-xs uppercase tracking-[0.3em] text-primary">Salon owner setup</p><h1 className="mt-3 text-4xl">Tell customers about your salon</h1><p className="mt-3 max-w-2xl text-muted-foreground">Complete these four sections, then preview and submit your listing for approval.</p><ol className="mt-6 grid gap-2 text-xs text-muted-foreground sm:grid-cols-4" aria-label="Onboarding steps"><li className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-primary"><span className="font-semibold">1.</span> Salon details</li><li className="rounded-lg border border-border px-3 py-2"><span className="font-semibold">2.</span> Hours and holidays</li><li className="rounded-lg border border-border px-3 py-2"><span className="font-semibold">3.</span> Services and team</li><li className="rounded-lg border border-border px-3 py-2"><span className="font-semibold">4.</span> Submit for review</li></ol></div>
     {error && <p className="mb-5 rounded-xl border border-destructive/40 p-4 text-sm text-destructive" role="alert">{error}</p>}
     <form onSubmit={submit} noValidate className="space-y-6">
       <section className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl">Salon details</h2><div className="mt-5 grid gap-4 md:grid-cols-2">
