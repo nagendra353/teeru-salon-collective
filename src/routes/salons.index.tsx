@@ -6,11 +6,12 @@ import { DemoBadge } from "@/components/site/Reveal";
 import { Clock, MapPin, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, images, startingPrice } from "@/data/teeru";
+import { salonMapsUrl } from "@/lib/maps";
 
 type S = { locality?: string | undefined; category?: string | undefined };
 type ApprovedHour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
 type ApprovedStaff = { name: string; role?: string | null };
-type ApprovedSalon = { id: string; name: string; city?: string | null; address?: string | null; contact_phone?: string | null; hours?: ApprovedHour[]; staff?: ApprovedStaff[]; holidays?: string[] };
+type ApprovedSalon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: ApprovedHour[]; staff?: ApprovedStaff[]; holidays?: string[] };
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): S => ({
     locality: typeof s["locality"] === "string" ? s["locality"] : undefined,
@@ -85,6 +86,7 @@ function ApprovedSalonCard({ salon }: { salon: ApprovedSalon }) {
     <div className="relative aspect-[4/3] overflow-hidden"><img src={images.salon2} alt={`${salon.name} salon interior`} loading="lazy" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" /><span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-xs backdrop-blur"><Star className="size-3.5 fill-primary text-primary" /> Approved</span></div>
     <div className="flex flex-1 flex-col p-5"><h3 className="text-2xl font-medium">{salon.name}</h3><p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-3.5" /> {salon.city || "Hyderabad"}</p><div className="mt-3 flex flex-wrap gap-1.5"><span className="rounded-full border border-border px-2 py-0.5 text-[0.7rem] text-muted-foreground">Approved salon</span><span className="rounded-full border border-border px-2 py-0.5 text-[0.7rem] text-muted-foreground">Live listing</span></div><div className="mt-4 flex items-center justify-between text-sm"><span className="flex items-center gap-1.5 text-muted-foreground"><Clock className="size-3.5" /> {hoursLabel}</span><span className="text-primary">View pricing</span></div>
       <div className="mt-5 grid grid-cols-2 gap-2 pt-1"><Button asChild variant="line"><Link to="/salons/$salonId" params={{ salonId: salon.id }}>View details</Link></Button><Button asChild variant="gold"><Link to="/book/$salonId" params={{ salonId: salon.id }}>Book now</Link></Button></div>
+      <a className="mt-3 inline-flex items-center justify-center gap-2 text-sm text-primary underline-offset-4 hover:underline" href={salonMapsUrl([salon.name, salon.address, salon.locality, salon.city, salon.pin_code])} target="_blank" rel="noreferrer" aria-label={`Get directions to ${salon.name}`}><MapPin className="size-4" /> Get directions</a>
       {expanded && <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm"><div><p className="font-medium">Opening hours</p>{hours.length ? <ul className="mt-2 space-y-1 text-muted-foreground">{hours.map((h) => <li key={h.day}>{h.day}: {h.opens_at}–{h.closes_at}</li>)}</ul> : <p className="mt-1 text-muted-foreground">Hours not provided</p>}</div>{salon.contact_phone && <p className="text-muted-foreground">Contact: {salon.contact_phone}</p>}{(salon.staff ?? []).length > 0 && <div><p className="font-medium">Team</p><p className="mt-1 text-muted-foreground">{salon.staff!.map((member) => member.name).join(", ")}</p></div>}{salon.address && <p className="text-muted-foreground">{salon.address}</p>}</div>}
     </div></article>;
 }
