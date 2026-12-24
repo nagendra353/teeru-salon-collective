@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, LogOut, Menu, Sparkles, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { clientApiOrigin } from "@/lib/client-api";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
@@ -17,7 +18,7 @@ export function SiteHeader() {
   useEffect(() => {
     const syncRoleHint = () => { try { setRole(localStorage.getItem("teeru_role")); } catch { /* ignore storage restrictions */ } };
     window.addEventListener("teeru:auth-changed", syncRoleHint);
-    fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/account", { credentials: "include" })
+    fetch(clientApiOrigin() + "/api/teeru/account", { credentials: "include" })
       .then(async (r) => r.ok ? r.json() : undefined)
       .then((d) => {
         if (!d?.account?.role) return;
@@ -51,7 +52,7 @@ export function SiteHeader() {
             <div className="mt-10 flex flex-col gap-6 px-2">
               {nav.map((n) => <Link key={n.to} to={n.to} hash={"hash" in n ? n.hash : undefined} onClick={() => setOpen(false)} className="font-display text-3xl" activeProps={{ className: "font-display text-3xl text-primary" }}>{n.label}</Link>)}
               <div className="hairline my-2" />
-              {visibleRole ? <><Link to={visibleRole === "salon_owner" ? "/owner/dashboard" : "/profile"} onClick={() => setOpen(false)} className="text-lg">Profile</Link>{visibleRole !== "salon_owner" && <Link to="/refer" onClick={() => setOpen(false)} className="text-lg">Refer & earn</Link>}<button onClick={async () => { await fetch("https://teeru-auth-api.gullapudinagendra.workers.dev/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); setOpen(false); window.location.href = "/"; }} className="flex items-center gap-2 text-left text-lg"><LogOut className="size-4" /> Log out</button></> : <Button asChild variant="gold" size="xl"><Link to="/login" onClick={() => setOpen(false)}>Get started</Link></Button>}
+              {visibleRole ? <><Link to={visibleRole === "salon_owner" ? "/owner/dashboard" : "/profile"} onClick={() => setOpen(false)} className="text-lg">Profile</Link>{visibleRole !== "salon_owner" && <Link to="/refer" onClick={() => setOpen(false)} className="text-lg">Refer & earn</Link>}<button onClick={async () => { await fetch(clientApiOrigin() + "/api/teeru/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined); setOpen(false); window.location.href = "/"; }} className="flex items-center gap-2 text-left text-lg"><LogOut className="size-4" /> Log out</button></> : <Button asChild variant="gold" size="xl"><Link to="/login" onClick={() => setOpen(false)}>Get started</Link></Button>}
               <Button asChild variant="line" size="xl"><Link to="/ai-preview" onClick={() => setOpen(false)}><Sparkles /> Try AI hairstyle</Link></Button>
             </div>
           </SheetContent>

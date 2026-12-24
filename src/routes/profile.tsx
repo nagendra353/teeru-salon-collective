@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarCheck, CalendarDays, ChevronRight, Crown, MapPin, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { clientApiOrigin } from "@/lib/client-api";
 
 type Account = { email?: string; credits?: number; role?: string; full_name?: string | null; phone?: string | null; city?: string | null };
 type Booking = { id: string; reference: string; serviceName: string; bookingDate: string; bookingTime: string; status: string; priceMinor?: number; finalAmountMinor?: number | null };
@@ -8,8 +9,7 @@ type Booking = { id: string; reference: string; serviceName: string; bookingDate
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
 function ProfilePage() {
-  const api = (import.meta.env.VITE_LOCAL_API_URL as string | undefined)
-    ?? ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
+  const api = clientApiOrigin();
   const [account, setAccount] = useState<Account | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");

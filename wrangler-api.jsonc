@@ -4,6 +4,7 @@
   "main": "src/api-worker-entry.ts",
   "compatibility_date": "2026-12-06",
   "compatibility_flags": ["nodejs_compat"],
+  "dev": { "enable_containers": false },
   "workers_dev": true,
   "d1_databases": [
     {
