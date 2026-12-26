@@ -1,6 +1,10 @@
 # TEERU Salon Collective
 TEERU is a Hyderabad salon discovery and booking prototype with hairstyle previews and demo loyalty rewards.
 
+## Intern handoff
+
+Start with [`docs/INTERN_HANDOFF.md`](docs/INTERN_HANDOFF.md). It maps the repository paths, local commands, Cloudflare configuration, migration rules, and current verification status. The main implementation folders are `src/routes`, `src/components`, `src/lib`, `server/routes`, `migrations`, and `e2e`.
+
 Build a polished, premium, mobile-first website for TEERU, a Hyderabad salon discovery and booking marketplace. This should be a complete, coherent customer-facing website, not a generic template.
 
 PRODUCT PURPOSE
@@ -10,7 +14,7 @@ BRAND / ART DIRECTION
 Create a distinctive luxury beauty-tech identity. Use a rich palette: deep midnight plum / near-black espresso backgrounds, warm champagne gold, muted bronze/copper accents, and ivory text/surfaces. Avoid cheap bright gradients, generic purple SaaS styling, excessive glassmorphism, and clutter. Use elegant editorial typography (high-contrast serif for key headlines paired with a clean modern sans-serif for UI). Strong whitespace, refined borders, soft shadows, premium photography, carefully controlled gold highlights. Make it feel like a high-end salon editorial brand with modern technology underneath.
 
 LANDING PAGE
-- Premium cinematic hero with a strong headline such as “Your look. Your salon. Your time.” and clear CTAs “Explore salons” and “Try AI hairstyle”.
+- Premium cinematic hero with a strong headline such as "Your look. Your salon. Your time." and clear CTAs "Explore salons" and "Try AI hairstyle".
 - Include a tasteful 3D-inspired visual composition / floating image cards / layered salon imagery with subtle parallax, depth, and Framer Motion transitions. Use restrained motion: reveal-on-scroll, gentle hover lift, smooth page transitions, animated accents. Respect prefers-reduced-motion and keep performance/mobile usability strong.
 - Trust/value strip, popular localities, featured salons, service categories, how it works, AI preview feature section, loyalty programme teaser, testimonials, and polished footer.
 - Make navigation responsive with mobile menu and clear booking/AI preview entry points.
@@ -18,7 +22,7 @@ LANDING PAGE
 SALON DISCOVERY
 - Area/locality-based salon browsing for Hyderabad. Include working locality filters/search for Gachibowli, Tellapur, Kondapur, Nallagandla, Financial District, Madhapur and nearby areas.
 - Search by salon name/locality and filter by service category, gender served (men/women/unisex/kids), rating, and price range.
-- Attractive salon cards with image, name, locality, rating, review count, starting price, tags, opening hours and “View details” / “Book now”.
+- Attractive salon cards with image, name, locality, rating, review count, starting price, tags, opening hours and "View details" / "Book now".
 - Seed realistic DEMO salon data and clearly keep it as sample content; do not invent claims of real partnerships.
 
 SALON DETAIL + BOOKING
@@ -33,7 +37,7 @@ AI HAIRSTYLE PREVIEW
 - Include privacy messaging: photo is used for preview; no permanent storage unless explicitly implemented.
 
 LOYALTY
-- Create “Teeru Privé” loyalty card / rewards area for repeat customers. Show points balance, tier progress (e.g. Silver / Gold / Black), rewards, visit history sample data and redemption interface. Clearly mark seeded values as demo. Include a join/register interaction and explain how points are earned, without promising actual rewards fulfilment until backend exists.
+- Create "Teeru Priv�" loyalty card / rewards area for repeat customers. Show points balance, tier progress (e.g. Silver / Gold / Black), rewards, visit history sample data and redemption interface. Clearly mark seeded values as demo. Include a join/register interaction and explain how points are earned, without promising actual rewards fulfilment until backend exists.
 
 QUALITY / IMPLEMENTATION
 - Build using the default Lovable full-stack TypeScript stack, React, Tailwind and shadcn/ui as appropriate. Use reusable components and clean architecture.
@@ -46,7 +50,7 @@ QUALITY / IMPLEMENTATION
 - Prioritise visual quality and a working front-end prototype over fake backend functionality.
 
 DELIVERABLE
-A finished, cohesive TEERU website prototype with home, salon discovery, salon details, booking flow, AI hairstyle preview for men/women/kids, and Teeru Privé loyalty experience.
+A finished, cohesive TEERU website prototype with home, salon discovery, salon details, booking flow, AI hairstyle preview for men/women/kids, and Teeru Priv� loyalty experience.
 
 This project was built with [Lovable](https://lovable.dev).
 
@@ -60,7 +64,7 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Prefer working locally? You need Node.js and npm - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
 git clone <this-repository-url>
@@ -68,3 +72,4 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
