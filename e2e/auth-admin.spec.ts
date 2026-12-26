@@ -14,7 +14,7 @@ test("customer signup reaches profile and preserves details", async ({ page }) =
   await page.locator("#phone").fill(phone);
   await page.locator("#city").fill("Hyderabad");
   await page.locator("#password").fill(password);
-  await page.locator("form button").first().click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/salons|\/profile/, { timeout: 15000 });
   await page.goto("/profile");
   await expect(page.locator("input[value=\"E2E Customer\"]")).toBeVisible();
@@ -23,4 +23,5 @@ test("admin routes reject unauthenticated access", async ({ page }) => {
   await page.goto("/admin/dashboard");
   await expect(page).toHaveURL(/login/);
 });
+
 
