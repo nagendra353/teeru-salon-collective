@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { CalendarDays, Clock3, IndianRupee, Wallet } from "lucide-react";
+import { clientApiOrigin } from "@/lib/client-api";
 
 export const Route = createFileRoute("/owner/dashboard")({ component: OwnerDashboard });
 type Booking = { id:string; reference:string; customerUserId:string; customerEmail?:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string; stylistName?:string };
 type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string};
-const api = import.meta.env.VITE_LOCAL_API_URL ?? import.meta.env.VITE_AUTH_API_URL ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
 const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
 const pending = (b:Booking) => ["requested","pending"].includes(b.status);
-const total = (rows:Booking[]) => rows.some(b=>!Number.isFinite(b.finalAmountMinor ?? b.priceMinor)) ? "—" :
-  "₹" + (rows.reduce((sum,b)=>sum+(b.finalAmountMinor ?? b.priceMinor),0)/100).toLocaleString("en-IN");
+const total = (rows:Booking[]) => rows.some(b=>!Number.isFinite(b.finalAmountMinor ?? b.priceMinor)) ? "-" :
+  "?" + (rows.reduce((sum,b)=>sum+(b.finalAmountMinor ?? b.priceMinor),0)/100).toLocaleString("en-IN");
 const tabs = ["All","Pending","Confirmed","Completed","Closed"];
 function matches(b:Booking,t:string) {
   if(t==="All") return true;
@@ -36,6 +36,7 @@ function OwnerDashboard(){
     let active=true;
     setNow(Date.now());
     const timer=setInterval(()=>setNow(Date.now()),60000);
+    const api = clientApiOrigin();
     fetch(api+"/api/teeru/owner/salon",{credentials:"include"}).then(async r=>{
       if(r.status===401||r.status===403){ window.location.href="/owner/login"; return; }
       if(!r.ok) throw Error();
@@ -44,7 +45,7 @@ function OwnerDashboard(){
       setSalon(s);
       const id=s?.branchId || s?.branch_id;
       if(id){setBranch(id);await load(id);}
-    }).catch(()=>{if(active)setProfileError("Couldn’t load your salon. Check your owner sign-in.")})
+    }).catch(()=>{if(active)setProfileError("Couldn't load your salon. Check your owner sign-in.")})
       .finally(()=>{if(active)setBusy(false)});
     return ()=>{active=false;clearInterval(timer)};
   },[]);
@@ -52,7 +53,7 @@ function OwnerDashboard(){
     if(!id.trim())return;
     setBusy(true);setError("");
     try{
-      const r=await fetch(api+"/api/teeru/bookings?branchId="+encodeURIComponent(id.trim()),{credentials:"include",cache:"no-store"});
+      const r=await fetch(clientApiOrigin()+"/api/teeru/bookings?branchId="+encodeURIComponent(id.trim()),{credentials:"include",cache:"no-store"});
       const data=await r.json();
       if(!r.ok || !Array.isArray(data.bookings))throw Error(data.error || "Bookings unavailable.");
       setRows(data.bookings);
@@ -64,7 +65,7 @@ function OwnerDashboard(){
     const completionCode=status==="completed"?actionText.trim():undefined;
     const reason=["declined","no_show"].includes(status)?actionText.trim():undefined;
     try{
-      const r=await fetch(api+"/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode,reason})});
+      const r=await fetch(clientApiOrigin()+"/api/teeru/bookings/"+encodeURIComponent(b.id)+"/status",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({status,completionCode,reason})});
       const data=await r.json();
       if(!r.ok)throw Error(data.error || "Update failed.");
       setAction(null); setActionText("");
@@ -75,7 +76,7 @@ function OwnerDashboard(){
   const all=rows??[];
   const visits=all.filter(b=>b.bookingDate===today&&!matches(b,"Closed"));
   const cards=[
-    {title:"Today’s bookings",value:visits.length,Icon:CalendarDays},
+    {title:"Today's bookings",value:visits.length,Icon:CalendarDays},
     {title:"Pending requests",value:all.filter(pending).length,Icon:Clock3},
     {title:"Expected today",value:total(visits.filter(b=>["confirmed","arrived","completed"].includes(b.status))),Icon:IndianRupee},
     {title:"Completed revenue",value:total(all.filter(b=>b.status==="completed")),Icon:Wallet}
@@ -93,13 +94,13 @@ function OwnerDashboard(){
   const field="min-w-0 rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary";
   return <section className="mx-auto min-h-screen max-w-7xl px-5 py-10 md:px-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <div><p className="eyebrow">Salon workspace</p><h1 className="mt-3 break-words text-4xl md:text-5xl">Orders{salon && " · "+salon.name}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{salon?.city} {salon && "· "}<span className={salon?.status==="approved"?"text-emerald-300":"text-primary"}>{salon?.status==="approved"?"● Approved":salon?.status}</span></p></div>
-      <Link to="/owner/onboarding" className="chip">Edit salon profile ↗</Link>
+      <div><p className="eyebrow">Salon workspace</p><h1 className="mt-3 break-words text-4xl md:text-5xl">Orders{salon && " � "+salon.name}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{salon?.city} {salon && "� "}<span className={salon?.status==="approved"?"text-emerald-300":"text-primary"}>{salon?.status==="approved"?"? Approved":salon?.status}</span></p></div>
+      <Link to="/owner/onboarding" className="chip">Edit salon profile ?</Link>
     </div>
     {profileError && <p role="alert">{profileError} <Link className="underline" to="/owner/login">Owner login</Link></p>}
-    <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"—"}</p></div>)}</div>
-    <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted-foreground">Appointments for your approved salon</span><button disabled={busy||!branch.trim()} onClick={()=>void load(branch)} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading…":"Refresh bookings"}</button></div>
+    <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"-"}</p></div>)}</div>
+    <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted-foreground">Appointments for your approved salon</span><button disabled={busy||!branch.trim()} onClick={()=>void load(branch)} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading.":"Refresh bookings"}</button></div>
     {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
     <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
       <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>
@@ -108,12 +109,12 @@ function OwnerDashboard(){
       <button className="chip" onClick={()=>{setDay(day===today?"":today);setPage(1)}}>{day===today?"All dates":"Today"}</button>
     </div>
     <div className="my-5 flex flex-wrap gap-2">{tabs.map(t=><button className="chip" key={t} aria-pressed={tab===t} data-active={tab===t} onClick={()=>{setTab(t);setPage(1)}}>{t}{rows && " ("+base.filter(b=>matches(b,t)).length+")"}</button>)}</div>
-    {rows && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"><span>{viewMode==="week"?"Weekly timeline":"Daily timeline"} · {visible.length} appointment{visible.length===1?"":"s"}</span><span>Showing {visible.length ? ((currentPage-1)*pageSize+1)+"–"+Math.min(currentPage*pageSize,visible.length) : "0"} of {visible.length}</span></div>}
-    {!visible.length && <p role="status" className="surface p-8 text-center text-muted-foreground">{busy?"Loading workspace…":!rows?"Load your branch to view appointments.":all.length?"No bookings match these filters.":"No bookings for this branch yet."}</p>}
+    {rows && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"><span>{viewMode==="week"?"Weekly timeline":"Daily timeline"} � {visible.length} appointment{visible.length===1?"":"s"}</span><span>Showing {visible.length ? ((currentPage-1)*pageSize+1)+"-"+Math.min(currentPage*pageSize,visible.length) : "0"} of {visible.length}</span></div>}
+    {!visible.length && <p role="status" className="surface p-8 text-center text-muted-foreground">{busy?"Loading workspace.":!rows?"Load your branch to view appointments.":all.length?"No bookings match these filters.":"No bookings for this branch yet."}</p>}
     {paged.map(b=><article key={b.id} className="surface mb-3 grid items-center gap-4 p-5 md:grid-cols-[9rem_1fr_auto]">
       <div><p className="font-display text-3xl text-primary">{b.bookingTime}</p><p className="text-sm">{b.bookingDate===today?"Today":b.bookingDate}</p></div>
       <div className="min-w-0 break-words"><div className="flex flex-wrap items-center gap-3"><strong>{b.serviceName}</strong><span className="rounded-full border border-border px-3 py-1 text-xs capitalize">{pending(b)?"Pending":b.status.replace("_"," ")}</span></div>
-      <p className="mt-2 text-sm">{b.reference} · {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer {b.customerEmail || b.customerUserId}{b.customerEmail && <span className="block text-[11px] text-muted-foreground">ID {b.customerUserId}</span>}{(b.stylistName||b.stylistId) && " · Staff "+(b.stylistName||b.stylistId)}</p>
+      <p className="mt-2 text-sm">{b.reference} � {total([b])}</p><p className="mt-1 text-xs text-muted-foreground">Customer {b.customerEmail || b.customerUserId}{b.customerEmail && <span className="block text-[11px] text-muted-foreground">ID {b.customerUserId}</span>}{(b.stylistName||b.stylistId) && " � Staff "+(b.stylistName||b.stylistId)}</p>
       {pending(b)&&b.createdAt&&now-Date.parse(b.createdAt)>1800000&&<p className="mt-2 text-sm text-primary">Waiting over 30 minutes</p>}</div>
       <div className="flex flex-wrap gap-2">{(pending(b)?[["confirmed","Accept"],["declined","Decline"]]:b.status==="confirmed"?[["completed","Complete"],["no_show","No show"]]:[]).map(([status,label],i)=><button key={status} disabled={busy} className="chip" data-active={i===0} onClick={()=>{setAction({booking:b,status});setActionText("")}}>{label}</button>)}</div>
     </article>)}
@@ -121,10 +122,11 @@ function OwnerDashboard(){
     {action && <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/75 p-5 backdrop-blur-sm" role="presentation" onClick={()=>{if(!busy)setAction(null)}}>
       <div className="surface w-full max-w-md p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="booking-action-title" onClick={e=>e.stopPropagation()}>
         <h2 id="booking-action-title" className="font-display text-3xl">{action.status === "confirmed" ? "Accept booking" : action.status === "completed" ? "Complete booking" : action.status === "declined" ? "Decline booking" : "Mark no-show"}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{action.booking.reference} · {action.booking.serviceName} · {action.booking.bookingDate} at {action.booking.bookingTime}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{action.booking.reference} � {action.booking.serviceName} � {action.booking.bookingDate} at {action.booking.bookingTime}</p>
         {action.status === "completed" ? <label className="mt-5 block text-sm">Customer completion code<input autoFocus required value={actionText} onChange={e=>setActionText(e.target.value)} className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3" placeholder="Enter code" /></label> : action.status !== "confirmed" ? <label className="mt-5 block text-sm">Reason <span className="text-muted-foreground">(optional)</span><textarea autoFocus value={actionText} onChange={e=>setActionText(e.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-border bg-background px-4 py-3" placeholder="Add a note for the customer" /></label> : <p className="mt-5 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm">The customer will be notified of this decision.</p>}
-        <div className="mt-6 flex justify-end gap-3"><button type="button" className="chip" disabled={busy} onClick={()=>setAction(null)}>Cancel</button><button type="button" className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60" disabled={busy || (action.status === "completed" && !actionText.trim())} onClick={()=>void change(action.booking,action.status)}>{busy?"Saving…":"Confirm"}</button></div>
+        <div className="mt-6 flex justify-end gap-3"><button type="button" className="chip" disabled={busy} onClick={()=>setAction(null)}>Cancel</button><button type="button" className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60" disabled={busy || (action.status === "completed" && !actionText.trim())} onClick={()=>void change(action.booking,action.status)}>{busy?"Saving.":"Confirm"}</button></div>
       </div>
     </div>}
   </section>;
 }
+

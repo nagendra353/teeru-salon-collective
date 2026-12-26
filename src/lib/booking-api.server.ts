@@ -23,7 +23,7 @@ export const bookingWriteError = (error: unknown) => {
 };
 
 async function memberFor(db: D1Database, userId: string, branchId: string) {
-  return db.prepare("SELECT m.role,m.business_id,m.branch_id FROM members m JOIN branches b ON b.id=? AND b.business_id=m.business_id WHERE m.user_id=? AND (m.branch_id IS NULL OR m.branch_id=?) AND b.status='approved' LIMIT 1").bind(branchId, userId, branchId).first<{role:string;business_id:string;branch_id:string|null}>();
+  return db.prepare("SELECT COALESCE(m.role,'owner') AS role,b.business_id,m.branch_id FROM branches b LEFT JOIN members m ON m.business_id=b.business_id AND m.user_id=? AND (m.branch_id IS NULL OR m.branch_id=b.id) WHERE b.id=? AND b.status='approved' AND (m.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM businesses owner_business WHERE owner_business.id=b.business_id AND owner_business.owner_user_id=?)) LIMIT 1").bind(userId, branchId, userId).first<{role:string;business_id:string;branch_id:string|null}>();
 }
 async function event(db: D1Database, bookingId: string, fromStatus: string|null, toStatus: string, actorType: string, actorId: string, reason: string|null) {
   await db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),bookingId,fromStatus,toStatus,actorType,actorId,reason,nowIso()).run();
@@ -107,3 +107,4 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   }
   return null;
 }
+
