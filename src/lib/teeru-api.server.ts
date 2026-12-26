@@ -268,7 +268,7 @@ async function handleBilling(request: Request, env: TeeruWorkerEnv, db: D1Databa
   return null;
 }
 
-export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Promise<Response | null> {
+async function handleTeeruApiCore(request: Request, env?: TeeruWorkerEnv): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/teeru/")) return null;
   const path = url.pathname;
@@ -628,4 +628,34 @@ const billing = await handleBilling(request, actualEnv, db, path);    if (billin
     }
   }
   return json({ error: "Not found." }, 404);
+}
+
+const corsOrigin = (request: Request) => {
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) return origin;
+  } catch { /* ignore malformed origins */ }
+  return origin === "https://teeru-salon-collective.gullapudinagendra.workers.dev" ? origin : null;
+};
+
+export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Promise<Response | null> {
+  const origin = corsOrigin(request);
+  if (request.method === "OPTIONS" && origin) {
+    return new Response(null, { status: 204, headers: {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Allow-Headers": "content-type",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+      "Vary": "Origin",
+    } });
+  }
+  const response = await handleTeeruApiCore(request, env);
+  if (!response || !origin) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Access-Control-Allow-Origin", origin);
+  headers.set("Access-Control-Allow-Credentials", "true");
+  headers.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
