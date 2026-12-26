@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { clientApiOrigin } from "../../lib/client-api";
 
 export const Route = createFileRoute("/owner/pending")({ component: OwnerPending });
 function OwnerPending() {
-  const api = (import.meta.env.VITE_LOCAL_API_URL as string | undefined) ?? ((import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev");
+  const api = clientApiOrigin();
   const navigate = useNavigate();
   const [salon, setSalon] = useState<any>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
   useEffect(() => { fetch(api + "/api/teeru/owner/salon", { credentials: "include" }).then(async (r) => { const p = await r.json(); if (r.status === 401 || r.status === 403) { navigate({ to: "/owner/login" }); return; } if (!r.ok) throw new Error(p.error); setSalon(p.salon); }).catch((e) => setError(e.message)).finally(() => setLoading(false)); }, []);
