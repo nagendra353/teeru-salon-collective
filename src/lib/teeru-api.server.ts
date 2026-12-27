@@ -328,9 +328,13 @@ const db = getDb(actualEnv);
     }
     if (path === "/api/teeru/admin/owner/ai-credits" && request.method === "POST") {
       const admin = await currentUser(request, db); if (!admin || admin.role !== "admin") return json({ error: "Admin access required." }, 403);
-      const body = await readJson(request, 16_000); const businessId = typeof body.businessId === "string" ? body.businessId : ""; const delta = Number(body.delta); const note = typeof body.note === "string" ? body.note.trim() : "";
-      if (!businessId || !Number.isInteger(delta) || delta <= 0 || delta > 10000 || !note) return json({ error: "businessId, positive delta and allocation note are required." }, 400);
-      const business = await db.prepare("SELECT id FROM businesses WHERE id=? LIMIT 1").bind(businessId).first(); if (!business) return json({ error: "Business not found." }, 404);
+      const body = await readJson(request, 16_000); let businessId = typeof body.businessId === "string" ? body.businessId : ""; const ownerUserId = typeof body.ownerUserId === "string" ? body.ownerUserId : ""; const delta = Number(body.delta); const note = typeof body.note === "string" ? body.note.trim() : "";
+      if (!businessId && ownerUserId) { const owned = await db.prepare("SELECT id FROM businesses WHERE owner_user_id=? LIMIT 1").bind(ownerUserId).first<{id:string}>(); businessId = owned?.id ?? ""; }
+      if (!businessId || !Number.isInteger(delta) || delta <= 0 || delta > 10000 || !note) return json({ error: "businessId or ownerUserId, positive delta and allocation note are required." }, 400);
+      let business = await db.prepare("SELECT id FROM businesses WHERE id=? LIMIT 1").bind(businessId).first<{id:string}>();
+      if (!business) business = await db.prepare("SELECT id FROM businesses WHERE owner_user_id=? LIMIT 1").bind(businessId).first<{id:string}>();
+      if (!business) return json({ error: "Business not found." }, 404);
+      businessId = business.id;
       const id = crypto.randomUUID(); await db.prepare("INSERT OR IGNORE INTO owner_ai_wallets(business_id) VALUES(?)").bind(businessId).run();
       await db.batch([db.prepare("UPDATE owner_ai_wallets SET balance=balance+?,updated_at=? WHERE business_id=?").bind(delta, nowIso(), businessId), db.prepare("INSERT INTO owner_ai_credit_ledger(id,business_id,delta,reason,note,actor_user_id) VALUES(?,?,?,'admin_allocation',?,?)").bind(id,businessId,delta,note,admin.id)]);
       return json({ allocated: delta, businessId });

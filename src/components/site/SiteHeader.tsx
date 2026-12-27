@@ -77,6 +77,7 @@ function OwnerHeader() {
   const [open, setOpen] = useState(false);
   const links = <>
     <Link to="/owner/dashboard" activeProps={{className:"text-primary"}}>Orders</Link>
+    <Link to="/owner/sales" activeProps={{className:"text-primary"}}>Sales</Link>
     <Link to="/owner/onboarding" activeProps={{className:"text-primary"}}>Salon listing</Link>
     <Link to="/owner/pending" activeProps={{className:"text-primary"}}>Approval status</Link>
   </>;

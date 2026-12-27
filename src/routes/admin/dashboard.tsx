@@ -66,6 +66,7 @@ function AdminDashboard() {
     { title: "Admin operations", description: "Review salons, account lists, decisions and audit details.", to: "/admin/operations", icon: ShieldCheck, accent: "Protected workspace" },
     { title: "Salon approvals", description: "Review pending salons and manage approval decisions.", to: "/admin/salons", icon: Building2, accent: salons.length + " pending" },
     { title: "Customers", description: "View registered customer accounts and account activity.", to: "/admin/customers", icon: Users, accent: customers.length + " accounts" },
+    { title: "Owner AI credits", description: "Allocate manually reconciled image credits with an audit note.", to: "/admin/credits", icon: ShieldCheck, accent: "Credit control" },
     { title: "Home page", description: "Return to the public Teeru experience.", to: "/", icon: Home, accent: "Public site" },
   ];
 

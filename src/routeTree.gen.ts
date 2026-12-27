@@ -21,6 +21,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ReferRouteImport } from './routes/refer'
 import { Route as SalonRouteImport } from './routes/salon'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminCreditsRouteImport } from './routes/admin.credits'
 import { Route as AdminCustomersRouteImport } from './routes/admin/customers'
 import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
@@ -35,6 +36,7 @@ import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
 import { Route as OwnerLoginRouteImport } from './routes/owner.login'
 import { Route as OwnerOnboardingRouteImport } from './routes/owner/onboarding'
 import { Route as OwnerPendingRouteImport } from './routes/owner/pending'
+import { Route as OwnerSalesRouteImport } from './routes/owner.sales'
 import { Route as OwnerSignupRouteImport } from './routes/owner.signup'
 import { Route as SalonsIndexRouteImport } from './routes/salons.index'
 import { Route as SalonsSalonIdRouteImport } from './routes/salons.$salonId'
@@ -103,6 +105,11 @@ const SalonRoute = SalonRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCreditsRoute = AdminCreditsRouteImport.update({
+  id: '/admin/credits',
+  path: '/admin/credits',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminCustomersRoute = AdminCustomersRouteImport.update({
@@ -175,6 +182,11 @@ const OwnerPendingRoute = OwnerPendingRouteImport.update({
   path: '/pending',
   getParentRoute: () => OwnerRoute,
 } as any)
+const OwnerSalesRoute = OwnerSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => OwnerRoute,
+} as any)
 const OwnerSignupRoute = OwnerSignupRouteImport.update({
   id: '/signup',
   path: '/signup',
@@ -233,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/refer': typeof ReferRoute
   '/salon': typeof SalonRoute
+  '/admin/credits': typeof AdminCreditsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/login': typeof AdminLoginRoute
@@ -246,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/owner/login': typeof OwnerLoginRoute
   '/owner/onboarding': typeof OwnerOnboardingRoute
   '/owner/pending': typeof OwnerPendingRoute
+  '/owner/sales': typeof OwnerSalesRoute
   '/owner/signup': typeof OwnerSignupRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
   '/admin/': typeof AdminIndexRoute
@@ -269,6 +283,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/refer': typeof ReferRoute
   '/salon': typeof SalonRoute
+  '/admin/credits': typeof AdminCreditsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/login': typeof AdminLoginRoute
@@ -282,6 +297,7 @@ export interface FileRoutesByTo {
   '/owner/login': typeof OwnerLoginRoute
   '/owner/onboarding': typeof OwnerOnboardingRoute
   '/owner/pending': typeof OwnerPendingRoute
+  '/owner/sales': typeof OwnerSalesRoute
   '/owner/signup': typeof OwnerSignupRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
   '/admin': typeof AdminIndexRoute
@@ -307,6 +323,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/refer': typeof ReferRoute
   '/salon': typeof SalonRoute
+  '/admin/credits': typeof AdminCreditsRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/login': typeof AdminLoginRoute
@@ -320,6 +337,7 @@ export interface FileRoutesById {
   '/owner/login': typeof OwnerLoginRoute
   '/owner/onboarding': typeof OwnerOnboardingRoute
   '/owner/pending': typeof OwnerPendingRoute
+  '/owner/sales': typeof OwnerSalesRoute
   '/owner/signup': typeof OwnerSignupRoute
   '/salons/$salonId': typeof SalonsSalonIdRoute
   '/admin/': typeof AdminIndexRoute
@@ -346,6 +364,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/refer'
     | '/salon'
+    | '/admin/credits'
     | '/admin/customers'
     | '/admin/dashboard'
     | '/admin/login'
@@ -359,6 +378,7 @@ export interface FileRouteTypes {
     | '/owner/login'
     | '/owner/onboarding'
     | '/owner/pending'
+    | '/owner/sales'
     | '/owner/signup'
     | '/salons/$salonId'
     | '/admin/'
@@ -382,6 +402,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/refer'
     | '/salon'
+    | '/admin/credits'
     | '/admin/customers'
     | '/admin/dashboard'
     | '/admin/login'
@@ -395,6 +416,7 @@ export interface FileRouteTypes {
     | '/owner/login'
     | '/owner/onboarding'
     | '/owner/pending'
+    | '/owner/sales'
     | '/owner/signup'
     | '/salons/$salonId'
     | '/admin'
@@ -419,6 +441,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/refer'
     | '/salon'
+    | '/admin/credits'
     | '/admin/customers'
     | '/admin/dashboard'
     | '/admin/login'
@@ -432,6 +455,7 @@ export interface FileRouteTypes {
     | '/owner/login'
     | '/owner/onboarding'
     | '/owner/pending'
+    | '/owner/sales'
     | '/owner/signup'
     | '/salons/$salonId'
     | '/admin/'
@@ -457,6 +481,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   ReferRoute: typeof ReferRoute
   SalonRoute: typeof SalonRoute
+  AdminCreditsRoute: typeof AdminCreditsRoute
   AdminCustomersRoute: typeof AdminCustomersRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminLoginRoute: typeof AdminLoginRoute
@@ -561,6 +586,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/credits': {
+      id: '/admin/credits'
+      path: '/admin/credits'
+      fullPath: '/admin/credits'
+      preLoaderRoute: typeof AdminCreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/customers': {
       id: '/admin/customers'
       path: '/admin/customers'
@@ -659,6 +691,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerPendingRouteImport
       parentRoute: typeof OwnerRoute
     }
+    '/owner/sales': {
+      id: '/owner/sales'
+      path: '/sales'
+      fullPath: '/owner/sales'
+      preLoaderRoute: typeof OwnerSalesRouteImport
+      parentRoute: typeof OwnerRoute
+    }
     '/owner/signup': {
       id: '/owner/signup'
       path: '/signup'
@@ -744,6 +783,7 @@ interface OwnerRouteChildren {
   OwnerLoginRoute: typeof OwnerLoginRoute
   OwnerOnboardingRoute: typeof OwnerOnboardingRoute
   OwnerPendingRoute: typeof OwnerPendingRoute
+  OwnerSalesRoute: typeof OwnerSalesRoute
   OwnerSignupRoute: typeof OwnerSignupRoute
   OwnerIndexRoute: typeof OwnerIndexRoute
 }
@@ -753,6 +793,7 @@ const OwnerRouteChildren: OwnerRouteChildren = {
   OwnerLoginRoute: OwnerLoginRoute,
   OwnerOnboardingRoute: OwnerOnboardingRoute,
   OwnerPendingRoute: OwnerPendingRoute,
+  OwnerSalesRoute: OwnerSalesRoute,
   OwnerSignupRoute: OwnerSignupRoute,
   OwnerIndexRoute: OwnerIndexRoute,
 }
@@ -771,6 +812,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   ReferRoute: ReferRoute,
   SalonRoute: SalonRoute,
+  AdminCreditsRoute: AdminCreditsRoute,
   AdminCustomersRoute: AdminCustomersRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminLoginRoute: AdminLoginRoute,

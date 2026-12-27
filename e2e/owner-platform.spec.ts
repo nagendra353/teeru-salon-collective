@@ -1,0 +1,18 @@
+import { test, expect } from "@playwright/test";
+
+test.describe("owner platform role boundaries", () => {
+  test("protects owner sales and admin credit screens", async ({ page }) => {
+    await page.goto("/owner/sales");
+    await expect(page).toHaveURL(/\/owner\/login/);
+    await page.goto("/admin/credits");
+    await expect(page).toHaveURL(/\/admin\/login/);
+  });
+
+  test("public route does not expose private sales endpoints", async ({ request }) => {
+    const api = `http://127.0.0.1:${process.env.TEST_API_PORT ?? "8788"}`;
+    const sales = await request.get(`${api}/api/teeru/owner/sales`);
+    const credits = await request.get(`${api}/api/teeru/owner/ai-credits`);
+    expect([401, 403]).toContain(sales.status());
+    expect([401, 403]).toContain(credits.status());
+  });
+});
