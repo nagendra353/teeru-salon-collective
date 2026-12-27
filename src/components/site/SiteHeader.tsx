@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, LogOut, Menu, Sparkles, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { clientApiOrigin } from "@/lib/client-api";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -76,6 +76,7 @@ function AccountMenu({ role }: { role: string }) {
 function OwnerHeader() {
   const [open, setOpen] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(true);
   useEffect(() => { fetch(clientApiOrigin()+"/api/teeru/owner/salon", {credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>setApproved(d?.salon?.status === "approved")).catch(()=>undefined); }, []);
   const linkClass = "flex items-center rounded-xl px-4 py-3 text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary";
   const links = <>
@@ -87,7 +88,8 @@ function OwnerHeader() {
   return <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur md:fixed md:inset-y-0 md:left-0 md:w-64 md:border-b-0 md:border-r">
     <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 md:flex-col md:items-stretch md:gap-8 md:px-5 md:py-8">
       <Link to="/owner/dashboard" aria-label="Teeru owner home" className="font-display text-xl font-semibold tracking-[.28em] text-gold md:px-4">TEERU.</Link>
-      <nav aria-label="Salon owner" className="hidden flex-col gap-2 md:flex">{links}</nav>
+      <button type="button" aria-label={toolsOpen ? "Collapse owner tools" : "Expand owner tools"} onClick={()=>setToolsOpen(v=>!v)} className="hidden items-center justify-between rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/60 hover:text-primary md:flex"><span>Owner tools</span>{toolsOpen?<PanelLeftClose className="size-4"/>:<PanelLeftOpen className="size-4"/>}</button>
+      {toolsOpen && <nav aria-label="Salon owner" className="hidden flex-col gap-2 md:flex">{links}</nav>}
       <Link to="/owner/pending" className="ml-auto rounded-full border border-primary/40 px-4 py-2 text-xs text-primary md:mt-auto md:text-center">Preview listing</Link>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild><button aria-label="Owner menu" className="md:hidden"><Menu /></button></SheetTrigger>
