@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarDays, Clock3, IndianRupee, Wallet } from "lucide-react";
+import { CalendarDays, Clock3, IndianRupee, Wallet, LogOut, MapPin } from "lucide-react";
 import { clientApiOrigin } from "@/lib/client-api";
 
 export const Route = createFileRoute("/owner/dashboard")({ component: OwnerDashboard });
 type Booking = { id:string; reference:string; customerUserId:string; customerEmail?:string; serviceName:string; bookingDate:string; bookingTime:string; status:string; priceMinor:number; finalAmountMinor?:number|null; createdAt?:string; stylistId?:string; stylistName?:string };
-type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string};
+type Salon = {name:string; city:string; status:string; branchId?:string; branch_id?:string; location_url?:string; is_live?:number};
 const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
 const pending = (b:Booking) => ["requested","pending"].includes(b.status);
 const total = (rows:Booking[]) => rows.some(b=>!Number.isFinite(b.finalAmountMinor ?? b.priceMinor)) ? "-" :
@@ -32,6 +32,9 @@ function OwnerDashboard(){
   const [page,setPage]=useState(1);
   const [action,setAction]=useState<{booking:Booking;status:string}|null>(null);
   const [actionText,setActionText]=useState("");
+  const [locationUrl,setLocationUrl]=useState("");
+  const [isLive,setIsLive]=useState(false);
+  const [settingsBusy,setSettingsBusy]=useState(false);
   useEffect(()=>{
     let active=true;
     setNow(Date.now());
@@ -43,12 +46,18 @@ function OwnerDashboard(){
       const {salon:s}=await r.json();
       if(!active)return;
       setSalon(s);
+      setLocationUrl(s?.location_url ?? ""); setIsLive(Boolean(s?.is_live));
       const id=s?.branchId || s?.branch_id;
       if(id){setBranch(id);await load(id);}
     }).catch(()=>{if(active)setProfileError("Couldn't load your salon. Check your owner sign-in.")})
       .finally(()=>{if(active)setBusy(false)});
     return ()=>{active=false;clearInterval(timer)};
   },[]);
+  async function saveSettings(next:{locationUrl?:string;isLive?:boolean}){
+    setSettingsBusy(true);setError("");
+    try{const r=await fetch(clientApiOrigin()+"/api/teeru/owner/salon",{method:"PATCH",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({locationUrl:next.locationUrl ?? locationUrl,isLive:next.isLive ?? isLive})});const data=await r.json();if(!r.ok)throw Error(data.error||"Could not save salon settings.");setLocationUrl(data.locationUrl);setIsLive(data.isLive);setSalon(s=>s?{...s,location_url:data.locationUrl,is_live:data.isLive?1:0}:s);}catch(e){setError(String(e))}finally{setSettingsBusy(false)}
+  }
+  async function logout(){await fetch(clientApiOrigin()+"/api/teeru/auth/logout",{method:"POST",credentials:"include"});window.location.href="/owner/login";}
   async function load(id:string){
     if(!id.trim())return;
     setBusy(true);setError("");
@@ -96,12 +105,13 @@ function OwnerDashboard(){
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="eyebrow">Salon workspace</p><h1 className="mt-3 break-words text-4xl md:text-5xl">Orders{salon && " � "+salon.name}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{salon?.city} {salon && "� "}<span className={salon?.status==="approved"?"text-emerald-300":"text-primary"}>{salon?.status==="approved"?"? Approved":salon?.status}</span></p></div>
-      <Link to="/owner/onboarding" className="chip">Edit salon profile ?</Link>
+      <div className="flex flex-wrap gap-2"><Link to="/owner/onboarding" className="chip">Edit salon profile ?</Link><button type="button" className="chip" onClick={()=>void logout()}><LogOut className="mr-2 size-4"/>Log out</button></div>
     </div>
     {profileError && <p role="alert">{profileError} <Link className="underline" to="/owner/login">Owner login</Link></p>}
     <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"-"}</p></div>)}</div>
     <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted-foreground">Appointments for your approved salon</span><button disabled={busy||!branch.trim()} onClick={()=>void load(branch)} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading.":"Refresh bookings"}</button></div>
     {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
+    <section className="surface my-6 grid gap-4 p-5 md:grid-cols-[1fr_auto_auto] md:items-end"><label className="text-sm">Google Maps location URL<input aria-label="Salon location URL" value={locationUrl} onChange={e=>setLocationUrl(e.target.value)} placeholder="https://www.google.com/maps/..." className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3"/></label><button type="button" disabled={settingsBusy||!locationUrl.trim()} onClick={()=>void saveSettings({locationUrl})} className="chip"><MapPin className="mr-2 size-4"/>Save location</button><button type="button" disabled={settingsBusy} onClick={()=>void saveSettings({isLive:!isLive})} className={`rounded-full px-5 py-3 text-sm ${isLive?"bg-emerald-500/20 text-emerald-200":"border border-border text-muted-foreground"}`}>{isLive?"Salon live":"Salon offline"}</button><p className="text-xs text-muted-foreground md:col-span-3">Only live salons appear in customer discovery. Turn the salon offline for temporary closure.</p></section>
     <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
       <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>
       <input className={field} type="date" aria-label={viewMode==="day"?"Appointment date":"Week containing date"} value={day} onChange={e=>{setDay(e.target.value);setPage(1)}}/>

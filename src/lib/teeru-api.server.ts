@@ -282,7 +282,7 @@ const db = getDb(actualEnv);
         (SELECT json_group_array(json_object('day', h.day, 'is_open', h.is_open, 'opens_at', h.opens_at, 'closes_at', h.closes_at)) FROM business_hours h WHERE h.business_id=b.id) AS hours_json,
         (SELECT json_group_array(json_object('name', s.name, 'role', s.role, 'phone', s.phone)) FROM business_staff s WHERE s.business_id=b.id) AS staff_json,
         (SELECT json_group_array(json_object('id', sv.id, 'branch_id', sv.branch_id, 'name', sv.name, 'price_minor', sv.price_minor, 'duration_minutes', sv.duration_minutes)) FROM branches br JOIN services sv ON sv.branch_id=br.id AND sv.status='active' WHERE br.business_id=b.id) AS services_json
-       FROM businesses b LEFT JOIN branches br ON br.business_id=b.id LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' ORDER BY b.updated_at DESC`
+       FROM businesses b LEFT JOIN branches br ON br.business_id=b.id LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' AND COALESCE(p.is_live,1)=1 ORDER BY b.updated_at DESC`
     ).all<any>();
     const salons = (rows.results ?? []).map((row: any) => ({
       ...row,
@@ -295,19 +295,28 @@ const db = getDb(actualEnv);
   }
 
   // Owner salon profile API: server-backed onboarding data.
-  if (path === "/api/teeru/owner/salon" && (request.method === "GET" || request.method === "PUT")) {
+  if (path === "/api/teeru/owner/salon" && (request.method === "GET" || request.method === "PUT" || request.method === "PATCH")) {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
     const user = await currentUser(request, db);
     if (!user || (user.role !== "salon_owner" && user.role !== "admin")) return json({ error: "Salon owner access required." }, 403);
     let business = await db.prepare("SELECT id, name, status, rejection_reason, created_at, updated_at FROM businesses WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first<any>();
     if (request.method === "GET") {
       if (!business) return json({ salon: null });
-      const profile = await db.prepare("SELECT contact_phone,address,city,locality,pin_code,trade_licence,trade_licence_document,gstin,image_url,type,holidays_json,updated_at FROM business_profiles WHERE business_id=?").bind(business.id).first<any>();
+      const profile = await db.prepare("SELECT contact_phone,address,city,locality,pin_code,trade_licence,trade_licence_document,gstin,image_url,type,holidays_json,location_url,latitude,longitude,is_live,updated_at FROM business_profiles WHERE business_id=?").bind(business.id).first<any>();
       const hours = await db.prepare("SELECT day,is_open,opens_at,closes_at FROM business_hours WHERE business_id=? ORDER BY day").bind(business.id).all<any>();
       const staff = await db.prepare("SELECT id,name,role,phone,availability,profile_consent,photo_consent FROM business_staff WHERE business_id=? ORDER BY created_at").bind(business.id).all<any>();
       const branch = await db.prepare("SELECT id,locality FROM branches WHERE business_id=? ORDER BY created_at LIMIT 1").bind(business.id).first<any>();
       const services = branch ? await db.prepare("SELECT name,price_minor,duration_minutes FROM services WHERE branch_id=? AND status='active' ORDER BY created_at").bind(branch.id).all<any>() : { results: [] };
       return json({ salon: { ...business, ...(profile ?? {}), branchId: branch?.id ?? null, holidays: profile?.holidays_json ? JSON.parse(profile.holidays_json) : [], hours: hours.results ?? [], employees: (staff.results ?? []).map((s: any) => ({ ...s, profileConsent: Boolean(s.profile_consent), photoConsent: Boolean(s.photo_consent) })), services: (services.results ?? []).map((s: any) => ({ name: s.name, price: String((s.price_minor ?? 0) / 100), duration: String(s.duration_minutes ?? 30) })), locality: profile?.locality ?? branch?.locality ?? "" } });
+    }
+    if (request.method === "PATCH") {
+      if (!business) return json({ error: "Salon profile not found." }, 404);
+      const settings = await readJson(request, 16_000);
+      const locationUrl = typeof settings.locationUrl === "string" ? settings.locationUrl.trim() : "";
+      const isLive = settings.isLive === true ? 1 : 0;
+      if (locationUrl && !/^https:\/\/(www\.)?google\.[^/]+\/maps\//i.test(locationUrl)) return json({ error: "Use a valid Google Maps URL." }, 400);
+      await db.prepare("UPDATE business_profiles SET location_url=?,is_live=?,updated_at=? WHERE business_id=?").bind(locationUrl, isLive, nowIso(), business.id).run();
+      return json({ saved: true, locationUrl, isLive: Boolean(isLive) });
     }
     const body = await readJson(request, 10 * 1024 * 1024);
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -321,6 +330,10 @@ const db = getDb(actualEnv);
     const gstin = typeof body.gstin === "string" ? body.gstin.trim() : "";
     const imageUrl = typeof (body.coverImageUrl ?? body.imageUrl) === "string" ? String(body.coverImageUrl ?? body.imageUrl).trim() : "";
     const type = typeof body.type === "string" ? body.type.trim() : "";
+    const locationUrl = typeof body.locationUrl === "string" ? body.locationUrl.trim() : "";
+    const latitude = body.latitude === null || body.latitude === "" ? null : Number(body.latitude);
+    const longitude = body.longitude === null || body.longitude === "" ? null : Number(body.longitude);
+    const isLive = body.isLive === false || body.isLive === 0 ? 0 : 1;
     const holidayInput = Array.isArray(body.holidays) ? body.holidays : [];
     if (holidayInput.some((v: unknown) => typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.trim()) || Number.isNaN(Date.parse(v.trim() + "T00:00:00Z")))) return json({ error: "Use valid holiday dates in YYYY-MM-DD format." }, 400);
     const holidays = holidayInput.filter((v): v is string => typeof v === "string").map(v => v.trim()).slice(0, 50);
@@ -329,6 +342,8 @@ const db = getDb(actualEnv);
     const services = Array.isArray(body.services) ? body.services : [];
     if (name.length < 2 || name.length > 120 || !/^\+?[0-9 ()-]{7,24}$/.test(contactPhone) || address.length < 5 || address.length > 300 || city.length < 2 || city.length > 80 || locality.length < 2 || !/^\d{6}$/.test(pinCode) || !tradeLicence || !tradeLicenceDocument) return json({ error: "Enter valid shop, contact, address, city, locality, PIN, and trade licence details." }, 400);
     if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstin)) return json({ error: "Enter a valid GSTIN." }, 400);
+    if (locationUrl && !/^https:\/\/(www\.)?google\.[^/]+\/maps\//i.test(locationUrl)) return json({ error: "Use a valid Google Maps URL." }, 400);
+    if ((latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) || (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) return json({ error: "Enter valid map coordinates." }, 400);
     const validDays = new Set(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]);
     const normalizedHours = hours.filter((h: any) => h && validDays.has(h.day)).map((h: any) => ({ day: h.day, is_open: h.open ? 1 : 0, opens_at: h.open && /^\d{2}:\d{2}$/.test(h.from ?? "") ? h.from : null, closes_at: h.open && /^\d{2}:\d{2}$/.test(h.to ?? "") ? h.to : null }));
     if (normalizedHours.length !== 7 || normalizedHours.some((h: any) => h.is_open && (!h.opens_at || !h.closes_at))) return json({ error: "Provide opening hours for all seven days." }, 400);
@@ -338,7 +353,7 @@ const db = getDb(actualEnv);
     const time = nowIso();
     if (!business) { business = { id: crypto.randomUUID(), owner_user_id: user.id }; await db.prepare("INSERT INTO businesses(id,owner_user_id,name,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)").bind(business.id, user.id, name, time, time).run(); }
     await db.prepare("UPDATE businesses SET name=?,status=CASE WHEN status='approved' THEN 'approved' ELSE 'pending' END,rejection_reason=NULL,updated_at=? WHERE id=? AND owner_user_id=?").bind(name, time, business.id, user.id).run();
-    const statements: D1Statement[] = [db.prepare("INSERT INTO business_profiles(business_id,contact_phone,address,city,locality,pin_code,trade_licence,trade_licence_document,gstin,image_url,type,holidays_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET contact_phone=excluded.contact_phone,address=excluded.address,city=excluded.city,locality=excluded.locality,pin_code=excluded.pin_code,trade_licence=excluded.trade_licence,trade_licence_document=excluded.trade_licence_document,gstin=excluded.gstin,image_url=excluded.image_url,type=excluded.type,holidays_json=excluded.holidays_json,updated_at=excluded.updated_at").bind(business.id, contactPhone, address, city, locality, pinCode, tradeLicence, tradeLicenceDocument, gstin, imageUrl, type || "Unisex", JSON.stringify(holidays), time, time), db.prepare("DELETE FROM business_hours WHERE business_id=?").bind(business.id), ...normalizedHours.map((h: any) => db.prepare("INSERT INTO business_hours(business_id,day,is_open,opens_at,closes_at) VALUES(?,?,?,?,?)").bind(business.id, h.day, h.is_open, h.opens_at, h.closes_at)), db.prepare("DELETE FROM business_staff WHERE business_id=?").bind(business.id), ...normalizedStaff.map((e: any) => db.prepare("INSERT INTO business_staff(id,business_id,name,role,phone,availability,profile_consent,photo_consent,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(), business.id, e.name, e.role, e.phone, e.availability, e.profile_consent, e.photo_consent, time, time))];
+    const statements: D1Statement[] = [db.prepare("INSERT INTO business_profiles(business_id,contact_phone,address,city,locality,pin_code,trade_licence,trade_licence_document,gstin,image_url,type,holidays_json,location_url,latitude,longitude,is_live,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO UPDATE SET contact_phone=excluded.contact_phone,address=excluded.address,city=excluded.city,locality=excluded.locality,pin_code=excluded.pin_code,trade_licence=excluded.trade_licence,trade_licence_document=excluded.trade_licence_document,gstin=excluded.gstin,image_url=excluded.image_url,type=excluded.type,holidays_json=excluded.holidays_json,location_url=excluded.location_url,latitude=excluded.latitude,longitude=excluded.longitude,is_live=excluded.is_live,updated_at=excluded.updated_at").bind(business.id, contactPhone, address, city, locality, pinCode, tradeLicence, tradeLicenceDocument, gstin, imageUrl, type || "Unisex", JSON.stringify(holidays), locationUrl, latitude, longitude, isLive, time, time), db.prepare("DELETE FROM business_hours WHERE business_id=?").bind(business.id), ...normalizedHours.map((h: any) => db.prepare("INSERT INTO business_hours(business_id,day,is_open,opens_at,closes_at) VALUES(?,?,?,?,?)").bind(business.id, h.day, h.is_open, h.opens_at, h.closes_at)), db.prepare("DELETE FROM business_staff WHERE business_id=?").bind(business.id), ...normalizedStaff.map((e: any) => db.prepare("INSERT INTO business_staff(id,business_id,name,role,phone,availability,profile_consent,photo_consent,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(), business.id, e.name, e.role, e.phone, e.availability, e.profile_consent, e.photo_consent, time, time))];
     await db.batch(statements);
     const branchId = crypto.randomUUID();
     const existingBranch = await db.prepare("SELECT id FROM branches WHERE business_id=? ORDER BY created_at LIMIT 1").bind(business.id).first<any>();
