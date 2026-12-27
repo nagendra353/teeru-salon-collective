@@ -275,6 +275,69 @@ async function handleTeeruApiCore(request: Request, env?: TeeruWorkerEnv): Promi
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
 const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
 const db = getDb(actualEnv);
+
+  const ownerBusiness = async (user: SessionUser) => db.prepare("SELECT id,name,status FROM businesses WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first<{id:string;name:string;status:string}>();
+  const requireOwner = async () => {
+    const user = await currentUser(request, db);
+    if (!user || user.role !== "salon_owner") return { user: null, business: null, response: json({ error: "Salon owner access required." }, 403) };
+    const business = await ownerBusiness(user);
+    if (!business) return { user: null, business: null, response: json({ error: "Salon profile not found." }, 404) };
+    return { user, business, response: null };
+  };
+  const ownerPlatform = async (): Promise<Response | null> => {
+    if (!path.startsWith("/api/teeru/owner/") && !path.startsWith("/api/teeru/admin/owner/")) return null;
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    if (path === "/api/teeru/owner/branches" && request.method === "GET") {
+      const access = await requireOwner(); if (access.response) return access.response;
+      const rows = await db.prepare("SELECT id,name,address,locality,phone,hours,status,created_at AS createdAt FROM branches WHERE business_id=? ORDER BY created_at").bind(access.business!.id).all();
+      return json({ branches: rows.results ?? [] });
+    }
+    if (path === "/api/teeru/owner/branches" && request.method === "POST") {
+      const access = await requireOwner(); if (access.response) return access.response;
+      const body = await readJson(request, 32_000);
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const address = typeof body.address === "string" ? body.address.trim() : "";
+      const locality = typeof body.locality === "string" ? body.locality.trim() : "";
+      const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
+      if (name.length < 2 || address.length < 5 || locality.length < 2 || !/^\d{10}$/.test(phone)) return json({ error: "Branch name, address, locality and a valid 10-digit phone are required." }, 400);
+      const id = crypto.randomUUID(); const time = nowIso();
+      await db.prepare("INSERT INTO branches(id,business_id,name,address,locality,phone,hours,tags,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'[]','pending',?,?)").bind(id, access.business!.id, name, address, locality, phone, typeof body.hours === "string" ? body.hours : "[]", time, time).run();
+      return json({ branch: { id, name, address, locality, phone, status: "pending" } }, 201);
+    }
+    if (path === "/api/teeru/owner/sales" && request.method === "GET") {
+      const access = await requireOwner(); if (access.response) return access.response;
+      const query = new URL(request.url).searchParams; const from = query.get("from") ?? "0000-01-01"; const to = query.get("to") ?? "9999-12-31";
+      const summary = await db.prepare("SELECT source,COUNT(*) AS count,COALESCE(SUM(CASE WHEN status='completed' THEN amount_minor ELSE -amount_minor END),0) AS amountMinor FROM sales_transactions WHERE business_id=? AND transaction_date BETWEEN ? AND ? GROUP BY source").bind(access.business!.id, from, to).all<any>();
+      const rows = await db.prepare("SELECT id,branch_id AS branchId,booking_id AS bookingId,source,status,description,amount_minor AS amountMinor,transaction_date AS transactionDate,created_at AS createdAt FROM sales_transactions WHERE business_id=? AND transaction_date BETWEEN ? AND ? ORDER BY transaction_date DESC,created_at DESC LIMIT 200").bind(access.business!.id, from, to).all();
+      return json({ sales: rows.results ?? [], summary: summary.results ?? [] });
+    }
+    if (path === "/api/teeru/owner/sales" && request.method === "POST") {
+      const access = await requireOwner(); if (access.response) return access.response;
+      const body = await readJson(request, 16_000); const branchId = typeof body.branchId === "string" ? body.branchId : ""; const description = typeof body.description === "string" ? body.description.trim() : ""; const amountMinor = Number(body.amountMinor); const date = typeof body.transactionDate === "string" ? body.transactionDate : "";
+      const branch = await db.prepare("SELECT id FROM branches WHERE id=? AND business_id=? LIMIT 1").bind(branchId, access.business!.id).first();
+      if (!branch || !description || !Number.isInteger(amountMinor) || amountMinor < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: "Valid branch, description, non-negative amountMinor and transactionDate are required." }, 400);
+      const id = crypto.randomUUID(); await db.prepare("INSERT INTO sales_transactions(id,business_id,branch_id,source,status,description,amount_minor,transaction_date,created_by) VALUES(?,?,?,'offline','completed',?,?,?,?)").bind(id, access.business!.id, branchId, description, amountMinor, date, access.user!.id).run();
+      return json({ sale: { id, source: "offline", amountMinor, transactionDate: date } }, 201);
+    }
+    if (path === "/api/teeru/owner/ai-credits" && request.method === "GET") {
+      const access = await requireOwner(); if (access.response) return access.response;
+      await db.prepare("INSERT OR IGNORE INTO owner_ai_wallets(business_id) VALUES(?)").bind(access.business!.id).run();
+      const wallet = await db.prepare("SELECT balance,updated_at AS updatedAt FROM owner_ai_wallets WHERE business_id=?").bind(access.business!.id).first();
+      const ledger = await db.prepare("SELECT delta,reason,note,created_at AS createdAt FROM owner_ai_credit_ledger WHERE business_id=? ORDER BY created_at DESC LIMIT 50").bind(access.business!.id).all();
+      return json({ wallet, ledger: ledger.results ?? [], rule: "1 credit = 1 generated image" });
+    }
+    if (path === "/api/teeru/admin/owner/ai-credits" && request.method === "POST") {
+      const admin = await currentUser(request, db); if (!admin || admin.role !== "admin") return json({ error: "Admin access required." }, 403);
+      const body = await readJson(request, 16_000); const businessId = typeof body.businessId === "string" ? body.businessId : ""; const delta = Number(body.delta); const note = typeof body.note === "string" ? body.note.trim() : "";
+      if (!businessId || !Number.isInteger(delta) || delta <= 0 || delta > 10000 || !note) return json({ error: "businessId, positive delta and allocation note are required." }, 400);
+      const business = await db.prepare("SELECT id FROM businesses WHERE id=? LIMIT 1").bind(businessId).first(); if (!business) return json({ error: "Business not found." }, 404);
+      const id = crypto.randomUUID(); await db.prepare("INSERT OR IGNORE INTO owner_ai_wallets(business_id) VALUES(?)").bind(businessId).run();
+      await db.batch([db.prepare("UPDATE owner_ai_wallets SET balance=balance+?,updated_at=? WHERE business_id=?").bind(delta, nowIso(), businessId), db.prepare("INSERT INTO owner_ai_credit_ledger(id,business_id,delta,reason,note,actor_user_id) VALUES(?,?,?,'admin_allocation',?,?)").bind(id,businessId,delta,note,admin.id)]);
+      return json({ allocated: delta, businessId });
+    }
+    return null;
+  };
+  const platformResponse = await ownerPlatform(); if (platformResponse) return platformResponse;
   // Public directory: only approved salons are visible to customers.
   if (path === "/api/teeru/salons" && request.method === "GET") {
     const rows = await db.prepare(

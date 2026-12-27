@@ -38,6 +38,10 @@ async function transition(db: D1Database, booking: {id:string;status:BookingStat
   const result = await db.prepare("UPDATE bookings SET status=?,completion_code_hash=COALESCE(?,completion_code_hash),completion_code_created_at=CASE WHEN ? IS NULL THEN completion_code_created_at ELSE ? END,updated_at=? WHERE id=? AND status=?").bind(to,codeHash,codeHash, time,time,booking.id,booking.status).run();
   if ((result.meta?.changes ?? 0) !== 1) throw new Error("Booking changed; retry.");
   await event(db, booking.id, booking.status, to, actorType, actorId, reason);
+  if (to === "completed") {
+    await db.prepare("INSERT OR IGNORE INTO sales_transactions(id,business_id,branch_id,booking_id,source,status,customer_user_id,description,amount_minor,transaction_date,created_by) SELECT ?,br.business_id,b.id,?, 'online','completed',?,bk.service_name_snapshot,COALESCE(bk.final_amount_minor,bk.service_price_minor_snapshot),bk.booking_date,? FROM bookings bk JOIN branches b ON b.id=bk.branch_id JOIN businesses br ON br.id=b.business_id WHERE bk.id=?")
+      .bind(crypto.randomUUID(), booking.id, booking.customer_user_id, actorId, booking.id).run();
+  }
   const ev = notificationEventFor(to);
   if (ev) {
     const customer = await db.prepare("SELECT email FROM users WHERE id=? LIMIT 1").bind(booking.customer_user_id).first<{ email?: string }>();
