@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Wallet } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { clientApiOrigin } from "@/lib/client-api";
 export const Route = createFileRoute("/owner/sales")({ component: OwnerSales });
 type Sale = {
@@ -104,11 +104,6 @@ function OwnerSales() {
             Track online and offline sales in one ledger.
           </p>
         </div>
-        <Link to="/owner/ai-credits" className="surface p-5">
-          <Wallet className="size-5 text-primary" />
-          <p className="mt-2 text-sm text-muted-foreground">AI credits</p>
-          <p className="font-display text-3xl text-primary">{balance}</p>
-        </Link>
       </div>
       {error && (
         <p role="alert" className="mt-5 text-destructive">
@@ -221,10 +216,18 @@ function OwnerSales() {
       </section>
       <section className="mt-8">
         <h2 className="font-display text-3xl">Transactions</h2>
-        <div className="mt-4 space-y-3">
+        <div className="surface mt-4 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-border text-xs uppercase tracking-[0.15em] text-muted-foreground"><tr><th className="px-5 py-4">Date</th><th className="px-5 py-4">Worker</th><th className="px-5 py-4">Service type</th><th className="px-5 py-4">Source</th><th className="px-5 py-4">Payment</th><th className="px-5 py-4 text-right">Amount</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Action</th></tr></thead>
+            <tbody>
           {sales.map((s) => (
-            <article key={s.id} className="surface flex justify-between p-5">
-              <div>
+            <tr key={s.id} className="border-b border-border/60 last:border-0">
+              <td className="px-5 py-4">{s.transactionDate}</td><td className="px-5 py-4">{s.staffName || "—"}</td><td className="px-5 py-4">{s.description}</td><td className="px-5 py-4 capitalize">{s.source}</td><td className="px-5 py-4 uppercase">{s.paymentMethod}</td><td className="px-5 py-4 text-right font-display text-xl text-primary">₹{(s.amountMinor / 100).toLocaleString("en-IN")}</td><td className="px-5 py-4 capitalize">{s.status}</td><td className="px-5 py-4">
+                {s.source === "offline" && s.status === "completed" && (
+                  <button type="button" onClick={() => void voidSale(s.id)} className="text-sm text-destructive underline">Void</button>
+                )}
+              </td>
+              {/*
                 <p>
                   {s.description} · {s.paymentMethod.toUpperCase()}
                 </p>
@@ -247,8 +250,11 @@ function OwnerSales() {
                   </button>
                 )}
               </div>
-            </article>
+              */}
+            </tr>
           ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </main>
