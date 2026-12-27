@@ -1,7 +1,7 @@
 import { assertTransition, notificationEventFor, type BookingStatus } from "./booking-status";
 import { D1Database, SessionUser, json, nowIso, randomToken, hash, readJson, safeOrigin, currentUser } from "./teeru-api.server";
 
-type Env = { TEERU_DB?: D1Database; RESEND_API_KEY?: string; EMAIL_FROM?: string };
+type Env = { TEERU_DB?: D1Database; BREVO_API_KEY?: string; EMAIL_FROM?: string };
 const reference = () => "TRU-" + randomToken(8).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase();
 const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function withinOpeningHours(hoursText: string, bookingDate: string, bookingTime: string) {
@@ -31,9 +31,9 @@ async function event(db: D1Database, bookingId: string, fromStatus: string|null,
 async function notify(db: D1Database, env: Env, bookingId: string, ev: string, recipient: string, payload: Record<string,unknown> = {}) {
   const id = crypto.randomUUID();
   await db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,bookingId,ev,"email",recipient,JSON.stringify(payload),nowIso()).run();
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return;
+  if (!env.BREVO_API_KEY || !env.EMAIL_FROM) return;
   try {
-    const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "authorization": `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": `teeru:${bookingId}:${ev}` }, body: JSON.stringify({ from: env.EMAIL_FROM, to: [recipient], subject: `Teeru booking update · ${ev.replaceAll("_", " ")}`, html: `<p>Your Teeru booking has an update.</p><p>Booking ID: ${bookingId}</p><p>Status: ${ev.replaceAll("_", " ")}</p>${payload.completionCode ? `<p>Completion code: <strong>${String(payload.completionCode)}</strong></p>` : ""}` }) });
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ sender: { email: env.EMAIL_FROM }, to: [{ email: recipient }], subject: `Teeru booking update - ${ev.replaceAll("_", " ")}`, htmlContent: `<p>Your Teeru booking has an update.</p><p>Booking ID: ${bookingId}</p><p>Status: ${ev.replaceAll("_", " ")}</p>${payload.completionCode ? `<p>Completion code: <strong>${String(payload.completionCode)}</strong></p>` : ""}` }) });
     await db.prepare("UPDATE notifications SET status=? WHERE id=?").bind(response.ok ? "sent" : "failed", id).run();
   } catch { await db.prepare("UPDATE notifications SET status='failed' WHERE id=?").bind(id).run(); }
 }

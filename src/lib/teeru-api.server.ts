@@ -24,6 +24,8 @@ export interface TeeruWorkerEnv {
   RAZORPAY_WEBHOOK_SECRET?: string;
   SMS_API_KEY?: string;
   WHATSAPP_TOKEN?: string;
+  BREVO_API_KEY?: string;
+  EMAIL_FROM?: string;
   TEERU_CREDIT_PACKS?: string;
 }
 export type UserRole = "customer" | "salon_owner" | "admin";
@@ -472,11 +474,11 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
       if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
       const body = await readJson(request, 8_000); const email = normalizeEmail(body.email);
       const user = validEmail(email) ? await db.prepare("SELECT id,email FROM users WHERE email=? LIMIT 1").bind(email).first<{id:string;email:string}>() : null;
-      if (user && actualEnv?.RESEND_API_KEY && actualEnv?.EMAIL_FROM) {
+      if (user && actualEnv?.BREVO_API_KEY && actualEnv?.EMAIL_FROM) {
         const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
         await db.prepare("DELETE FROM password_reset_codes WHERE user_id=? AND used_at IS NULL").bind(user.id).run();
         await db.prepare("INSERT INTO password_reset_codes(id,user_id,code_hash,expires_at,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(), user.id, await hash(code), new Date(Date.now() + 10 * 60_000).toISOString(), nowIso()).run();
-        await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${actualEnv.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": `teeru:password-reset:${user.id}:${Math.floor(Date.now() / 600000)}` }, body: JSON.stringify({ from: actualEnv.EMAIL_FROM, to: [user.email], subject: "Your Teeru password reset code", html: `<p>Your Teeru password reset code is:</p><p style="font-size:24px"><strong>${code}</strong></p><p>This code expires in 10 minutes.</p>` }) });
+        await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": actualEnv.BREVO_API_KEY, "content-type": "application/json" }, body: JSON.stringify({ sender: { email: actualEnv.EMAIL_FROM }, to: [{ email: user.email }], subject: "Your Teeru password reset code", htmlContent: `<p>Your Teeru password reset code is:</p><p style="font-size:24px"><strong>${code}</strong></p><p>This code expires in 10 minutes.</p>` }) });
       }
       return json({ message: "If an account exists for this email, a reset code has been sent." });
     }

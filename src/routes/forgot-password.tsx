@@ -16,7 +16,7 @@ function ForgotPasswordPage() {
     event.preventDefault(); setError(""); setMessage(""); if (!/^\d{6}$/.test(code)) return setError("Enter the 6-digit code from your email."); setStep("password");
   }
   async function resetPassword(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setError(""); if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) { setError("Password must be 8+ characters with a letter and number."); setBusy(false); return; } if (password !== confirm) { setError("Passwords do not match."); setBusy(false); return; }
+    event.preventDefault(); setBusy(true); setError(""); if (password.length < 12 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) { setError("Password must be 12+ characters with a letter and number."); setBusy(false); return; } if (password !== confirm) { setError("Passwords do not match."); setBusy(false); return; }
     try { const r = await fetch(api + "/api/teeru/auth/reset-password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, code, password }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error ?? "Unable to reset password."); setMessage("Password updated. You can now sign in."); setStep("email"); setCode(""); setPassword(""); setConfirm(""); } catch (e) { setError(e instanceof Error ? e.message : "Unable to reset password."); } finally { setBusy(false); }
   }
 
