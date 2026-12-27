@@ -468,7 +468,30 @@ const bookingResponse = await handleBookingApi(request, actualEnv, db, path);
     }
     return json({ account: user });
   }
-  if (path === "/api/teeru/auth/signup" && request.method === "POST") {
+    if (path === "/api/teeru/auth/forgot-password" && request.method === "POST") {
+      if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+      const body = await readJson(request, 8_000); const email = normalizeEmail(body.email);
+      const user = validEmail(email) ? await db.prepare("SELECT id,email FROM users WHERE email=? LIMIT 1").bind(email).first<{id:string;email:string}>() : null;
+      if (user && actualEnv?.RESEND_API_KEY && actualEnv?.EMAIL_FROM) {
+        const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+        await db.prepare("DELETE FROM password_reset_codes WHERE user_id=? AND used_at IS NULL").bind(user.id).run();
+        await db.prepare("INSERT INTO password_reset_codes(id,user_id,code_hash,expires_at,created_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(), user.id, await hash(code), new Date(Date.now() + 10 * 60_000).toISOString(), nowIso()).run();
+        await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${actualEnv.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": `teeru:password-reset:${user.id}:${Math.floor(Date.now() / 600000)}` }, body: JSON.stringify({ from: actualEnv.EMAIL_FROM, to: [user.email], subject: "Your Teeru password reset code", html: `<p>Your Teeru password reset code is:</p><p style="font-size:24px"><strong>${code}</strong></p><p>This code expires in 10 minutes.</p>` }) });
+      }
+      return json({ message: "If an account exists for this email, a reset code has been sent." });
+    }
+    if (path === "/api/teeru/auth/reset-password" && request.method === "POST") {
+      if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+      const body = await readJson(request, 8_000); const email = normalizeEmail(body.email); const code = typeof body.code === "string" ? body.code : ""; const password = typeof body.password === "string" ? body.password : "";
+      if (!validEmail(email) || !/^\d{6}$/.test(code) || password.length < 12 || password.length > 128) return json({ error: "Invalid reset request." }, 400);
+      const user = await db.prepare("SELECT id FROM users WHERE email=? LIMIT 1").bind(email).first<{id:string}>();
+      const token = user ? await db.prepare("SELECT id,code_hash,expires_at FROM password_reset_codes WHERE user_id=? AND used_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id).first<{id:string;code_hash:string;expires_at:string}>() : null;
+      if (!user || !token || new Date(token.expires_at).getTime() < Date.now() || !(await constantTimeEqual(await hash(code), token.code_hash))) return json({ error: "Invalid or expired reset code." }, 400);
+      const salt = crypto.getRandomValues(new Uint8Array(16)); const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      await db.batch([db.prepare("UPDATE users SET password_salt=?,password_hash=? WHERE id=?").bind(saltHex, await derivePassword(password, salt), user.id), db.prepare("UPDATE password_reset_codes SET used_at=? WHERE id=?").bind(nowIso(), token.id), db.prepare("DELETE FROM sessions WHERE user_id=?").bind(user.id)]);
+      return json({ ok: true });
+    }
+    if (path === "/api/teeru/auth/signup" && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
 
     const body = await readJson(request, 16_000);
