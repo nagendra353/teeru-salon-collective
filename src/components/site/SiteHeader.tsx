@@ -78,8 +78,9 @@ function OwnerHeader() {
   const [approved, setApproved] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(true);
   useEffect(() => {
+    document.body.classList.add("owner-shell");
     document.body.classList.toggle("owner-sidebar-collapsed", !toolsOpen);
-    return () => document.body.classList.remove("owner-sidebar-collapsed");
+    return () => { document.body.classList.remove("owner-shell", "owner-sidebar-collapsed"); };
   }, [toolsOpen]);
   useEffect(() => { fetch(clientApiOrigin()+"/api/teeru/owner/salon", {credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>setApproved(d?.salon?.status === "approved")).catch(()=>undefined); }, []);
   const linkClass = "flex items-center rounded-xl px-4 py-3 text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary";

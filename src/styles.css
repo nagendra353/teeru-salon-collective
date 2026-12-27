@@ -132,3 +132,8 @@
 body.owner-sidebar-collapsed main {
   margin-left: 0 !important;
 }
+
+@media (min-width: 768px) {
+  body.owner-shell:not(.owner-sidebar-collapsed) footer { margin-left: 16rem; }
+  body.owner-shell.owner-sidebar-collapsed footer { margin-left: 0; }
+}
