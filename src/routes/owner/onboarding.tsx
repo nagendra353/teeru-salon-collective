@@ -483,8 +483,6 @@ function OwnerOnboarding() {
                 }
                 className={input}
               />
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label="Employee profile consent" disabled={disabled} checked={x.profileConsent} onChange={e => change(() => setEmployees(employees.map(y => y.id === x.id ? { ...y, profileConsent: e.target.checked } : y)))} /> Profile consent</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label="Employee photo consent" disabled={disabled} checked={x.photoConsent} onChange={e => change(() => setEmployees(employees.map(y => y.id === x.id ? { ...y, photoConsent: e.target.checked } : y)))} /> Photo consent</label>
               <input
                 disabled={disabled}
                 type="number"
@@ -596,6 +594,8 @@ function OwnerOnboarding() {
                 }
                 className={input}
               />
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label="Employee profile consent" disabled={disabled} checked={x.profileConsent} onChange={e => change(() => setEmployees(employees.map(y => y.id === x.id ? { ...y, profileConsent: e.target.checked } : y)))} /> Profile consent</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label="Employee photo consent" disabled={disabled} checked={x.photoConsent} onChange={e => change(() => setEmployees(employees.map(y => y.id === x.id ? { ...y, photoConsent: e.target.checked } : y)))} /> Photo consent</label>
               <button
                 type="button"
                 disabled={disabled || employees.length === 1}
