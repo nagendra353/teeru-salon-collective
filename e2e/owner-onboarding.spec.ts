@@ -28,7 +28,9 @@ test.describe("owner onboarding", () => {
     expect(save.ok(), await save.text()).toBeTruthy();
     await page.goto("/owner/dashboard");
     await expect(page.getByLabel("Salon location URL")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Salon (live|offline)/ })).toBeEnabled();
     await page.getByLabel("Salon location URL").fill("https://www.google.com/maps/place/Teeru");
+    await expect(page.getByRole("button", { name: "Save location" })).toBeEnabled();
     await page.getByRole("button", { name: "Save location" }).click();
     await expect(page.getByLabel("Salon location URL")).toHaveValue("https://www.google.com/maps/place/Teeru");
     await page.getByRole("button", { name: "Salon live" }).click();
