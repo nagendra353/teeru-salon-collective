@@ -21,4 +21,9 @@ test.describe("owner platform role boundaries", () => {
     expect([401, 403]).toContain(sales.status());
     expect([401, 403]).toContain(credits.status());
   });
+
+  test("keeps the deferred branch feature out of the Phase 1 owner navigation", async ({ page }) => {
+    await page.goto("/owner/login");
+    await expect(page.getByRole("link", { name: "Branches" })).toHaveCount(0);
+  });
 });
