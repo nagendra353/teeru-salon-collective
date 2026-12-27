@@ -87,6 +87,7 @@ function OwnerHeader() {
   const links = <>
     <Link to="/owner/dashboard" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Orders</Link>
     <Link to="/owner/sales" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Sales & AI credits</Link>
+    <Link to="/owner/branches" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Branches</Link>
     <Link to="/owner/onboarding" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Salon listing</Link>
     {!approved && <Link to="/owner/pending" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Approval status</Link>}
   </>;

@@ -339,6 +339,13 @@ const db = getDb(actualEnv);
       await db.batch([db.prepare("UPDATE owner_ai_wallets SET balance=balance+?,updated_at=? WHERE business_id=?").bind(delta, nowIso(), businessId), db.prepare("INSERT INTO owner_ai_credit_ledger(id,business_id,delta,reason,note,actor_user_id) VALUES(?,?,?,'admin_allocation',?,?)").bind(id,businessId,delta,note,admin.id)]);
       return json({ allocated: delta, businessId });
     }
+    if (path === "/api/teeru/admin/sales" && request.method === "GET") {
+      const admin = await currentUser(request, db); if (!admin || admin.role !== "admin") return json({ error: "Admin access required." }, 403);
+      const query = new URL(request.url).searchParams; const from = query.get("from") ?? "0000-01-01"; const to = query.get("to") ?? "9999-12-31";
+      const summary = await db.prepare("SELECT source,COUNT(*) AS count,COALESCE(SUM(CASE WHEN status='completed' THEN amount_minor ELSE -amount_minor END),0) AS amountMinor FROM sales_transactions WHERE transaction_date BETWEEN ? AND ? GROUP BY source").bind(from,to).all();
+      const rows = await db.prepare("SELECT s.id,s.source,s.status,s.description,s.amount_minor AS amountMinor,s.transaction_date AS transactionDate,b.name AS salonName,br.name AS branchName FROM sales_transactions s JOIN businesses b ON b.id=s.business_id JOIN branches br ON br.id=s.branch_id WHERE s.transaction_date BETWEEN ? AND ? ORDER BY s.transaction_date DESC,s.created_at DESC LIMIT 500").bind(from,to).all();
+      return json({ sales: rows.results ?? [], summary: summary.results ?? [] });
+    }
     return null;
   };
   const platformResponse = await ownerPlatform(); if (platformResponse) return platformResponse;

@@ -6,6 +6,10 @@ test.describe("owner platform role boundaries", () => {
     await expect(page).toHaveURL(/\/owner\/login/);
     await page.goto("/admin/credits");
     await expect(page).toHaveURL(/\/admin\/login/);
+    await page.goto("/owner/branches");
+    await expect(page).toHaveURL(/\/owner\/login/);
+    await page.goto("/admin/sales");
+    await expect(page).toHaveURL(/\/admin\/login/);
   });
 
   test("public route does not expose private sales endpoints", async ({ request }) => {
