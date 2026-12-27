@@ -77,6 +77,10 @@ function OwnerHeader() {
   const [open, setOpen] = useState(false);
   const [approved, setApproved] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(true);
+  useEffect(() => {
+    document.body.classList.toggle("owner-sidebar-collapsed", !toolsOpen);
+    return () => document.body.classList.remove("owner-sidebar-collapsed");
+  }, [toolsOpen]);
   useEffect(() => { fetch(clientApiOrigin()+"/api/teeru/owner/salon", {credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>setApproved(d?.salon?.status === "approved")).catch(()=>undefined); }, []);
   const linkClass = "flex items-center rounded-xl px-4 py-3 text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary";
   const links = <>
@@ -85,10 +89,10 @@ function OwnerHeader() {
     <Link to="/owner/onboarding" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Salon listing</Link>
     {!approved && <Link to="/owner/pending" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Approval status</Link>}
   </>;
-  return <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur md:fixed md:inset-y-0 md:left-0 md:w-64 md:border-b-0 md:border-r">
+  return <header data-owner-sidebar="true" className={`sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur transition-all md:fixed md:inset-y-0 md:left-0 md:border-b-0 md:border-r ${toolsOpen ? "md:w-64" : "md:w-0 md:overflow-visible"}`}>
     <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 md:flex-col md:items-stretch md:gap-8 md:px-5 md:py-8">
       <Link to="/owner/dashboard" aria-label="Teeru owner home" className="font-display text-xl font-semibold tracking-[.28em] text-gold md:px-4">TEERU.</Link>
-      <button type="button" aria-label={toolsOpen ? "Collapse owner tools" : "Expand owner tools"} onClick={()=>setToolsOpen(v=>!v)} className="hidden items-center justify-between rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/60 hover:text-primary md:flex"><span>Owner tools</span>{toolsOpen?<PanelLeftClose className="size-4"/>:<PanelLeftOpen className="size-4"/>}</button>
+      <button type="button" aria-label={toolsOpen ? "Collapse owner tools" : "Expand owner tools"} onClick={()=>setToolsOpen(v=>!v)} className={`hidden items-center justify-between rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/60 hover:text-primary md:flex ${toolsOpen ? "" : "absolute left-3 top-4 w-12 justify-center bg-background shadow-lg"}`}><span className={toolsOpen ? "" : "sr-only"}>Owner tools</span>{toolsOpen?<PanelLeftClose className="size-4"/>:<PanelLeftOpen className="size-4"/>}</button>
       {toolsOpen && <nav aria-label="Salon owner" className="hidden flex-col gap-2 md:flex">{links}</nav>}
       <Link to="/owner/pending" className="ml-auto rounded-full border border-primary/40 px-4 py-2 text-xs text-primary md:mt-auto md:text-center">Preview listing</Link>
       <Sheet open={open} onOpenChange={setOpen}>

@@ -129,3 +129,6 @@
     border-color: transparent;
   }
 }
+body.owner-sidebar-collapsed main {
+  margin-left: 0 !important;
+}
