@@ -33,6 +33,7 @@ import { Route as BookSalonIdRouteImport } from './routes/book.$salonId'
 import { Route as CustomerLoginRouteImport } from './routes/customer.login'
 import { Route as CustomerSignupRouteImport } from './routes/customer.signup'
 import { Route as OwnerIndexRouteImport } from './routes/owner/index'
+import { Route as OwnerAiCreditsRouteImport } from './routes/owner.ai-credits'
 import { Route as OwnerBranchesRouteImport } from './routes/owner.branches'
 import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
 import { Route as OwnerLoginRouteImport } from './routes/owner.login'
@@ -169,6 +170,11 @@ const OwnerIndexRoute = OwnerIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OwnerRoute,
 } as any)
+const OwnerAiCreditsRoute = OwnerAiCreditsRouteImport.update({
+  id: '/ai-credits',
+  path: '/ai-credits',
+  getParentRoute: () => OwnerRoute,
+} as any)
 const OwnerBranchesRoute = OwnerBranchesRouteImport.update({
   id: '/branches',
   path: '/branches',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/book/$salonId': typeof BookSalonIdRoute
   '/customer/login': typeof CustomerLoginRoute
   '/customer/signup': typeof CustomerSignupRoute
+  '/owner/ai-credits': typeof OwnerAiCreditsRoute
   '/owner/branches': typeof OwnerBranchesRoute
   '/owner/dashboard': typeof OwnerDashboardRoute
   '/owner/login': typeof OwnerLoginRoute
@@ -308,6 +315,7 @@ export interface FileRoutesByTo {
   '/book/$salonId': typeof BookSalonIdRoute
   '/customer/login': typeof CustomerLoginRoute
   '/customer/signup': typeof CustomerSignupRoute
+  '/owner/ai-credits': typeof OwnerAiCreditsRoute
   '/owner/branches': typeof OwnerBranchesRoute
   '/owner/dashboard': typeof OwnerDashboardRoute
   '/owner/login': typeof OwnerLoginRoute
@@ -350,6 +358,7 @@ export interface FileRoutesById {
   '/book/$salonId': typeof BookSalonIdRoute
   '/customer/login': typeof CustomerLoginRoute
   '/customer/signup': typeof CustomerSignupRoute
+  '/owner/ai-credits': typeof OwnerAiCreditsRoute
   '/owner/branches': typeof OwnerBranchesRoute
   '/owner/dashboard': typeof OwnerDashboardRoute
   '/owner/login': typeof OwnerLoginRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/book/$salonId'
     | '/customer/login'
     | '/customer/signup'
+    | '/owner/ai-credits'
     | '/owner/branches'
     | '/owner/dashboard'
     | '/owner/login'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/book/$salonId'
     | '/customer/login'
     | '/customer/signup'
+    | '/owner/ai-credits'
     | '/owner/branches'
     | '/owner/dashboard'
     | '/owner/login'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/book/$salonId'
     | '/customer/login'
     | '/customer/signup'
+    | '/owner/ai-credits'
     | '/owner/branches'
     | '/owner/dashboard'
     | '/owner/login'
@@ -695,6 +707,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerIndexRouteImport
       parentRoute: typeof OwnerRoute
     }
+    '/owner/ai-credits': {
+      id: '/owner/ai-credits'
+      path: '/ai-credits'
+      fullPath: '/owner/ai-credits'
+      preLoaderRoute: typeof OwnerAiCreditsRouteImport
+      parentRoute: typeof OwnerRoute
+    }
     '/owner/branches': {
       id: '/owner/branches'
       path: '/branches'
@@ -818,6 +837,7 @@ const CustomerRouteWithChildren = CustomerRoute._addFileChildren(
 )
 
 interface OwnerRouteChildren {
+  OwnerAiCreditsRoute: typeof OwnerAiCreditsRoute
   OwnerBranchesRoute: typeof OwnerBranchesRoute
   OwnerDashboardRoute: typeof OwnerDashboardRoute
   OwnerLoginRoute: typeof OwnerLoginRoute
@@ -829,6 +849,7 @@ interface OwnerRouteChildren {
 }
 
 const OwnerRouteChildren: OwnerRouteChildren = {
+  OwnerAiCreditsRoute: OwnerAiCreditsRoute,
   OwnerBranchesRoute: OwnerBranchesRoute,
   OwnerDashboardRoute: OwnerDashboardRoute,
   OwnerLoginRoute: OwnerLoginRoute,
