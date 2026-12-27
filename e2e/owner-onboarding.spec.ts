@@ -33,9 +33,15 @@ test.describe("owner onboarding", () => {
     await expect(page.getByRole("button", { name: "Save location" })).toBeEnabled();
     await page.getByRole("button", { name: "Save location" }).click();
     await expect(page.getByLabel("Salon location URL")).toHaveValue("https://www.google.com/maps/place/Teeru");
+    const goOffline = page.waitForResponse(response => response.url().includes("/api/teeru/owner/salon") && response.request().method() === "PATCH");
     await page.getByRole("button", { name: "Salon live" }).click();
+    const offlineResponse = await goOffline;
+    expect(offlineResponse.ok(), await offlineResponse.text()).toBeTruthy();
     await expect(page.getByRole("button", { name: "Salon offline" })).toBeVisible();
+    const goLive = page.waitForResponse(response => response.url().includes("/api/teeru/owner/salon") && response.request().method() === "PATCH");
     await page.getByRole("button", { name: "Salon offline" }).click();
+    const liveResponse = await goLive;
+    expect(liveResponse.ok(), await liveResponse.text()).toBeTruthy();
     await expect(page.getByRole("button", { name: "Salon live" })).toBeVisible();
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/owner\/login/);
