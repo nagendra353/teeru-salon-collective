@@ -1,7 +1,7 @@
 import { assertTransition, notificationEventFor, type BookingStatus } from "./booking-status";
 import { D1Database, SessionUser, json, nowIso, randomToken, hash, readJson, safeOrigin, currentUser } from "./teeru-api.server";
 
-type Env = { TEERU_DB?: D1Database };
+type Env = { TEERU_DB?: D1Database; RESEND_API_KEY?: string; EMAIL_FROM?: string };
 const reference = () => "TRU-" + randomToken(8).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase();
 const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function withinOpeningHours(hoursText: string, bookingDate: string, bookingTime: string) {
@@ -28,10 +28,16 @@ async function memberFor(db: D1Database, userId: string, branchId: string) {
 async function event(db: D1Database, bookingId: string, fromStatus: string|null, toStatus: string, actorType: string, actorId: string, reason: string|null) {
   await db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),bookingId,fromStatus,toStatus,actorType,actorId,reason,nowIso()).run();
 }
-async function notify(db: D1Database, bookingId: string, ev: string, recipient: string, payload: Record<string,unknown> = {}) {
-  await db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),bookingId,ev,"email",recipient,JSON.stringify(payload),nowIso()).run();
+async function notify(db: D1Database, env: Env, bookingId: string, ev: string, recipient: string, payload: Record<string,unknown> = {}) {
+  const id = crypto.randomUUID();
+  await db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,bookingId,ev,"email",recipient,JSON.stringify(payload),nowIso()).run();
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return;
+  try {
+    const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "authorization": `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": `teeru:${bookingId}:${ev}` }, body: JSON.stringify({ from: env.EMAIL_FROM, to: [recipient], subject: `Teeru booking update · ${ev.replaceAll("_", " ")}`, html: `<p>Your Teeru booking has an update.</p><p>Booking ID: ${bookingId}</p><p>Status: ${ev.replaceAll("_", " ")}</p>${payload.completionCode ? `<p>Completion code: <strong>${String(payload.completionCode)}</strong></p>` : ""}` }) });
+    await db.prepare("UPDATE notifications SET status=? WHERE id=?").bind(response.ok ? "sent" : "failed", id).run();
+  } catch { await db.prepare("UPDATE notifications SET status='failed' WHERE id=?").bind(id).run(); }
 }
-async function transition(db: D1Database, booking: {id:string;status:BookingStatus;customer_user_id:string;branch_id:string;reference:string}, to: BookingStatus, actorType: string, actorId: string, reason: string|null, completionCode?: string) {
+async function transition(db: D1Database, env: Env, booking: {id:string;status:BookingStatus;customer_user_id:string;branch_id:string;reference:string}, to: BookingStatus, actorType: string, actorId: string, reason: string|null, completionCode?: string) {
   assertTransition(booking.status, to);
   const time = nowIso();
   const codeHash = completionCode ? await hash(completionCode) : null;
@@ -45,7 +51,7 @@ async function transition(db: D1Database, booking: {id:string;status:BookingStat
   const ev = notificationEventFor(to);
   if (ev) {
     const customer = await db.prepare("SELECT email FROM users WHERE id=? LIMIT 1").bind(booking.customer_user_id).first<{ email?: string }>();
-    if (customer?.email) await notify(db, booking.id, ev, customer.email, completionCode ? { completionCode } : {});
+    if (customer?.email) await notify(db, env, booking.id, ev, customer.email, completionCode ? { completionCode } : {});
   }
 }
 export async function handleBookingApi(request: Request, env: Env, db: D1Database, path: string): Promise<Response|null> {
@@ -91,7 +97,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   if (!booking) return json({error:"Booking not found."},404);
   if (match[2] === "cancel" && request.method === "POST") {
     if (booking.customer_user_id!==user.id) return json({error:"You can only cancel your own bookings."},403);
-    try { await transition(db,booking,"cancelled","customer",user.id,"Customer cancelled"); return json({ok:true}); } catch { return json({error:"This booking cannot be cancelled now."},409); }
+    try { await transition(db,env,booking,"cancelled","customer",user.id,"Customer cancelled"); return json({ok:true}); } catch { return json({error:"This booking cannot be cancelled now."},409); }
   }
   if (match[2] === "status" && request.method === "POST") {
     const member=await memberFor(db,user.id,booking.branch_id);
@@ -103,7 +109,7 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
     if (to==="completed") {
       if (!booking.completion_code_hash || typeof body.completionCode!=="string" || (await hash(body.completionCode))!==booking.completion_code_hash) return json({error:"Completion code is invalid."},400);
     }
-    try { await transition(db,booking,to,actor(member.role),user.id,typeof body.reason==="string"?body.reason:null,code); return json({ok:true}); } catch { return json({error:"Invalid status transition."},409); }
+    try { await transition(db,env,booking,to,actor(member.role),user.id,typeof body.reason==="string"?body.reason:null,code); return json({ok:true}); } catch { return json({error:"Invalid status transition."},409); }
   }
   if (request.method==="GET") {
     if (booking.customer_user_id!==user.id) { const member=await memberFor(db,user.id,booking.branch_id); if (!member) return json({error:"You are not authorised to view this booking."},403); }
