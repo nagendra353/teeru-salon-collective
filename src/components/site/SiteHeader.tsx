@@ -75,20 +75,23 @@ function AccountMenu({ role }: { role: string }) {
 
 function OwnerHeader() {
   const [open, setOpen] = useState(false);
+  const [approved, setApproved] = useState(false);
+  useEffect(() => { fetch(clientApiOrigin()+"/api/teeru/owner/salon", {credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>setApproved(d?.salon?.status === "approved")).catch(()=>undefined); }, []);
+  const linkClass = "flex items-center rounded-xl px-4 py-3 text-sm text-muted-foreground hover:bg-primary/10 hover:text-primary";
   const links = <>
-    <Link to="/owner/dashboard" activeProps={{className:"text-primary"}}>Orders</Link>
-    <Link to="/owner/sales" activeProps={{className:"text-primary"}}>Sales</Link>
-    <Link to="/owner/onboarding" activeProps={{className:"text-primary"}}>Salon listing</Link>
-    <Link to="/owner/pending" activeProps={{className:"text-primary"}}>Approval status</Link>
+    <Link to="/owner/dashboard" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Orders</Link>
+    <Link to="/owner/sales" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Sales & AI credits</Link>
+    <Link to="/owner/onboarding" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Salon listing</Link>
+    {!approved && <Link to="/owner/pending" activeProps={{className:linkClass+" bg-primary/15 text-primary"}} className={linkClass}>Approval status</Link>}
   </>;
-  return <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-    <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 md:gap-10 md:px-8">
-      <Link to="/owner/dashboard" aria-label="Teeru owner home" className="font-display text-xl font-semibold tracking-[.28em] text-gold">TEERU.</Link>
-      <nav aria-label="Salon owner" className="hidden gap-7 whitespace-nowrap text-sm text-muted-foreground md:flex">{links}</nav>
-      <Link to="/owner/pending" className="ml-auto rounded-full border border-primary/40 px-4 py-2 text-xs text-primary">Preview listing</Link>
+  return <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur md:fixed md:inset-y-0 md:left-0 md:w-64 md:border-b-0 md:border-r">
+    <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 md:flex-col md:items-stretch md:gap-8 md:px-5 md:py-8">
+      <Link to="/owner/dashboard" aria-label="Teeru owner home" className="font-display text-xl font-semibold tracking-[.28em] text-gold md:px-4">TEERU.</Link>
+      <nav aria-label="Salon owner" className="hidden flex-col gap-2 md:flex">{links}</nav>
+      <Link to="/owner/pending" className="ml-auto rounded-full border border-primary/40 px-4 py-2 text-xs text-primary md:mt-auto md:text-center">Preview listing</Link>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild><button aria-label="Owner menu" className="md:hidden"><Menu /></button></SheetTrigger>
-        <SheetContent><SheetTitle>Salon workspace</SheetTitle><nav className="flex flex-col gap-6 p-5" onClick={()=>setOpen(false)}>{links}</nav></SheetContent>
+        <SheetContent><SheetTitle>Salon workspace</SheetTitle><nav className="flex flex-col gap-2 p-5" onClick={()=>setOpen(false)}>{links}</nav></SheetContent>
       </Sheet>
     </div>
   </header>;

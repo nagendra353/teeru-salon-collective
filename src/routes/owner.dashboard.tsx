@@ -9,7 +9,7 @@ type Salon = {name:string; city:string; status:string; branchId?:string; branch_
 const dateKey = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
 const pending = (b:Booking) => ["requested","pending"].includes(b.status);
 const total = (rows:Booking[]) => rows.some(b=>!Number.isFinite(b.finalAmountMinor ?? b.priceMinor)) ? "-" :
-  "?" + (rows.reduce((sum,b)=>sum+(b.finalAmountMinor ?? b.priceMinor),0)/100).toLocaleString("en-IN");
+  "₹" + (rows.reduce((sum,b)=>sum+(b.finalAmountMinor ?? b.priceMinor),0)/100).toLocaleString("en-IN");
 const tabs = ["All","Pending","Confirmed","Completed","Closed"];
 function matches(b:Booking,t:string) {
   if(t==="All") return true;
@@ -102,7 +102,7 @@ function OwnerDashboard(){
   const currentPage=Math.min(page,pageCount);
   const paged=visible.slice((currentPage-1)*pageSize,currentPage*pageSize);
   const field="min-w-0 rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary";
-  return <section className="mx-auto min-h-screen max-w-7xl px-5 py-10 md:px-8">
+  return <section className="mx-auto min-h-screen max-w-7xl px-5 py-10 md:ml-64 md:px-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="eyebrow">Salon workspace</p><h1 className="mt-3 break-words text-4xl md:text-5xl">Orders{salon && " � "+salon.name}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{salon?.city} {salon && "� "}<span className={salon?.status==="approved"?"text-emerald-300":"text-primary"}>{salon?.status==="approved"?"? Approved":salon?.status}</span></p></div>
@@ -112,7 +112,6 @@ function OwnerDashboard(){
     <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"-"}</p></div>)}</div>
     <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted-foreground">Appointments for your approved salon</span><button disabled={busy||!branch.trim()} onClick={()=>void load(branch)} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading.":"Refresh bookings"}</button></div>
     {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
-    <section className="surface my-6 grid gap-4 p-5 md:grid-cols-[1fr_auto_auto] md:items-end"><label className="text-sm">Google Maps location URL<input disabled={!profileLoaded||settingsBusy} aria-label="Salon location URL" value={locationUrl} onChange={e=>setLocationUrl(e.target.value)} placeholder="https://www.google.com/maps/..." className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 disabled:opacity-50"/></label><button type="button" disabled={!profileLoaded||settingsBusy||!locationUrl.trim()} onClick={()=>void saveSettings({locationUrl})} className="chip"><MapPin className="mr-2 size-4"/>Save location</button><button type="button" disabled={!profileLoaded||settingsBusy} onClick={()=>void saveSettings({isLive:!isLive})} className={`rounded-full px-5 py-3 text-sm ${isLive?"bg-emerald-500/20 text-emerald-200":"border border-border text-muted-foreground"}`}>{isLive?"Salon live":"Salon offline"}</button><p className="text-xs text-muted-foreground md:col-span-3">Only live salons appear in customer discovery. Turn the salon offline for temporary closure.</p></section>
     <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
       <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>
       <input className={field} type="date" aria-label={viewMode==="day"?"Appointment date":"Week containing date"} value={day} onChange={e=>{setDay(e.target.value);setPage(1)}}/>
