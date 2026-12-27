@@ -16,15 +16,16 @@ test.describe("owner onboarding", () => {
     const email = `owner-controls-${id}@example.test`;
     const password = "OwnerControls123!";
     await page.goto("/owner/signup");
-    const signup = await page.evaluate(async ({ email, password }) => {
-      const response = await fetch("/api/teeru/auth/signup", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Controls Owner", email, phone: "9876543210", salonName: "Controls Salon", role: "salon_owner", password }) });
+    const apiOrigin = `http://127.0.0.1:${process.env.TEST_API_PORT ?? "8788"}`;
+    const signup = await page.evaluate(async ({ email, password, apiOrigin }) => {
+      const response = await fetch(`${apiOrigin}/api/teeru/auth/signup`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Controls Owner", email, phone: "9876543210", salonName: "Controls Salon", role: "salon_owner", password }) });
       return { ok: response.ok, body: await response.text() };
-    }, { email, password });
+    }, { email, password, apiOrigin });
     expect(signup.ok, signup.body).toBeTruthy();
     await page.goto("/owner/onboarding");
     await expect(page).toHaveURL(/\/owner\/onboarding/);
     const hours = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(day => ({ day, open: day !== "Sunday", from: "09:00", to: "19:00" }));
-    const save = await page.evaluate(async (hours) => (await fetch("/api/teeru/owner/salon", { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Controls Salon", phone: "9876543210", address: "12 Test Street", city: "Hyderabad", locality: "Tellapur", pinCode: "500075", type: "Unisex", tradeLicence: "LIC-CONTROLS", gstin: "", holidays: [], hours, services: [{ name: "Haircut", price: "500", duration: "30" }], employees: [] }) })).ok, hours);
+    const save = await page.evaluate(async ({ hours, apiOrigin }) => (await fetch(`${apiOrigin}/api/teeru/owner/salon`, { method: "PUT", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Controls Salon", phone: "9876543210", address: "12 Test Street", city: "Hyderabad", locality: "Tellapur", pinCode: "500075", type: "Unisex", tradeLicence: "LIC-CONTROLS", gstin: "", holidays: [], hours, services: [{ name: "Haircut", price: "500", duration: "30" }], employees: [] }) })).ok, { hours, apiOrigin });
     expect(save).toBeTruthy();
     await page.goto("/owner/dashboard");
     await expect(page.getByLabel("Salon location URL")).toBeVisible();
