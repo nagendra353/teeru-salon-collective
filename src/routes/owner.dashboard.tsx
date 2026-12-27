@@ -35,6 +35,7 @@ function OwnerDashboard(){
   const [locationUrl,setLocationUrl]=useState("");
   const [isLive,setIsLive]=useState(false);
   const [settingsBusy,setSettingsBusy]=useState(false);
+  const [profileLoaded,setProfileLoaded]=useState(false);
   useEffect(()=>{
     let active=true;
     setNow(Date.now());
@@ -50,7 +51,7 @@ function OwnerDashboard(){
       const id=s?.branchId || s?.branch_id;
       if(id){setBranch(id);await load(id);}
     }).catch(()=>{if(active)setProfileError("Couldn't load your salon. Check your owner sign-in.")})
-      .finally(()=>{if(active)setBusy(false)});
+      .finally(()=>{if(active){setBusy(false);setProfileLoaded(true)}});
     return ()=>{active=false;clearInterval(timer)};
   },[]);
   async function saveSettings(next:{locationUrl?:string;isLive?:boolean}){
@@ -111,7 +112,7 @@ function OwnerDashboard(){
     <div className="my-7 grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(({title,value,Icon})=><div key={title} className="surface p-4 md:p-6"><Icon className="mb-4 size-5 text-primary"/><p className="text-sm text-muted-foreground">{title}</p><p className="mt-2 break-words font-display text-3xl">{rows?value:"-"}</p></div>)}</div>
     <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-muted-foreground">Appointments for your approved salon</span><button disabled={busy||!branch.trim()} onClick={()=>void load(branch)} className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground disabled:opacity-60">{busy?"Loading.":"Refresh bookings"}</button></div>
     {error&&<p role="alert" className="mt-4 text-rose-300">{error}</p>}
-    <section className="surface my-6 grid gap-4 p-5 md:grid-cols-[1fr_auto_auto] md:items-end"><label className="text-sm">Google Maps location URL<input aria-label="Salon location URL" value={locationUrl} onChange={e=>setLocationUrl(e.target.value)} placeholder="https://www.google.com/maps/..." className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3"/></label><button type="button" disabled={settingsBusy||!locationUrl.trim()} onClick={()=>void saveSettings({locationUrl})} className="chip"><MapPin className="mr-2 size-4"/>Save location</button><button type="button" disabled={settingsBusy} onClick={()=>void saveSettings({isLive:!isLive})} className={`rounded-full px-5 py-3 text-sm ${isLive?"bg-emerald-500/20 text-emerald-200":"border border-border text-muted-foreground"}`}>{isLive?"Salon live":"Salon offline"}</button><p className="text-xs text-muted-foreground md:col-span-3">Only live salons appear in customer discovery. Turn the salon offline for temporary closure.</p></section>
+    <section className="surface my-6 grid gap-4 p-5 md:grid-cols-[1fr_auto_auto] md:items-end"><label className="text-sm">Google Maps location URL<input disabled={!profileLoaded||settingsBusy} aria-label="Salon location URL" value={locationUrl} onChange={e=>setLocationUrl(e.target.value)} placeholder="https://www.google.com/maps/..." className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 disabled:opacity-50"/></label><button type="button" disabled={!profileLoaded||settingsBusy||!locationUrl.trim()} onClick={()=>void saveSettings({locationUrl})} className="chip"><MapPin className="mr-2 size-4"/>Save location</button><button type="button" disabled={!profileLoaded||settingsBusy} onClick={()=>void saveSettings({isLive:!isLive})} className={`rounded-full px-5 py-3 text-sm ${isLive?"bg-emerald-500/20 text-emerald-200":"border border-border text-muted-foreground"}`}>{isLive?"Salon live":"Salon offline"}</button><p className="text-xs text-muted-foreground md:col-span-3">Only live salons appear in customer discovery. Turn the salon offline for temporary closure.</p></section>
     <div className="mt-9 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-3xl">Bookings</h2>
       <input className={field} type="search" aria-label="Search bookings" placeholder="Service, customer ID or reference" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/>
       <input className={field} type="date" aria-label={viewMode==="day"?"Appointment date":"Week containing date"} value={day} onChange={e=>{setDay(e.target.value);setPage(1)}}/>
