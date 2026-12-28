@@ -10,7 +10,7 @@ import { salonMapsUrl } from "@/lib/maps";
 type S = { locality?: string | undefined; category?: string | undefined };
 type ApprovedHour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
 type ApprovedStaff = { name: string; role?: string | null };
-type ApprovedSalon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: ApprovedHour[]; staff?: ApprovedStaff[]; holidays?: string[] };
+type ApprovedSalon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: ApprovedHour[]; staff?: ApprovedStaff[]; holidays?: string[]; services?: { name?: string; price_minor?: number }[] };
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): S => ({
     locality: typeof s["locality"] === "string" ? s["locality"] : undefined,
@@ -41,9 +41,12 @@ function Salons() {
     fetch("/api/teeru/salons").then((r) => r.ok ? r.json() : { salons: [] }).then((data: { salons?: ApprovedSalon[] }) => { if (active) setApproved(Array.isArray(data.salons) ? data.salons : []); }).catch(() => { if (active) setApproved([]); }).finally(() => { if (active) setApprovedLoading(false); });
     return () => { active = false; };
   }, []);
-  const visibleApproved = useMemo(() => approved.filter((s) =>
-    (!locality || s.locality === locality) &&
-    (!q || `${s.name} ${s.locality ?? ""} ${s.city ?? ""}`.toLowerCase().includes(q.toLowerCase()))), [approved, locality, q]);
+  const visibleApproved = useMemo(() => approved.filter((s) => {
+    const services = s.services ?? [];
+    const prices = services.map(service => Number(service.price_minor ?? 0) / 100).filter(Boolean);
+    const ratingValue = Number((s as ApprovedSalon & { rating?: number }).rating ?? 0);
+    return (!locality || s.locality === locality) && (!category || services.some(service => (service.name ?? "").toLowerCase().includes(category.toLowerCase()))) && (!q || `${s.name} ${s.locality ?? ""} ${s.city ?? ""}`.toLowerCase().includes(q.toLowerCase())) && (!minRating || !ratingValue || ratingValue >= minRating) && (!maxPrice || maxPrice === 10000 || !prices.length || Math.min(...prices) <= maxPrice);
+  }), [approved, locality, category, q, minRating, maxPrice]);
   const list: never[] = [];
   const set = (p: S) => nav({ search: (prev) => ({ ...prev, ...p }) });
 
