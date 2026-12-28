@@ -34,7 +34,8 @@ function Salons() {
     const text = `${s.name} ${s.locality ?? ""} ${s.city ?? ""}`.toLowerCase();
     const services = s.services ?? [];
     const prices = services.map(x => Number(x.price_minor ?? 0) / 100).filter(Boolean);
-    return (!locality || normalize(s.locality) === normalize(locality)) && (!category || services.some(x => normalize(x.name).includes(normalize(category)) || normalize(category).includes(normalize(x.name)))) && (audience === "Everyone" || !s.type || normalize(s.type) === normalize(audience) || normalize(s.type) === "unisex") && (!query || text.includes(query.toLowerCase())) && (!rating || !s.rating || Number(s.rating) >= rating) && (price === 10000 || !prices.length || Math.min(...prices) <= price);
+    const salonLocality = s.locality ?? s.city ?? s.address ?? "";
+    return (!locality || normalize(salonLocality) === normalize(locality)) && (!category || services.some(x => normalize(x.name).includes(normalize(category)) || normalize(category).includes(normalize(x.name)))) && (audience === "Everyone" || !s.type || normalize(s.type) === normalize(audience) || normalize(s.type) === "unisex") && (!query || text.includes(query.toLowerCase())) && (!rating || !s.rating || Number(s.rating) >= rating) && (price === 10000 || !prices.length || Math.min(...prices) <= price);
   }), [salons, locality, category, audience, query, rating, price]);
   const clear = () => { setQuery(""); setAudience("Everyone"); setRating(0); setPrice(10000); setSearch({ locality: undefined, category: undefined }); };
   return <main className="mx-auto max-w-7xl px-5 py-12 md:px-8">
