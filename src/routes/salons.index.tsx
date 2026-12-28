@@ -29,11 +29,12 @@ function Salons() {
   const [loading, setLoading] = useState(true);
   useEffect(() => { let active = true; fetch("/api/teeru/salons").then(r => r.ok ? r.json() : { salons: [] }).then((d: { salons?: Salon[] }) => { if (active) setSalons(Array.isArray(d.salons) ? d.salons : []); }).catch(() => { if (active) setSalons([]); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, []);
   const setSearch = (next: Search) => navigate({ search: prev => ({ ...prev, ...next }) });
+  const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const filtered = useMemo(() => salons.filter(s => {
     const text = `${s.name} ${s.locality ?? ""} ${s.city ?? ""}`.toLowerCase();
     const services = s.services ?? [];
     const prices = services.map(x => Number(x.price_minor ?? 0) / 100).filter(Boolean);
-    return (!locality || s.locality === locality) && (!category || services.some(x => (x.name ?? "").toLowerCase().includes(category.toLowerCase()))) && (audience === "Everyone" || !s.type || s.type.toLowerCase() === audience.toLowerCase() || s.type.toLowerCase() === "unisex") && (!query || text.includes(query.toLowerCase())) && (!rating || !s.rating || Number(s.rating) >= rating) && (price === 10000 || !prices.length || Math.min(...prices) <= price);
+    return (!locality || normalize(s.locality) === normalize(locality)) && (!category || services.some(x => normalize(x.name).includes(normalize(category)) || normalize(category).includes(normalize(x.name)))) && (audience === "Everyone" || !s.type || normalize(s.type) === normalize(audience) || normalize(s.type) === "unisex") && (!query || text.includes(query.toLowerCase())) && (!rating || !s.rating || Number(s.rating) >= rating) && (price === 10000 || !prices.length || Math.min(...prices) <= price);
   }), [salons, locality, category, audience, query, rating, price]);
   const clear = () => { setQuery(""); setAudience("Everyone"); setRating(0); setPrice(10000); setSearch({ locality: undefined, category: undefined }); };
   return <main className="mx-auto max-w-7xl px-5 py-12 md:px-8">
