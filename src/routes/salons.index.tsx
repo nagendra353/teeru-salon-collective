@@ -54,8 +54,8 @@ function Salons() {
       <div className="surface mt-8 space-y-5 p-5">
         <label className="block text-sm">Search<Input className="mt-2" placeholder="Salon name or locality" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <div className="grid gap-4 md:grid-cols-2"><label className="block text-sm">Locality<select className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-3" value={locality ?? ""} onChange={e => set({ locality: e.target.value || undefined })}><option value="">Any locality</option>{LOCALITIES.map(l => <option key={l} value={l}>{l}</option>)}</select></label><label className="block text-sm">Service<select className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-3" value={category ?? ""} onChange={e => set({ category: e.target.value || undefined })}><option value="">Any service</option>{CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select></label></div>
-        <Row label="Audience"><Chip on={!aud} onClick={() => setAud(null)}>Everyone</Chip>{AUDIENCES.map((a) => <Chip key={a.id} on={aud === a.id} onClick={() => setAud(a.id)}>{a.label}</Chip>)}</Row>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Row label="Audience"><Chip on={!aud} onClick={() => setAud(null)}>Everyone</Chip>{AUDIENCES.filter(a => a.id !== "kids").map((a) => <Chip key={a.id} on={aud === a.id} onClick={() => setAud(a.id)}>{a.label}</Chip>)}</Row>
+        <div className="grid gap-4 md:grid-cols-3">
           <Row label="Rating">{[0, 4.5, 4.7, 4.8].map((r) => <Chip key={r} on={minRating === r} onClick={() => setMinRating(r)}>{r ? `${r}+` : "Any"}</Chip>)}</Row>
           <Row label="Starting price">{[10000, 500, 1000, 2000].map((p) => <Chip key={p} on={maxPrice === p} onClick={() => setMaxPrice(p)}>{p === 10000 ? "Any" : `≤ ₹${p}`}</Chip>)}</Row>
         </div>
