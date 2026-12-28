@@ -10,7 +10,7 @@ type Search = { locality?: string; category?: string };
 type Hour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
 type Staff = { name: string; role?: string | null };
 type Service = { name?: string; price_minor?: number };
-type Salon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: Hour[]; staff?: Staff[]; services?: Service[]; rating?: number | null };
+type Salon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: Hour[]; staff?: Staff[]; services?: Service[]; rating?: number | null; type?: string | null };
 
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): Search => ({ locality: typeof s.locality === "string" ? s.locality : undefined, category: typeof s.category === "string" ? s.category : undefined }),
@@ -33,8 +33,8 @@ function Salons() {
     const text = `${s.name} ${s.locality ?? ""} ${s.city ?? ""}`.toLowerCase();
     const services = s.services ?? [];
     const prices = services.map(x => Number(x.price_minor ?? 0) / 100).filter(Boolean);
-    return (!locality || s.locality === locality) && (!category || services.some(x => (x.name ?? "").toLowerCase().includes(category.toLowerCase()))) && (!query || text.includes(query.toLowerCase())) && (!rating || !s.rating || Number(s.rating) >= rating) && (price === 10000 || !prices.length || Math.min(...prices) <= price);
-  }), [salons, locality, category, query, rating, price]);
+    return (!locality || s.locality === locality) && (!category || services.some(x => (x.name ?? "").toLowerCase().includes(category.toLowerCase()))) && (audience === "Everyone" || !s.type || s.type.toLowerCase() === audience.toLowerCase() || s.type.toLowerCase() === "unisex") && (!query || text.includes(query.toLowerCase())) && (!rating || !s.rating || Number(s.rating) >= rating) && (price === 10000 || !prices.length || Math.min(...prices) <= price);
+  }), [salons, locality, category, audience, query, rating, price]);
   const clear = () => { setQuery(""); setAudience("Everyone"); setRating(0); setPrice(10000); setSearch({ locality: undefined, category: undefined }); };
   return <main className="mx-auto max-w-7xl px-5 py-12 md:px-8">
     <p className="eyebrow">Discover</p><h1 className="mt-2 text-5xl">Find a salon near you</h1><p className="mt-3 max-w-xl text-muted-foreground">Compare verified salons and book an available slot in a few clicks.</p>
