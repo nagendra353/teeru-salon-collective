@@ -1,11 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { SalonCard } from "@/components/site/SalonCard";
 import { DemoBadge } from "@/components/site/Reveal";
 import { Clock, MapPin, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AUDIENCES, CATEGORIES, LOCALITIES, SALONS, images, startingPrice } from "@/data/teeru";
+import { AUDIENCES, CATEGORIES, LOCALITIES, images } from "@/data/teeru";
 import { salonMapsUrl } from "@/lib/maps";
 
 type S = { locality?: string | undefined; category?: string | undefined };
@@ -42,18 +41,16 @@ function Salons() {
     fetch("/api/teeru/salons").then((r) => r.ok ? r.json() : { salons: [] }).then((data: { salons?: ApprovedSalon[] }) => { if (active) setApproved(Array.isArray(data.salons) ? data.salons : []); }).catch(() => { if (active) setApproved([]); }).finally(() => { if (active) setApprovedLoading(false); });
     return () => { active = false; };
   }, []);
-  const list = useMemo(() => SALONS.filter((s) =>
+  const visibleApproved = useMemo(() => approved.filter((s) =>
     (!locality || s.locality === locality) &&
-    (!category || s.services.some((x) => x.category === category)) &&
-    (!aud || s.audiences.includes(aud as never)) &&
-    s.rating >= minRating && startingPrice(s) <= maxPrice &&
-    (!q || `${s.name} ${s.locality}`.toLowerCase().includes(q.toLowerCase()))), [locality, category, aud, minRating, maxPrice, q]);
+    (!q || `${s.name} ${s.locality ?? ""} ${s.city ?? ""}`.toLowerCase().includes(q.toLowerCase()))), [approved, locality, q]);
+  const list: never[] = [];
   const set = (p: S) => nav({ search: (prev) => ({ ...prev, ...p }) });
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-12 md:px-8">
       <p className="eyebrow">Discover</p>
-      <div className="flex flex-wrap items-end justify-between gap-3"><h1 className="mt-2 text-5xl">Salons in Hyderabad</h1><DemoBadge>Sample listings</DemoBadge></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="mt-2 text-5xl">Find a salon near you</h1><p className="mt-3 max-w-xl text-muted-foreground">Browse verified Teeru salons, compare details, and book an available slot.</p></div></div>
       <div className="surface mt-8 space-y-5 p-5">
         <label className="block text-sm">Search<Input className="mt-2" placeholder="Salon name or locality" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <Row label="Locality"><Chip on={!locality} onClick={() => set({ locality: undefined })}>All</Chip>{LOCALITIES.map((l) => <Chip key={l} on={locality === l} onClick={() => set({ locality: l })}>{l}</Chip>)}</Row>
@@ -64,13 +61,13 @@ function Salons() {
           <Row label="Starting price">{[10000, 500, 1000, 2000].map((p) => <Chip key={p} on={maxPrice === p} onClick={() => setMaxPrice(p)}>{p === 10000 ? "Any" : `≤ ₹${p}`}</Chip>)}</Row>
         </div>
       </div>
-      {(approvedLoading || approved.length > 0) && (
+      {true && (
         <section className="mt-10" aria-labelledby="approved-salons">
           <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">Live directory</p><h2 id="approved-salons" className="mt-2 text-3xl">Approved salons</h2></div><span className="chip" data-active="true">{approved.length} live</span></div>
           {approvedLoading ? <div className="surface mt-4 p-6 text-sm text-muted-foreground">Loading approved salons…</div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{approved.map((salon) => <ApprovedSalonCard key={salon.id} salon={salon} />)}</div>}</section>
       )}
-      <p className="mt-10 text-sm text-muted-foreground" aria-live="polite">{list.length} sample salon{list.length === 1 ? "" : "s"} found</p>
-      {list.length ? (
+      <p className="mt-10 text-sm text-muted-foreground" aria-live="polite">{visibleApproved.length} verified salon{visibleApproved.length === 1 ? "" : "s"} found</p>
+      {true ? (
         <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{list.map((s) => <SalonCard key={s.id} salon={s} />)}</div>
       ) : (
         <div className="surface mt-4 p-12 text-center"><p className="font-display text-2xl">No salons match yet</p><button className="chip mt-4" onClick={() => { setQ(""); setAud(null); setMinRating(0); setMaxPrice(10000); set({ locality: undefined, category: undefined }); }}>Clear all filters</button></div>
