@@ -41,7 +41,8 @@ function Salons() {
   return <main className="mx-auto max-w-[1400px] px-4 py-5 md:px-8 md:py-7">
     <p className="eyebrow">Discover</p><h1 className="mt-2 text-4xl md:text-5xl">Find a salon near you</h1><p className="mt-2 max-w-xl text-muted-foreground">Compare verified salons and book an available slot in a few clicks.</p>
     <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-    <section className="surface space-y-3 p-4 lg:sticky lg:top-20" aria-label="Salon filters">
+    <section className="surface space-y-4 p-4 lg:sticky lg:top-20" aria-label="Salon filters">
+      <div className="flex items-center justify-between border-b border-border pb-3"><h2 className="text-lg">Filters</h2><button className="text-xs text-primary hover:underline" onClick={clear}>Clear all</button></div>
       <div className="grid gap-4 md:grid-cols-3"><Field label="Search"><Input placeholder="Salon name or locality" value={query} onChange={e => setQuery(e.target.value)} /></Field><Select label="Locality" value={locality ?? ""} onChange={v => setSearch({ locality: v || undefined })} options={LOCALITIES.map(v => [v, v])}/><Select label="Service" value={category ?? ""} onChange={v => setSearch({ category: v || undefined })} options={CATEGORIES.map(v => [v, v])}/></div>
       <div className="grid gap-4 border-t border-border pt-5 md:grid-cols-3"><Select label="Audience" value={audience === "Everyone" ? "" : audience} onChange={v => setAudience(v || "Everyone")} options={[["Men", "Men"], ["Women", "Women"], ["Unisex", "Unisex"]]}/><Select label="Minimum rating" value={rating ? String(rating) : ""} onChange={v => setRating(Number(v) || 0)} options={[["4.5", "4.5+"], ["4.7", "4.7+"], ["4.8", "4.8+"]]}/><Select label="Starting price" value={price === 10000 ? "" : String(price)} onChange={v => setPrice(Number(v) || 10000)} options={[["500", "Up to ₹500"], ["1000", "Up to ₹1,000"], ["2000", "Up to ₹2,000"]]}/></div>
     </section>
