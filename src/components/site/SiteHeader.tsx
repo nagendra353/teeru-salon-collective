@@ -68,11 +68,15 @@ export function SiteHeader() {
   ] as const;
   const isPublicHome = location.pathname === "/";
   const visibleRole = isPublicHome ? null : role;
-  const isOwner =
-    !isPublicHome &&
-    (role === "salon_owner" ||
-      (location.pathname.startsWith("/owner/") && !location.pathname.startsWith("/owner/login")));
-  const isAdmin = !isPublicHome && (location.pathname.startsWith("/admin") || role === "admin");
+  // The shell must be route-scoped. A persisted role is not permission to replace
+  // the public/customer header on unrelated routes (for example /salons).
+  const isOwnerRoute =
+    location.pathname.startsWith("/owner/") &&
+    !location.pathname.startsWith("/owner/login") &&
+    !location.pathname.startsWith("/owner/signup");
+  const isAdminRoute = location.pathname.startsWith("/admin/");
+  const isOwner = isOwnerRoute;
+  const isAdmin = isAdminRoute;
   const nav = isAdmin ? adminNav : visibleRole === "customer" ? CUSTOMER_NAV : landingNav;
   if (isOwner) return <OwnerHeader />;
   return (
