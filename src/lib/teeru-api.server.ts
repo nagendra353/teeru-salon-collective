@@ -46,7 +46,7 @@ const getCookie = (request: Request, name: string) => {
 
 const cookie = (token: string, maxAge: number, secure = true) =>
   SESSION_COOKIE + "=" + encodeURIComponent(token) +
-  "; Path=/; HttpOnly; " + (secure ? "Secure; " : "") + "SameSite=Lax; Max-Age=" + maxAge;
+  "; Path=/; HttpOnly; " + (secure ? "Secure; SameSite=None; " : "SameSite=Lax; ") + "Max-Age=" + maxAge;
 const secureCookie = (request: Request) => new URL(request.url).protocol === "https:";
 
 const encoder = new TextEncoder();
@@ -273,7 +273,7 @@ async function handleBilling(request: Request, env: TeeruWorkerEnv, db: D1Databa
 
 async function handleTeeruApiCore(request: Request, env?: TeeruWorkerEnv): Promise<Response | null> {
   const url = new URL(request.url);
-  if (!url.pathname.startsWith("/api/teeru/")) return null;
+  if (!url.pathname.startsWith("/api/teeru/") && !url.pathname.startsWith("/api/v1/")) return null;
   const path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "allow": "GET,POST,OPTIONS", "cache-control": "no-store" } });
 const actualEnv = env || (globalThis as any).__CLOUDFLARE_ENV__;
