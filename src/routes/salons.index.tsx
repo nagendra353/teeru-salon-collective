@@ -10,7 +10,7 @@ type Search = { locality?: string; category?: string };
 type Hour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
 type Staff = { name: string; role?: string | null };
 type Service = { name?: string; price_minor?: number };
-type Salon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: Hour[]; staff?: Staff[]; services?: Service[]; rating?: number | null; type?: string | null };
+type Salon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: Hour[]; staff?: Staff[]; services?: Service[]; rating?: number | null; type?: string | null; distanceKm?: number };
 
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): Search => ({ locality: typeof s.locality === "string" ? s.locality : undefined, category: typeof s.category === "string" ? s.category : undefined }),
@@ -28,6 +28,7 @@ function Salons() {
   const [salons, setSalons] = useState<Salon[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => { let active = true; fetch("/api/teeru/salons").then(r => r.ok ? r.json() : { salons: [] }).then((d: { salons?: Salon[] }) => { if (active) setSalons(Array.isArray(d.salons) ? d.salons : []); }).catch(() => { if (active) setSalons([]); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; fetch("/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then(async (d) => { const account = d?.account; if (!account?.location_lat || !account?.location_lng) return; const response = await fetch(`/api/v1/salons/nearby?lat=${account.location_lat}&lng=${account.location_lng}`, { credentials: "include" }); const nearby = await response.json().catch(() => ({})); if (active && Array.isArray(nearby?.salons)) setSalons(nearby.salons); }).catch(() => undefined); return () => { active = false; }; }, []);
   const setSearch = (next: Search) => navigate({ search: prev => ({ ...prev, ...next }) });
   const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const filtered = useMemo(() => salons.filter(s => {
