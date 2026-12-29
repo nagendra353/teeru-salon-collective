@@ -144,3 +144,14 @@ section[aria-labelledby="verified-salons"] article > div:nth-child(2) { padding:
 @media (min-width: 1024px) {
   section[aria-labelledby="verified-salons"] > div:last-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Keep the filter dashboard aligned even when utility classes are rebuilt. */
+section[aria-label="Salon filters"] > div:nth-child(2),
+section[aria-label="Salon filters"] > div:nth-child(3) {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (min-width: 768px) {
+  section[aria-label="Salon filters"] > div:nth-child(2) { grid-template-columns: 1.4fr 1fr 1fr; }
+  section[aria-label="Salon filters"] > div:nth-child(3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
