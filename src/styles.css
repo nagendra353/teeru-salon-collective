@@ -137,3 +137,10 @@ body.owner-sidebar-collapsed main {
   body.owner-shell:not(.owner-sidebar-collapsed) footer { margin-left: 16rem; }
   body.owner-shell.owner-sidebar-collapsed footer { margin-left: 0; }
 }
+
+/* Compact salon cards: keep the directory visible instead of letting images dominate. */
+section[aria-labelledby="verified-salons"] article > div:first-child { aspect-ratio: 16 / 7; }
+section[aria-labelledby="verified-salons"] article > div:nth-child(2) { padding: 0.75rem; }
+@media (min-width: 1024px) {
+  section[aria-labelledby="verified-salons"] > div:last-child { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
