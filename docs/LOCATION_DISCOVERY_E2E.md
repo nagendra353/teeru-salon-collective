@@ -23,7 +23,7 @@
 | Step | Endpoint | Storage |
 |---|---|---|
 | Save location | `POST /api/v1/users/me/location` | `users.location_*`, `users.geohash` |
-| Nearby results | `GET /api/v1/salons/nearby` | `business_profiles.lat/lng/geohash/is_active` |
+| Nearby results | `GET /api/v1/salons/nearby` | `business_profiles.lat/lng/geohash/is_active`; default radius is 5 km |
 | Existing directory fallback | `GET /api/teeru/salons` | approved live businesses |
 
 ## Failure checkpoints
@@ -32,6 +32,7 @@
 - Invalid coordinates: return `400`; do not write partial location data.
 - Unauthenticated save: return `401`; send the user to sign in.
 - No nearby salons: show the existing directory/empty state; location is never a signup gate.
+- Radius boundary: salons with `distanceKm > 5` are excluded by default.
 
 ## Local verification
 
