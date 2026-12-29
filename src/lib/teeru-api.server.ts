@@ -1,6 +1,7 @@
 import { env as cloudflareEnv } from "cloudflare:workers";
 import { ALLOWED_MIME, FAL_HAIR_ENDPOINT, HAIR_COLORS, MAX_IMAGE_BYTES, TARGET_HAIRSTYLES } from "./hair-change";
 import { handleBookingApi } from "./booking-api.server";
+import { encodeGeohash, haversineKm, neighbors } from "@/modules/location/geohash.util";
 
 interface D1Result<T = unknown> {
   results?: T[];
@@ -29,7 +30,7 @@ export interface TeeruWorkerEnv {
   TEERU_CREDIT_PACKS?: string;
 }
 export type UserRole = "customer" | "salon_owner" | "admin";
-export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null; full_name?: string | null; phone?: string | null; city?: string | null }
+export interface SessionUser { id: string; email: string; credits: number; role: UserRole | null; full_name?: string | null; phone?: string | null; city?: string | null; location_lat?: number | null; location_lng?: number | null; location_label?: string | null; location_city?: string | null; location_pincode?: string | null; location_source?: string | null; location_updated_at?: string | null }
 const SESSION_COOKIE = "teeru_session";
 const SESSION_TTL = 30 * 24 * 60 * 60;
 const PBKDF2_ITERATIONS = 100_000;
@@ -130,7 +131,7 @@ export async function currentUser(request: Request, db: D1Database): Promise<Ses
   if (!token || token.length > 128) return null;
   const tokenHash = await hash(token);
   const row = await db.prepare(
-    "SELECT u.id, u.email, u.credits, u.role, u.full_name, u.phone, u.city FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.deactivated_at IS NULL LIMIT 1",
+    "SELECT u.id, u.email, u.credits, u.role, u.full_name, u.phone, u.city, u.location_lat, u.location_lng, u.location_label, u.location_city, u.location_pincode, u.location_source, u.location_updated_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.deactivated_at IS NULL LIMIT 1",
   ).bind(tokenHash, Date.now()).first<SessionUser>();
   return row ?? null;
 }
@@ -361,6 +362,13 @@ const db = getDb(actualEnv);
   };
   const platformResponse = await ownerPlatform(); if (platformResponse) return platformResponse;
   // Public directory: only approved salons are visible to customers.
+  if (path === "/api/v1/salons/nearby" && request.method === "GET") {
+    const params = new URL(request.url).searchParams; const lat = Number(params.get("lat")); const lng = Number(params.get("lng")); const radiusKm = Math.min(Math.max(Number(params.get("radiusKm") ?? 25) || 25, 1), 100);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return json({ error: "Valid lat and lng are required." }, 400);
+    const rows = await db.prepare("SELECT b.id,b.name,b.status,b.updated_at,p.address,p.city,p.locality,p.pin_code,COALESCE(p.lat,p.latitude) AS lat,COALESCE(p.lng,p.longitude) AS lng,p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' AND COALESCE(p.is_live,1)=1 AND COALESCE(p.is_active,1)=1 AND COALESCE(p.lat,p.latitude) IS NOT NULL AND COALESCE(p.lng,p.longitude) IS NOT NULL").all<any>();
+    const salons = (rows.results ?? []).map((salon: any) => ({ ...salon, distanceKm: haversineKm({ lat, lng }, { lat: Number(salon.lat), lng: Number(salon.lng) }) })).filter((salon: any) => salon.distanceKm <= radiusKm).sort((a: any, b: any) => a.distanceKm - b.distanceKm).map((salon: any) => ({ ...salon, distanceKm: Math.round(salon.distanceKm * 10) / 10 }));
+    return json({ salons, radiusKm, geohashCells: neighbors(encodeGeohash(lat, lng)) });
+  }
   if (path === "/api/teeru/salons" && request.method === "GET") {
     const rows = await db.prepare(
       `SELECT b.id, b.name, b.status, b.updated_at, br.id AS branch_id, p.address, p.city, COALESCE(NULLIF(p.locality,''), br.locality) AS locality, p.pin_code, p.contact_phone, p.holidays_json, p.type,
@@ -452,6 +460,16 @@ const db = getDb(actualEnv);
 
 const bookingResponse = await handleBookingApi(request, actualEnv, db, path); 
   if (bookingResponse) return bookingResponse;
+  if (path === "/api/v1/users/me/location" && request.method === "POST") {
+    if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
+    const user = await currentUser(request, db); if (!user) return json({ error: "Sign in to save your location." }, 401);
+    const body = await readJson(request, 16_000); const lat = Number(body.lat); const lng = Number(body.lng); const source = body.source;
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) return json({ error: "Enter valid coordinates." }, 400);
+    if (source !== "gps" && source !== "manual") return json({ error: "Location source must be gps or manual." }, 400);
+    const label = typeof body.label === "string" ? body.label.trim().slice(0, 120) : null; const city = typeof body.city === "string" ? body.city.trim().slice(0, 80) : null; const pincode = typeof body.pincode === "string" ? body.pincode.trim().slice(0, 12) : null;
+    await db.prepare("UPDATE users SET location_lat=?,location_lng=?,location_label=?,location_city=?,location_pincode=?,location_source=?,location_updated_at=?,geohash=? WHERE id=?").bind(lat, lng, label, city, pincode, source, nowIso(), encodeGeohash(lat, lng), user.id).run();
+    return json({ location: { lat, lng, label, city, pincode, source, updatedAt: nowIso() } });
+  }
   if (path === "/api/teeru/account" && (request.method === "GET" || request.method === "PUT")) {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
     const user = await currentUser(request, db);
