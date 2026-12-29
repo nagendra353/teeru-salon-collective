@@ -125,6 +125,11 @@ export function SiteHeader() {
               <div className="hairline my-2" />
               {visibleRole ? (
                 <>
+                  {visibleRole !== "salon_owner" && (
+                    <Link to="/location" onClick={() => setOpen(false)} className="text-lg">
+                      Change location
+                    </Link>
+                  )}
                   <Link
                     to={visibleRole === "salon_owner" ? "/owner/dashboard" : "/profile"}
                     onClick={() => setOpen(false)}
