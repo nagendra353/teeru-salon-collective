@@ -205,6 +205,11 @@ function AccountMenu({ role }: { role: string }) {
           Profile
         </Link>
         {role !== "salon_owner" && (
+          <Link to="/location" className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">
+            Change location
+          </Link>
+        )}
+        {role !== "salon_owner" && (
           <>
             <Link
               to="/profile"
