@@ -52,7 +52,7 @@ export default {
       }
     }
 
-    if (url.pathname.startsWith("/api/teeru/")) {
+    if (url.pathname.startsWith("/api/teeru/") || url.pathname.startsWith("/api/v1/")) {
       const normalizedRequest = new Request(url, request);
       return withCors((
         (await handleTeeruApi(normalizedRequest, env)) ??
