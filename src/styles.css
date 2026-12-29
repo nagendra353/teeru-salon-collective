@@ -151,6 +151,23 @@ section[aria-label="Salon filters"] > div:nth-child(3) {
   display: grid;
   gap: 0.75rem;
 }
+
+/* Give the results header its own visual row instead of letting it touch the filters. */
+section[aria-labelledby="verified-salons"] {
+  margin-top: 2rem;
+}
+section[aria-labelledby="verified-salons"] > div:first-child {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}
+section[aria-labelledby="verified-salons"] > div:first-child .eyebrow {
+  margin: 0;
+}
 @media (min-width: 768px) {
   section[aria-label="Salon filters"] > div:nth-child(2) { grid-template-columns: 1.4fr 1fr 1fr; }
   section[aria-label="Salon filters"] > div:nth-child(3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
