@@ -14,6 +14,7 @@ import { Route as AiPreviewRouteImport } from './routes/ai-preview'
 import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LocationRouteImport } from './routes/location'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as PriveRouteImport } from './routes/prive'
@@ -49,6 +50,8 @@ import { Route as ApiTeeruSalonsRouteImport } from './routes/api.teeru.salons'
 import { Route as ApiTeeruAuthLoginRouteImport } from './routes/api.teeru.auth.login'
 import { Route as ApiTeeruAuthLogoutRouteImport } from './routes/api.teeru.auth.logout'
 import { Route as ApiTeeruAuthSignupRouteImport } from './routes/api.teeru.auth.signup'
+import { Route as ApiTeeruSalonsNearbyRouteImport } from './routes/api.teeru.salons.nearby'
+import { Route as ApiTeeruUsersMeLocationRouteImport } from './routes/api.teeru.users.me.location'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -73,6 +76,11 @@ const DiscoverRoute = DiscoverRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocationRoute = LocationRouteImport.update({
+  id: '/location',
+  path: '/location',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -250,6 +258,16 @@ const ApiTeeruAuthSignupRoute = ApiTeeruAuthSignupRouteImport.update({
   path: '/api/teeru/auth/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTeeruSalonsNearbyRoute = ApiTeeruSalonsNearbyRouteImport.update({
+  id: '/nearby',
+  path: '/nearby',
+  getParentRoute: () => ApiTeeruSalonsRoute,
+} as any)
+const ApiTeeruUsersMeLocationRoute = ApiTeeruUsersMeLocationRouteImport.update({
+  id: '/api/teeru/users/me/location',
+  path: '/api/teeru/users/me/location',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -257,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/customer': typeof CustomerRouteWithChildren
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/location': typeof LocationRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRouteWithChildren
   '/prive': typeof PriveRoute
@@ -288,10 +307,12 @@ export interface FileRoutesByFullPath {
   '/salons/': typeof SalonsIndexRoute
   '/api/teeru/account': typeof ApiTeeruAccountRoute
   '/api/teeru/bookings': typeof ApiTeeruBookingsRoute
-  '/api/teeru/salons': typeof ApiTeeruSalonsRoute
+  '/api/teeru/salons': typeof ApiTeeruSalonsRouteWithChildren
   '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
   '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
   '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
+  '/api/teeru/salons/nearby': typeof ApiTeeruSalonsNearbyRoute
+  '/api/teeru/users/me/location': typeof ApiTeeruUsersMeLocationRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -299,6 +320,7 @@ export interface FileRoutesByTo {
   '/customer': typeof CustomerRouteWithChildren
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/location': typeof LocationRoute
   '/login': typeof LoginRoute
   '/prive': typeof PriveRoute
   '/profile': typeof ProfileRoute
@@ -329,10 +351,12 @@ export interface FileRoutesByTo {
   '/salons': typeof SalonsIndexRoute
   '/api/teeru/account': typeof ApiTeeruAccountRoute
   '/api/teeru/bookings': typeof ApiTeeruBookingsRoute
-  '/api/teeru/salons': typeof ApiTeeruSalonsRoute
+  '/api/teeru/salons': typeof ApiTeeruSalonsRouteWithChildren
   '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
   '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
   '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
+  '/api/teeru/salons/nearby': typeof ApiTeeruSalonsNearbyRoute
+  '/api/teeru/users/me/location': typeof ApiTeeruUsersMeLocationRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -341,6 +365,7 @@ export interface FileRoutesById {
   '/customer': typeof CustomerRouteWithChildren
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/location': typeof LocationRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRouteWithChildren
   '/prive': typeof PriveRoute
@@ -372,10 +397,12 @@ export interface FileRoutesById {
   '/salons/': typeof SalonsIndexRoute
   '/api/teeru/account': typeof ApiTeeruAccountRoute
   '/api/teeru/bookings': typeof ApiTeeruBookingsRoute
-  '/api/teeru/salons': typeof ApiTeeruSalonsRoute
+  '/api/teeru/salons': typeof ApiTeeruSalonsRouteWithChildren
   '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
   '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
   '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
+  '/api/teeru/salons/nearby': typeof ApiTeeruSalonsNearbyRoute
+  '/api/teeru/users/me/location': typeof ApiTeeruUsersMeLocationRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -385,6 +412,7 @@ export interface FileRouteTypes {
     | '/customer'
     | '/discover'
     | '/forgot-password'
+    | '/location'
     | '/login'
     | '/owner'
     | '/prive'
@@ -420,6 +448,8 @@ export interface FileRouteTypes {
     | '/api/teeru/auth/login'
     | '/api/teeru/auth/logout'
     | '/api/teeru/auth/signup'
+    | '/api/teeru/salons/nearby'
+    | '/api/teeru/users/me/location'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -427,6 +457,7 @@ export interface FileRouteTypes {
     | '/customer'
     | '/discover'
     | '/forgot-password'
+    | '/location'
     | '/login'
     | '/prive'
     | '/profile'
@@ -461,6 +492,8 @@ export interface FileRouteTypes {
     | '/api/teeru/auth/login'
     | '/api/teeru/auth/logout'
     | '/api/teeru/auth/signup'
+    | '/api/teeru/salons/nearby'
+    | '/api/teeru/users/me/location'
   id:
     | '__root__'
     | '/'
@@ -468,6 +501,7 @@ export interface FileRouteTypes {
     | '/customer'
     | '/discover'
     | '/forgot-password'
+    | '/location'
     | '/login'
     | '/owner'
     | '/prive'
@@ -503,6 +537,8 @@ export interface FileRouteTypes {
     | '/api/teeru/auth/login'
     | '/api/teeru/auth/logout'
     | '/api/teeru/auth/signup'
+    | '/api/teeru/salons/nearby'
+    | '/api/teeru/users/me/location'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -511,6 +547,7 @@ export interface RootRouteChildren {
   CustomerRoute: typeof CustomerRouteWithChildren
   DiscoverRoute: typeof DiscoverRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LocationRoute: typeof LocationRoute
   LoginRoute: typeof LoginRoute
   OwnerRoute: typeof OwnerRouteWithChildren
   PriveRoute: typeof PriveRoute
@@ -531,10 +568,11 @@ export interface RootRouteChildren {
   SalonsIndexRoute: typeof SalonsIndexRoute
   ApiTeeruAccountRoute: typeof ApiTeeruAccountRoute
   ApiTeeruBookingsRoute: typeof ApiTeeruBookingsRoute
-  ApiTeeruSalonsRoute: typeof ApiTeeruSalonsRoute
+  ApiTeeruSalonsRoute: typeof ApiTeeruSalonsRouteWithChildren
   ApiTeeruAuthLoginRoute: typeof ApiTeeruAuthLoginRoute
   ApiTeeruAuthLogoutRoute: typeof ApiTeeruAuthLogoutRoute
   ApiTeeruAuthSignupRoute: typeof ApiTeeruAuthSignupRoute
+  ApiTeeruUsersMeLocationRoute: typeof ApiTeeruUsersMeLocationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -572,6 +610,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/location': {
+      id: '/location'
+      path: '/location'
+      fullPath: '/location'
+      preLoaderRoute: typeof LocationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -819,6 +864,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTeeruAuthSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/teeru/salons/nearby': {
+      id: '/api/teeru/salons/nearby'
+      path: '/nearby'
+      fullPath: '/api/teeru/salons/nearby'
+      preLoaderRoute: typeof ApiTeeruSalonsNearbyRouteImport
+      parentRoute: typeof ApiTeeruSalonsRoute
+    }
+    '/api/teeru/users/me/location': {
+      id: '/api/teeru/users/me/location'
+      path: '/api/teeru/users/me/location'
+      fullPath: '/api/teeru/users/me/location'
+      preLoaderRoute: typeof ApiTeeruUsersMeLocationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -862,12 +921,25 @@ const OwnerRouteChildren: OwnerRouteChildren = {
 
 const OwnerRouteWithChildren = OwnerRoute._addFileChildren(OwnerRouteChildren)
 
+interface ApiTeeruSalonsRouteChildren {
+  ApiTeeruSalonsNearbyRoute: typeof ApiTeeruSalonsNearbyRoute
+}
+
+const ApiTeeruSalonsRouteChildren: ApiTeeruSalonsRouteChildren = {
+  ApiTeeruSalonsNearbyRoute: ApiTeeruSalonsNearbyRoute,
+}
+
+const ApiTeeruSalonsRouteWithChildren = ApiTeeruSalonsRoute._addFileChildren(
+  ApiTeeruSalonsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiPreviewRoute: AiPreviewRoute,
   CustomerRoute: CustomerRouteWithChildren,
   DiscoverRoute: DiscoverRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  LocationRoute: LocationRoute,
   LoginRoute: LoginRoute,
   OwnerRoute: OwnerRouteWithChildren,
   PriveRoute: PriveRoute,
@@ -888,10 +960,11 @@ const rootRouteChildren: RootRouteChildren = {
   SalonsIndexRoute: SalonsIndexRoute,
   ApiTeeruAccountRoute: ApiTeeruAccountRoute,
   ApiTeeruBookingsRoute: ApiTeeruBookingsRoute,
-  ApiTeeruSalonsRoute: ApiTeeruSalonsRoute,
+  ApiTeeruSalonsRoute: ApiTeeruSalonsRouteWithChildren,
   ApiTeeruAuthLoginRoute: ApiTeeruAuthLoginRoute,
   ApiTeeruAuthLogoutRoute: ApiTeeruAuthLogoutRoute,
   ApiTeeruAuthSignupRoute: ApiTeeruAuthSignupRoute,
+  ApiTeeruUsersMeLocationRoute: ApiTeeruUsersMeLocationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
