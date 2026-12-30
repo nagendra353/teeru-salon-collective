@@ -805,7 +805,7 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
     response = await handleTeeruApiCore(request, env);
   } catch (error) {
     console.error("TEERU API ERROR", { path: new URL(request.url).pathname, message: error instanceof Error ? error.message : String(error) });
-    response = json({ error: "The API request could not be completed.", details: error instanceof Error ? error.message : String(error) }, 500);
+    response = json({ error: "The API request could not be completed." }, 500);
   }
   if (!response || !origin) return response;
   const headers = new Headers(response.headers);
