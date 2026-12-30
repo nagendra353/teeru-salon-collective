@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "teeru-salon-collective",
-  "main": "src/worker-entry.ts",
+  "main": ".output/server/index.mjs",
   "compatibility_date": "2026-12-06",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [
@@ -14,5 +14,12 @@
   "assets": {
     "directory": "./.output/public",
     "binding": "ASSETS"
-  }
+  },
+  "no_bundle": true,
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": ["**/*.mjs", "**/*.js"]
+    }
+  ]
 }
