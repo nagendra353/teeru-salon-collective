@@ -365,7 +365,9 @@ const db = getDb(actualEnv);
   if ((path === "/api/v1/salons/nearby" || path === "/api/teeru/salons/nearby") && request.method === "GET") {
     const params = new URL(request.url).searchParams; const lat = Number(params.get("lat")); const lng = Number(params.get("lng")); const radiusKm = Math.min(Math.max(Number(params.get("radiusKm") ?? 5) || 5, 1), 100);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return json({ error: "Valid lat and lng are required." }, 400);
-    const rows = await db.prepare("SELECT b.id,b.name,b.status,b.updated_at,p.address,p.city,p.locality,p.pin_code,COALESCE(p.lat,p.latitude) AS lat,COALESCE(p.lng,p.longitude) AS lng,p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' AND COALESCE(p.is_live,1)=1 AND COALESCE(p.is_active,1)=1 AND COALESCE(p.lat,p.latitude) IS NOT NULL AND COALESCE(p.lng,p.longitude) IS NOT NULL").all<any>();
+    // Use the existing profile coordinate columns so discovery remains available
+    // while the optional location migration is being rolled out to D1.
+    const rows = await db.prepare("SELECT b.id,b.name,b.status,b.updated_at,p.address,p.city,p.locality,p.pin_code,p.latitude AS lat,p.longitude AS lng,p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' AND COALESCE(p.is_live,1)=1 AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL").all<any>();
     const salons = (rows.results ?? []).map((salon: any) => ({ ...salon, distanceKm: haversineKm({ lat, lng }, { lat: Number(salon.lat), lng: Number(salon.lng) }) })).filter((salon: any) => salon.distanceKm <= radiusKm).sort((a: any, b: any) => a.distanceKm - b.distanceKm).map((salon: any) => ({ ...salon, distanceKm: Math.round(salon.distanceKm * 10) / 10 }));
     return json({ salons, radiusKm, geohashCells: neighbors(encodeGeohash(lat, lng)) });
   }
