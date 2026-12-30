@@ -800,7 +800,13 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
       "Vary": "Origin",
     } });
   }
-  const response = await handleTeeruApiCore(request, env);
+  let response: Response | null;
+  try {
+    response = await handleTeeruApiCore(request, env);
+  } catch (error) {
+    console.error("TEERU API ERROR", { path: new URL(request.url).pathname, message: error instanceof Error ? error.message : String(error) });
+    response = json({ error: "The API request could not be completed." }, 500);
+  }
   if (!response || !origin) return response;
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", origin);
