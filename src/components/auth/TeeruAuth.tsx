@@ -30,7 +30,9 @@ export function RoleAuth({ role, mode = "login", forceSignup = false }: Props) {
       try { payload = JSON.parse(raw) as typeof payload; } catch { payload = { error: "The server returned an invalid response. Please try again." }; }
       if (!response.ok) return setError(payload.details ?? payload.error ?? "Email or password doesn't match.");
       try { localStorage.setItem("teeru_role", role === "owner" ? "salon_owner" : role); window.dispatchEvent(new Event("teeru:auth-changed")); } catch { /* ignore storage restrictions */ }
-      const destination = payload.redirectTo === "/customer" || payload.redirectTo === "/customer/login" ? "/salons" : payload.redirectTo === "/salon" || payload.redirectTo === "/owner/login" ? "/owner/pending" : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons")); navigate({ to: isSignup ? (role === "owner" ? "/owner/onboarding" : "/location") : destination });
+      const destination = payload.redirectTo === "/customer" || payload.redirectTo === "/customer/login" ? "/salons" : payload.redirectTo === "/salon" || payload.redirectTo === "/owner/login" ? "/owner/pending" : (payload.redirectTo ?? (role === "owner" ? "/owner/pending" : role === "admin" ? "/admin/salons" : "/salons"));
+      if (isSignup && role === "customer") navigate({ to: "/salons", search: { locationPrompt: "1" } });
+      else navigate({ to: isSignup && role === "owner" ? "/owner/onboarding" : destination });
     } catch { setError("Unable to reach the authentication service. Please try again."); } finally { setBusy(false); }
   }
 

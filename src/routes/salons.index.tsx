@@ -6,20 +6,20 @@ import { Button } from "@/components/ui/button";
 import { CATEGORIES, LOCALITIES, images } from "@/data/teeru";
 import { salonMapsUrl } from "@/lib/maps";
 
-type Search = { locality?: string; category?: string };
+type Search = { locality?: string; category?: string; locationPrompt?: string };
 type Hour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
 type Staff = { name: string; role?: string | null };
 type Service = { name?: string; price_minor?: number };
 type Salon = { id: string; name: string; city?: string | null; locality?: string | null; pin_code?: string | null; address?: string | null; contact_phone?: string | null; hours?: Hour[]; staff?: Staff[]; services?: Service[]; rating?: number | null; type?: string | null; distanceKm?: number };
 
 export const Route = createFileRoute("/salons/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({ locality: typeof s.locality === "string" ? s.locality : undefined, category: typeof s.category === "string" ? s.category : undefined }),
+  validateSearch: (s: Record<string, unknown>): Search => ({ locality: typeof s.locality === "string" ? s.locality : undefined, category: typeof s.category === "string" ? s.category : undefined, locationPrompt: typeof s.locationPrompt === "string" ? s.locationPrompt : undefined }),
   head: () => ({ meta: [{ title: "Find a verified salon near you - TEERU" }, { name: "description", content: "Find and book verified salons near you." }] }),
   component: Salons,
 });
 
 function Salons() {
-  const { locality, category } = Route.useSearch();
+  const { locality, category, locationPrompt } = Route.useSearch();
   const navigate = useNavigate({ from: "/salons/" });
   const [query, setQuery] = useState("");
   const [audience, setAudience] = useState("Everyone");
@@ -40,6 +40,7 @@ function Salons() {
   }), [salons, locality, category, audience, query, rating, price]);
   const clear = () => { setQuery(""); setAudience("Everyone"); setRating(0); setPrice(10000); setSearch({ locality: undefined, category: undefined }); };
   return <main className="mx-auto max-w-[1400px] px-4 py-5 md:px-8 md:py-7">
+    {locationPrompt === "1" && <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" className="surface w-full max-w-md p-7 shadow-2xl"><p className="eyebrow">Personalise discovery</p><h2 className="mt-3 font-display text-3xl">Find salons near you</h2><p className="mt-3 text-muted-foreground">Allow Teeru to detect your locality and show salons within 5 km.</p><Link to="/location" className="mt-6 block rounded-full bg-primary px-5 py-3 text-center font-medium text-primary-foreground">Use my current location</Link><button className="mt-4 w-full text-sm text-muted-foreground underline" onClick={() => navigate({ search: prev => ({ ...prev, locationPrompt: undefined }) })}>Skip for now</button></section></div>}
     <p className="eyebrow">Discover</p><h1 className="mt-2 text-4xl md:text-5xl">Find a salon near you</h1><p className="mt-2 max-w-xl text-muted-foreground">Compare verified salons and book an available slot in a few clicks.</p>
     <div>
     <section className="surface mt-5 space-y-4 p-4 md:p-5" aria-label="Salon filters">
