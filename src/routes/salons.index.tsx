@@ -28,6 +28,7 @@ function Salons() {
   const [salons, setSalons] = useState<Salon[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => { let active = true; fetch("/api/teeru/salons").then(r => r.ok ? r.json() : { salons: [] }).then((d: { salons?: Salon[] }) => { if (active) setSalons(Array.isArray(d.salons) ? d.salons : []); }).catch(() => { if (active) setSalons([]); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; fetch("/api/teeru/account", { credentials: "include" }).then(r => r.ok ? r.json() : null).then(async d => { const account = d?.account; if (!account?.location_lat || !account?.location_lng) return; const response = await fetch(`/api/teeru/salons/nearby?lat=${account.location_lat}&lng=${account.location_lng}&radiusKm=5`, { credentials: "include" }); const contentType = response.headers.get("content-type") ?? ""; if (!response.ok || !contentType.includes("application/json")) return; const nearby = await response.json(); if (active && Array.isArray(nearby?.salons)) setSalons(nearby.salons); }).catch(() => undefined); return () => { active = false; }; }, []);
   const setSearch = (next: Search) => navigate({ search: prev => ({ ...prev, ...next }) });
   const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const filtered = useMemo(() => salons.filter(s => {
