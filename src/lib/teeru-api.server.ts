@@ -362,7 +362,7 @@ const db = getDb(actualEnv);
   };
   const platformResponse = await ownerPlatform(); if (platformResponse) return platformResponse;
   // Public directory: only approved salons are visible to customers.
-  if (path === "/api/v1/salons/nearby" && request.method === "GET") {
+  if ((path === "/api/v1/salons/nearby" || path === "/api/teeru/salons/nearby") && request.method === "GET") {
     const params = new URL(request.url).searchParams; const lat = Number(params.get("lat")); const lng = Number(params.get("lng")); const radiusKm = Math.min(Math.max(Number(params.get("radiusKm") ?? 5) || 5, 1), 100);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return json({ error: "Valid lat and lng are required." }, 400);
     const rows = await db.prepare("SELECT b.id,b.name,b.status,b.updated_at,p.address,p.city,p.locality,p.pin_code,COALESCE(p.lat,p.latitude) AS lat,COALESCE(p.lng,p.longitude) AS lng,p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' AND COALESCE(p.is_live,1)=1 AND COALESCE(p.is_active,1)=1 AND COALESCE(p.lat,p.latitude) IS NOT NULL AND COALESCE(p.lng,p.longitude) IS NOT NULL").all<any>();
@@ -460,7 +460,7 @@ const db = getDb(actualEnv);
 
 const bookingResponse = await handleBookingApi(request, actualEnv, db, path); 
   if (bookingResponse) return bookingResponse;
-  if (path === "/api/v1/users/me/location" && request.method === "POST") {
+  if ((path === "/api/v1/users/me/location" || path === "/api/teeru/users/me/location") && request.method === "POST") {
     if (!safeOrigin(request)) return json({ error: "Request origin is not allowed." }, 403);
     const user = await currentUser(request, db); if (!user) return json({ error: "Sign in to save your location." }, 401);
     const body = await readJson(request, 16_000); const lat = Number(body.lat); const lng = Number(body.lng); const source = body.source;
