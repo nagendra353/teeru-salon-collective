@@ -1,7 +1,7 @@
 import { env as cloudflareEnv } from "cloudflare:workers";
 import { ALLOWED_MIME, FAL_HAIR_ENDPOINT, HAIR_COLORS, MAX_IMAGE_BYTES, TARGET_HAIRSTYLES } from "./hair-change";
 import { handleBookingApi } from "./booking-api.server";
-import { encodeGeohash, haversineKm, neighbors } from "@/modules/location/geohash.util";
+import { encodeGeohash, haversineKm } from "@/modules/location/geohash.util";
 
 interface D1Result<T = unknown> {
   results?: T[];
@@ -369,7 +369,7 @@ const db = getDb(actualEnv);
     // while the optional location migration is being rolled out to D1.
     const rows = await db.prepare("SELECT b.id,b.name,b.status,b.updated_at,p.address,p.city,p.locality,p.pin_code,p.latitude AS lat,p.longitude AS lng,p.contact_phone FROM businesses b LEFT JOIN business_profiles p ON p.business_id=b.id WHERE b.status='approved' AND COALESCE(p.is_live,1)=1 AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL").all<any>();
     const salons = (rows.results ?? []).map((salon: any) => ({ ...salon, distanceKm: haversineKm({ lat, lng }, { lat: Number(salon.lat), lng: Number(salon.lng) }) })).filter((salon: any) => salon.distanceKm <= radiusKm).sort((a: any, b: any) => a.distanceKm - b.distanceKm).map((salon: any) => ({ ...salon, distanceKm: Math.round(salon.distanceKm * 10) / 10 }));
-    return json({ salons, radiusKm, geohashCells: neighbors(encodeGeohash(lat, lng)) });
+    return json({ salons, radiusKm });
   }
   if (path === "/api/teeru/salons" && request.method === "GET") {
     const rows = await db.prepare(
