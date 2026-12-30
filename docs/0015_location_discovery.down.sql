@@ -1,4 +1,6 @@
--- Rollback for 0015_location_discovery.sql.
+-- Manual rollback for 0015_location_discovery.sql.
+-- Kept outside migrations because Wrangler treats every .sql file in
+-- migrations/ as a forward migration.
 DROP INDEX IF EXISTS users_geohash_idx;
 DROP INDEX IF EXISTS business_profiles_geohash_active_idx;
 ALTER TABLE users DROP COLUMN geohash;
