@@ -145,39 +145,38 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
           >
             <MapPin className="size-4" /> Get directions
           </a>
-          <h2 className="mt-10 text-3xl">Opening hours</h2>
-          <ul className="mt-4 divide-y divide-border">
-            {openHours.length ? (
-              openHours.map((h) => (
-                <li key={h.day} className="flex justify-between py-3 text-sm">
-                  <span>{h.day}</span>
-                  <span className="text-muted-foreground">
-                    {h.opens_at}-{h.closes_at}
-                  </span>
-                </li>
-              ))
-            ) : (
-              <li className="py-3 text-sm text-muted-foreground">Hours not provided</li>
-            )}
-          </ul>
-          <h2 className="mt-10 text-3xl">Service menu</h2>
+          <h2 className="mt-10 text-3xl">Services</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Choose a service to continue to available appointment times.
+          </p>
           <ul className="mt-4 divide-y divide-border">
             {(salon.services ?? []).length ? (
               salon.services!.map((service, i) => (
                 <li
                   key={service.name + i}
-                  className="flex items-center justify-between py-3 text-sm"
+                  className="flex items-center justify-between gap-4 py-4 text-sm"
                 >
                   <span>
-                    {service.name}
+                    <span className="font-medium">{service.name}</span>
                     <span className="ml-2 text-xs text-muted-foreground">
                       {service.duration_minutes ?? 30} min
                     </span>
                   </span>
-                  <span className="text-primary">
-                    {service.price_minor
-                      ? "?" + Math.round(service.price_minor / 100)
-                      : "Price on request"}
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span className="text-primary">
+                      {service.price_minor
+                        ? "?" + Math.round(service.price_minor / 100)
+                        : "Price on request"}
+                    </span>
+                    <Button asChild size="sm" variant="line">
+                      <Link
+                        to="/book/$salonId"
+                        params={{ salonId: salon.id }}
+                        search={{ service: service.name }}
+                      >
+                        Book
+                      </Link>
+                    </Button>
                   </span>
                 </li>
               ))
@@ -185,6 +184,23 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
               <li className="py-3 text-sm text-muted-foreground">Services coming soon</li>
             )}
           </ul>
+          <details className="mt-10 border-t border-border pt-5">
+            <summary className="cursor-pointer text-3xl marker:text-primary">Opening hours</summary>
+            <ul className="mt-4 divide-y divide-border">
+              {openHours.length ? (
+                openHours.map((h) => (
+                  <li key={h.day} className="flex items-center justify-between py-3 text-sm">
+                    <span>{h.day}</span>
+                    <span className="text-muted-foreground">
+                      {h.opens_at}-{h.closes_at}
+                    </span>
+                  </li>
+                ))
+              ) : (
+                <li className="py-3 text-sm text-muted-foreground">Hours not provided</li>
+              )}
+            </ul>
+          </details>
           {salon.holidays?.length ? (
             <>
               <h2 className="mt-10 text-3xl">Holidays</h2>
@@ -196,7 +212,8 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
           <p className="eyebrow">Ready to book?</p>
           <h2 className="mt-2 text-2xl">Reserve your salon visit</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Choose a service and continue to appointment times. You can review everything before confirming.
+            Choose a service and continue to appointment times. You can review everything before
+            confirming.
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             {(salon.staff ?? []).length ? (
