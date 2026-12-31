@@ -1,4 +1,5 @@
 import worker from "../worker-entry";
+import type { D1Database } from "../lib/teeru-api.server";
 
 describe("worker environment endpoints", () => {
   const db = {
@@ -28,4 +29,29 @@ describe("worker environment endpoints", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
   });
+
+  it("routes nearby requests through the Worker API and returns JSON", async () => {
+    const nearbyDb = {
+      prepare: (sql: string) => ({
+        bind: (..._values: unknown[]) => ({
+          first: async () => null,
+          all: async () => ({ results: [] }),
+          run: async () => ({ changes: 0 }),
+        }),
+        first: async () => null,
+        all: async () => sql.includes("FROM businesses") ? { results: [] } : { results: [] },
+        run: async () => ({ changes: 0 }),
+      }),
+      batch: async () => [],
+    } as unknown as D1Database;
+    const nearbyEnv = { ...env, TEERU_DB: nearbyDb };
+    const response = await worker.fetch(
+      new Request("http://127.0.0.1/api/teeru/salons/nearby?lat=17.4359&lng=78.3915&radiusKm=5"),
+      nearbyEnv,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual({ salons: [], radiusKm: 5 });
+  });
 });
+
