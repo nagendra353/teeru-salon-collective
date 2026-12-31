@@ -51,6 +51,7 @@ function Salons() {
   const [audience, setAudience] = useState("Everyone");
   const [rating, setRating] = useState(0);
   const [price, setPrice] = useState(10000);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [salons, setSalons] = useState<Salon[]>([]);
   const [loading, setLoading] = useState(true);
   const [accountLoading, setAccountLoading] = useState(true);
@@ -235,12 +236,12 @@ function Salons() {
       <div>
         <section className="surface mt-5 space-y-4 p-4 md:p-5" aria-label="Salon filters">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <h2 className="text-lg">Filters</h2>
+            <h2 className="text-lg">Search salons</h2>
             <button className="text-xs text-primary hover:underline" onClick={clear}>
               Clear all
             </button>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <Field label="Search">
               <Input
                 placeholder="Salon name or locality"
@@ -254,45 +255,107 @@ function Salons() {
               onChange={(v) => setSearch({ locality: v || undefined })}
               options={LOCALITIES.map((v) => [v, v])}
             />
-            <Select
-              label="Service"
-              value={category ?? ""}
-              onChange={(v) => setSearch({ category: v || undefined })}
-              options={CATEGORIES.map((v) => [v, v])}
-            />
           </div>
-          <div className="grid gap-4 border-t border-border pt-5 md:grid-cols-3">
-            <Select
-              label="Audience"
-              value={audience === "Everyone" ? "" : audience}
-              onChange={(v) => setAudience(v || "Everyone")}
-              options={[
-                ["Men", "Men"],
-                ["Women", "Women"],
-                ["Unisex", "Unisex"],
-              ]}
-            />
-            <Select
-              label="Minimum rating"
-              value={rating ? String(rating) : ""}
-              onChange={(v) => setRating(Number(v) || 0)}
-              options={[
-                ["4.5", "4.5+"],
-                ["4.7", "4.7+"],
-                ["4.8", "4.8+"],
-              ]}
-            />
-            <Select
-              label="Starting price"
-              value={price === 10000 ? "" : String(price)}
-              onChange={(v) => setPrice(Number(v) || 10000)}
-              options={[
-                ["500", "Up to ₹500"],
-                ["1000", "Up to ₹1,000"],
-                ["2000", "Up to ₹2,000"],
-              ]}
-            />
+          <div className="border-t border-border pt-4">
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-4 py-3 text-left text-sm font-medium hover:border-primary"
+              aria-expanded={filtersOpen}
+              aria-controls="secondary-salon-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <span>
+                More filters
+                {[
+                  category,
+                  audience !== "Everyone" ? audience : "",
+                  rating,
+                  price !== 10000 ? price : "",
+                ].filter(Boolean).length
+                  ? ` · ${[category, audience !== "Everyone" ? audience : "", rating, price !== 10000 ? price : ""].filter(Boolean).length} applied`
+                  : ""}
+              </span>
+              <span aria-hidden="true">{filtersOpen ? "⌃" : "⌄"}</span>
+            </button>
+            {filtersOpen && (
+              <div
+                id="secondary-salon-filters"
+                className="mt-4 grid gap-4 border-t border-border pt-4 md:grid-cols-3"
+              >
+                <Select
+                  label="Service"
+                  value={category ?? ""}
+                  onChange={(v) => setSearch({ category: v || undefined })}
+                  options={CATEGORIES.map((v) => [v, v])}
+                />
+                <Select
+                  label="Audience"
+                  value={audience === "Everyone" ? "" : audience}
+                  onChange={(v) => setAudience(v || "Everyone")}
+                  options={[
+                    ["Men", "Men"],
+                    ["Women", "Women"],
+                    ["Unisex", "Unisex"],
+                  ]}
+                />
+                <Select
+                  label="Minimum rating"
+                  value={rating ? String(rating) : ""}
+                  onChange={(v) => setRating(Number(v) || 0)}
+                  options={[
+                    ["4.5", "4.5+"],
+                    ["4.7", "4.7+"],
+                    ["4.8", "4.8+"],
+                  ]}
+                />
+                <Select
+                  label="Starting price"
+                  value={price === 10000 ? "" : String(price)}
+                  onChange={(v) => setPrice(Number(v) || 10000)}
+                  options={[
+                    ["500", "Up to ₹500"],
+                    ["1000", "Up to ₹1,000"],
+                    ["2000", "Up to ₹2,000"],
+                  ]}
+                />
+              </div>
+            )}
           </div>
+          {/* Secondary filters stay collapsed until the customer asks for them. */}
+          {false && (
+            <div className="grid gap-4 border-t border-border pt-5 md:grid-cols-3">
+              <Select
+                label="Audience"
+                value={audience === "Everyone" ? "" : audience}
+                onChange={(v) => setAudience(v || "Everyone")}
+                options={[
+                  ["Men", "Men"],
+                  ["Women", "Women"],
+                  ["Unisex", "Unisex"],
+                ]}
+              />
+              <Select
+                label="Minimum rating"
+                value={rating ? String(rating) : ""}
+                onChange={(v) => setRating(Number(v) || 0)}
+                options={[
+                  ["4.5", "4.5+"],
+                  ["4.7", "4.7+"],
+                  ["4.8", "4.8+"],
+                ]}
+              />
+              <Select
+                label="Starting price"
+                value={price === 10000 ? "" : String(price)}
+                onChange={(v) => setPrice(Number(v) || 10000)}
+                options={[
+                  ["500", "Up to ₹500"],
+                  ["1000", "Up to ₹1,000"],
+                  ["2000", "Up to ₹2,000"],
+                ]}
+              />
+            </div>
+          )}
         </section>
         <section aria-labelledby="verified-salons">
           <div className="mb-3">
