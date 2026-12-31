@@ -1884,11 +1884,20 @@ export async function handleTeeruApi(
   try {
     response = await handleTeeruApiCore(request, env);
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+      const requestId = crypto.randomUUID();
     console.error("TEERU API ERROR", {
+        requestId,
       path: new URL(request.url).pathname,
-      message: error instanceof Error ? error.message : String(error),
+      message,
     });
-    response = json({ error: "The API request could not be completed." }, 500);
+    response = json(
+      {
+        error: "API_REQUEST_FAILED",
+          requestId,
+      },
+      500,
+    );
   }
   if (!response || !origin) return response;
   const headers = new Headers(response.headers);
@@ -1901,3 +1910,4 @@ export async function handleTeeruApi(
     headers,
   });
 }
+
