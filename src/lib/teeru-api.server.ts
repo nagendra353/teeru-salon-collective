@@ -1,4 +1,3 @@
-import { env as cloudflareEnv } from "cloudflare:workers";
 import { ALLOWED_MIME, FAL_HAIR_ENDPOINT, HAIR_COLORS, MAX_IMAGE_BYTES, TARGET_HAIRSTYLES } from "./hair-change";
 import { handleBookingApi } from "./booking-api.server";
 import { encodeGeohash, haversineKm } from "@/modules/location/geohash.util";
@@ -73,15 +72,17 @@ export const randomToken = (size = 32) => {
 };
 
 export function getDb(env?: TeeruWorkerEnv) {
-  // 1. Try to use the env passed directly
-  if (env && env.TEERU_DB) return env.TEERU_DB;
-  
-  // 2. Fallback to the global scope we set in server.ts
-  const globalEnv = (globalThis as any).__CLOUDFLARE_ENV__;
-  if (!globalEnv || !globalEnv.TEERU_DB) {
+  const globals = globalThis as typeof globalThis & {
+    __CLOUDFLARE_ENV__?: TeeruWorkerEnv;
+    __env__?: TeeruWorkerEnv;
+    env?: TeeruWorkerEnv;
+  };
+  const candidates = [env, globals.__CLOUDFLARE_ENV__, globals.__env__, globals.env];
+  const resolved = candidates.find((candidate) => candidate?.TEERU_DB);
+  if (!resolved?.TEERU_DB) {
     throw new Error("ENV_MISSING: TEERU_DB binding is undefined. Check Cloudflare bindings.");
   }
-  return globalEnv.TEERU_DB;
+  return resolved.TEERU_DB;
 }
 
 export const hash = async (text: string) => {
@@ -814,4 +815,5 @@ export async function handleTeeruApi(request: Request, env?: TeeruWorkerEnv): Pr
   headers.set("Vary", "Origin");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
+
 
