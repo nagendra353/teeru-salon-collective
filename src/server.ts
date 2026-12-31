@@ -1,5 +1,4 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
-import { env as cloudflareEnv } from "cloudflare:workers";
 import { handleTeeruApi, type TeeruWorkerEnv } from "./lib/teeru-api.server";
 import { expireRequestedBookings } from "./lib/booking-cron";
 
@@ -17,6 +16,11 @@ type RuntimeOptions = {
 };
 
 function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
+  const globals = globalThis as typeof globalThis & {
+    __CLOUDFLARE_ENV__?: TeeruWorkerEnv;
+    __env__?: TeeruWorkerEnv;
+    env?: TeeruWorkerEnv;
+  };
   return (
     options.context?.cloudflare?.env ??
     options.context?.cloudflare?.context?.env ??
@@ -28,8 +32,9 @@ function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
     options.runtime?.cloudflare?.env ??
     options.requestContext?.env ??
     options.requestContext?.cloudflare?.env ??
-    (cloudflareEnv as unknown as TeeruWorkerEnv) ??
-    (globalThis as { __CLOUDFLARE_ENV__?: TeeruWorkerEnv }).__CLOUDFLARE_ENV__ ??
+    globals.__CLOUDFLARE_ENV__ ??
+    globals.__env__ ??
+    globals.env ??
     {}
   );
 }
@@ -37,9 +42,17 @@ function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
 export default createServerEntry({
   async fetch(request: Request, options: RuntimeOptions) {
     const env = getRuntimeEnv(options);
-    if (request.url.includes("/api/teeru/")) {
+    // Nitro/TanStack does not consistently forward the Cloudflare runtime
+    // context to route handlers. Keep one request-scoped-compatible fallback
+    // for server modules that resolve the D1 binding outside the handler.
+    (globalThis as { __CLOUDFLARE_ENV__?: TeeruWorkerEnv }).__CLOUDFLARE_ENV__ = env;
+    const pathname = new URL(request.url).pathname.replace(/\/$/, "");
+    if (pathname.startsWith("/api/teeru") || pathname.startsWith("/api/v1")) {
       const response = await handleTeeruApi(request, env);
-      if (response) return response;
+      return response ?? new Response(JSON.stringify({ error: "Not found." }), {
+        status: 404,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+      });
     }
     return handler.fetch(request, {
       ...options,
@@ -59,3 +72,4 @@ export async function scheduled(
 ) {
   await expireRequestedBookings(env.TEERU_DB as any, 2);
 }
+
