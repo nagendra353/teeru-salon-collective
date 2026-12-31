@@ -6,8 +6,9 @@
 export function clientApiOrigin() {
   const explicitLocal = import.meta.env.VITE_LOCAL_API_URL as string | undefined;
   if (explicitLocal) return explicitLocal;
-  if (typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return "http://127.0.0.1:8788";
-  // Keep production auth same-origin. A separate workers.dev origin makes the
-  // HttpOnly session cookie third-party and unreliable in privacy-focused browsers.
+  // Always use the browser origin. Vite proxies /api locally, and the Worker
+  // serves the same origin in production. This keeps login preflight and the
+  // HttpOnly session cookie on one origin.
   return "";
 }
+
