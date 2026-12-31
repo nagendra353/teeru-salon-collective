@@ -12,13 +12,15 @@ async function handle({ request, context }: any) {
     (globalThis as any).env;
 
   const response = await handleTeeruApi(request, env);
-  return response ?? new Response(JSON.stringify({ error: "Not found" }), {
-    status: 404,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
+  return (
+    response ??
+    new Response(JSON.stringify({ error: "Not found" }), {
+      status: 404,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    })
+  );
 }
 
 export const Route = createFileRoute("/api/teeru/users/me/location")({
-  server: { handlers: { POST: handle } },
+  server: { handlers: { DELETE: handle, POST: handle } },
 });
-

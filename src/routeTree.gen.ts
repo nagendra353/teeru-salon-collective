@@ -51,6 +51,8 @@ import { Route as ApiTeeruSalonsRouteImport } from './routes/api.teeru.salons'
 import { Route as ApiTeeruAuthLoginRouteImport } from './routes/api.teeru.auth.login'
 import { Route as ApiTeeruAuthLogoutRouteImport } from './routes/api.teeru.auth.logout'
 import { Route as ApiTeeruAuthSignupRouteImport } from './routes/api.teeru.auth.signup'
+import { Route as ApiTeeruGeoReverseRouteImport } from './routes/api.teeru.geo.reverse'
+import { Route as ApiTeeruGeoSearchRouteImport } from './routes/api.teeru.geo.search'
 import { Route as ApiTeeruSalonsNearbyRouteImport } from './routes/api.teeru.salons.nearby'
 import { Route as ApiTeeruUsersMeLocationRouteImport } from './routes/api.teeru.users.me.location'
 
@@ -264,6 +266,16 @@ const ApiTeeruAuthSignupRoute = ApiTeeruAuthSignupRouteImport.update({
   path: '/api/teeru/auth/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTeeruGeoReverseRoute = ApiTeeruGeoReverseRouteImport.update({
+  id: '/api/teeru/geo/reverse',
+  path: '/api/teeru/geo/reverse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeeruGeoSearchRoute = ApiTeeruGeoSearchRouteImport.update({
+  id: '/api/teeru/geo/search',
+  path: '/api/teeru/geo/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTeeruSalonsNearbyRoute = ApiTeeruSalonsNearbyRouteImport.update({
   id: '/nearby',
   path: '/nearby',
@@ -318,6 +330,8 @@ export interface FileRoutesByFullPath {
   '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
   '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
   '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
+  '/api/teeru/geo/reverse': typeof ApiTeeruGeoReverseRoute
+  '/api/teeru/geo/search': typeof ApiTeeruGeoSearchRoute
   '/api/teeru/salons/nearby': typeof ApiTeeruSalonsNearbyRoute
   '/api/teeru/users/me/location': typeof ApiTeeruUsersMeLocationRoute
 }
@@ -363,6 +377,8 @@ export interface FileRoutesByTo {
   '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
   '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
   '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
+  '/api/teeru/geo/reverse': typeof ApiTeeruGeoReverseRoute
+  '/api/teeru/geo/search': typeof ApiTeeruGeoSearchRoute
   '/api/teeru/salons/nearby': typeof ApiTeeruSalonsNearbyRoute
   '/api/teeru/users/me/location': typeof ApiTeeruUsersMeLocationRoute
 }
@@ -410,6 +426,8 @@ export interface FileRoutesById {
   '/api/teeru/auth/login': typeof ApiTeeruAuthLoginRoute
   '/api/teeru/auth/logout': typeof ApiTeeruAuthLogoutRoute
   '/api/teeru/auth/signup': typeof ApiTeeruAuthSignupRoute
+  '/api/teeru/geo/reverse': typeof ApiTeeruGeoReverseRoute
+  '/api/teeru/geo/search': typeof ApiTeeruGeoSearchRoute
   '/api/teeru/salons/nearby': typeof ApiTeeruSalonsNearbyRoute
   '/api/teeru/users/me/location': typeof ApiTeeruUsersMeLocationRoute
 }
@@ -458,6 +476,8 @@ export interface FileRouteTypes {
     | '/api/teeru/auth/login'
     | '/api/teeru/auth/logout'
     | '/api/teeru/auth/signup'
+    | '/api/teeru/geo/reverse'
+    | '/api/teeru/geo/search'
     | '/api/teeru/salons/nearby'
     | '/api/teeru/users/me/location'
   fileRoutesByTo: FileRoutesByTo
@@ -503,6 +523,8 @@ export interface FileRouteTypes {
     | '/api/teeru/auth/login'
     | '/api/teeru/auth/logout'
     | '/api/teeru/auth/signup'
+    | '/api/teeru/geo/reverse'
+    | '/api/teeru/geo/search'
     | '/api/teeru/salons/nearby'
     | '/api/teeru/users/me/location'
   id:
@@ -549,6 +571,8 @@ export interface FileRouteTypes {
     | '/api/teeru/auth/login'
     | '/api/teeru/auth/logout'
     | '/api/teeru/auth/signup'
+    | '/api/teeru/geo/reverse'
+    | '/api/teeru/geo/search'
     | '/api/teeru/salons/nearby'
     | '/api/teeru/users/me/location'
   fileRoutesById: FileRoutesById
@@ -585,6 +609,8 @@ export interface RootRouteChildren {
   ApiTeeruAuthLoginRoute: typeof ApiTeeruAuthLoginRoute
   ApiTeeruAuthLogoutRoute: typeof ApiTeeruAuthLogoutRoute
   ApiTeeruAuthSignupRoute: typeof ApiTeeruAuthSignupRoute
+  ApiTeeruGeoReverseRoute: typeof ApiTeeruGeoReverseRoute
+  ApiTeeruGeoSearchRoute: typeof ApiTeeruGeoSearchRoute
   ApiTeeruUsersMeLocationRoute: typeof ApiTeeruUsersMeLocationRoute
 }
 
@@ -884,6 +910,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTeeruAuthSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/teeru/geo/reverse': {
+      id: '/api/teeru/geo/reverse'
+      path: '/api/teeru/geo/reverse'
+      fullPath: '/api/teeru/geo/reverse'
+      preLoaderRoute: typeof ApiTeeruGeoReverseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teeru/geo/search': {
+      id: '/api/teeru/geo/search'
+      path: '/api/teeru/geo/search'
+      fullPath: '/api/teeru/geo/search'
+      preLoaderRoute: typeof ApiTeeruGeoSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/teeru/salons/nearby': {
       id: '/api/teeru/salons/nearby'
       path: '/nearby'
@@ -985,6 +1025,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTeeruAuthLoginRoute: ApiTeeruAuthLoginRoute,
   ApiTeeruAuthLogoutRoute: ApiTeeruAuthLogoutRoute,
   ApiTeeruAuthSignupRoute: ApiTeeruAuthSignupRoute,
+  ApiTeeruGeoReverseRoute: ApiTeeruGeoReverseRoute,
+  ApiTeeruGeoSearchRoute: ApiTeeruGeoSearchRoute,
   ApiTeeruUsersMeLocationRoute: ApiTeeruUsersMeLocationRoute,
 }
 export const routeTree = rootRouteImport
@@ -1000,4 +1042,3 @@ declare module '@tanstack/react-start' {
     config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }
-
