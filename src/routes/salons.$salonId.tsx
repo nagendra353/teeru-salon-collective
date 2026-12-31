@@ -90,12 +90,12 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
     );
   const openHours = (salon.hours ?? []).filter((h) => h.is_open && h.opens_at && h.closes_at);
   return (
-    <div className="mx-auto max-w-7xl px-5 py-10 md:px-8">
+    <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-5 md:px-8 md:py-10 lg:pb-10">
       <div className="grid gap-3 md:grid-cols-3">
         <img
           src={images.salon2}
           alt={salon.name + " interior"}
-          className="w-full rounded-2xl border border-border object-cover md:col-span-2 md:row-span-2 md:h-full"
+          className="aspect-[4/3] w-full rounded-2xl border border-border object-cover md:col-span-2 md:row-span-2 md:aspect-auto md:h-full"
         />
         <img
           src={images.salon1}
@@ -111,7 +111,7 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.6fr_1fr]">
         <div>
           <DemoBadge>Approved salon</DemoBadge>
-          <h1 className="mt-3 text-5xl">{salon.name}</h1>
+          <h1 className="mt-3 text-4xl sm:text-5xl">{salon.name}</h1>
           <p className="mt-3 text-muted-foreground">
             A live TEERU salon listing approved for customer bookings.
           </p>
@@ -154,7 +154,7 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
               salon.services!.map((service, i) => (
                 <li
                   key={service.name + i}
-                  className="flex items-center justify-between gap-4 py-4 text-sm"
+                  className="flex flex-col items-start justify-between gap-3 py-4 text-sm sm:flex-row sm:items-center"
                 >
                   <span>
                     <span className="font-medium">{service.name}</span>
@@ -168,7 +168,7 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
                         ? "?" + Math.round(service.price_minor / 100)
                         : "Price on request"}
                     </span>
-                    <Button asChild size="sm" variant="line">
+                    <Button asChild size="sm" variant="line" className="min-h-11 sm:min-h-9">
                       <Link
                         to="/book/$salonId"
                         params={{ salonId: salon.id }}
@@ -238,6 +238,13 @@ function LiveSalonDetail({ salonId }: { salonId: string }) {
             </Link>
           </Button>
         </aside>
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur lg:hidden">
+        <Button asChild variant="gold" size="xl" className="w-full">
+          <Link to="/book/$salonId" params={{ salonId: salon.id }}>
+            Book an appointment
+          </Link>
+        </Button>
       </div>
     </div>
   );
