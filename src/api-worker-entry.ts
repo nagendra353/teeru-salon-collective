@@ -13,7 +13,10 @@ function withCors(response: Response, request: Request) {
   headers.set("x-content-type-options", "nosniff");
   headers.set("x-frame-options", "DENY");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  headers.set("content-security-policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  headers.set(
+    "content-security-policy",
+    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  );
   return new Response(response.body, { status: response.status, headers });
 }
 
@@ -21,30 +24,58 @@ export default {
   async fetch(request: Request, env: TeeruWorkerEnv): Promise<Response> {
     const pathname = new URL(request.url).pathname;
     if (request.method === "GET" && pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true, build: (env as any).BUILD_ID, token: (env as any).RUN_TOKEN }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(
+        JSON.stringify({ ok: true, build: (env as any).BUILD_ID, token: (env as any).RUN_TOKEN }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
     }
     if (request.method === "GET" && pathname === "/ready") {
-      try { await env.TEERU_DB.prepare("SELECT 1").first(); return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } }); }
-      catch { return new Response(JSON.stringify({ ok: false }), { status: 503, headers: { "content-type": "application/json" } }); }
+      try {
+        await env.TEERU_DB.prepare("SELECT 1").first();
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      } catch {
+        return new Response(JSON.stringify({ ok: false }), {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        });
+      }
     }
     if (request.method === "GET" && new URL(request.url).pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
     }
     if (request.method === "GET" && new URL(request.url).pathname === "/health") {
-      return withCors(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } }), request);
+      return withCors(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+        request,
+      );
     }
     if (request.method === "OPTIONS") {
       return withCors(new Response(null, { status: 204 }), request);
     }
     try {
       const response = await handleTeeruApi(request, env);
-      return withCors(response ?? new Response(JSON.stringify({ error: "Not found." }), {
-        status: 404,
-        headers: { "content-type": "application/json; charset=utf-8" },
-      }), request);
+      return withCors(
+        response ??
+          new Response(JSON.stringify({ error: "Not found." }), {
+            status: 404,
+            headers: { "content-type": "application/json; charset=utf-8" },
+          }),
+        request,
+      );
     } catch (error) {
-      console.error("teeru_api_error", error instanceof Error ? error.message : "unknown error");
-      return withCors(json({ error: "The request could not be completed. Please try again." }, 500), request);
+      const details = error instanceof Error ? error.message : String(error);
+      console.error("teeru_api_error", details);
+      return withCors(json({ error: "API_REQUEST_FAILED", details }, 500), request);
     }
   },
 };
+
