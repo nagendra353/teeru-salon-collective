@@ -128,7 +128,11 @@ function Salons() {
         const contentType = response.headers.get("content-type") ?? "";
         if (!response.ok || !contentType.includes("application/json")) return;
         const nearby = await response.json();
-        if (active && Array.isArray(nearby?.salons)) setSalons(nearby.salons);
+        // An empty nearby radius must not erase the generic approved-salon directory.
+        // Keep the normal list visible and let the UI explain that no nearby matches exist.
+        if (active && Array.isArray(nearby?.salons) && nearby.salons.length > 0) {
+          setSalons(nearby.salons);
+        }
       })
       .catch(() => {
         if (active) setAccountLoading(false);
