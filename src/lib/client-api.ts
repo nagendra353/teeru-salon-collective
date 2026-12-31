@@ -4,6 +4,12 @@
  * Production keeps using the configured auth Worker origin.
  */
 export function clientApiOrigin() {
+  if (
+    typeof window !== "undefined" &&
+    /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
+  ) {
+    return window.location.origin;
+  }
   const explicitLocal = import.meta.env.VITE_LOCAL_API_URL as string | undefined;
   if (explicitLocal) return explicitLocal;
   // Always use the browser origin. Vite proxies /api locally, and the Worker
