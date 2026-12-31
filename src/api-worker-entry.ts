@@ -72,9 +72,9 @@ export default {
         request,
       );
     } catch (error) {
-      const details = error instanceof Error ? error.message : String(error);
-      console.error("teeru_api_error", details);
-      return withCors(json({ error: "API_REQUEST_FAILED", details }, 500), request);
+      const requestId = crypto.randomUUID();
+      console.error("teeru_api_error", { requestId, error: error instanceof Error ? error.message : String(error) });
+      return withCors(json({ error: "API_REQUEST_FAILED", requestId }, 500), request);
     }
   },
 };
