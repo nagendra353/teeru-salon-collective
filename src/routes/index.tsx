@@ -34,9 +34,8 @@ export function ServiceFirstHero() {
   const serviceCategory = (value: string) => value === "Hair colour" ? "Colour" : value === "Hair spa" ? "Spa & Skin" : value;
 
   return (
-    <section className="relative overflow-hidden bg-espresso">
-      <SalonWalkFilm />
-      <div className="relative z-10 mx-auto grid min-h-[calc(100svh-4rem)] max-w-7xl items-center gap-12 px-5 py-20 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
+    <section className="relative overflow-hidden border-b border-border bg-espresso">
+      <div className="relative z-10 mx-auto grid min-h-[62svh] max-w-7xl items-center gap-12 px-5 py-16 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
         <motion.div {...fade(0.2)} className="max-w-2xl">
           <p className="eyebrow">Hyderabad salon discovery</p>
           <h1 className="mt-5 font-display text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">Your next look starts <em className="text-gold">here.</em></h1>
