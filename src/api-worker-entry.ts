@@ -74,7 +74,8 @@ export default {
     } catch (error) {
       const requestId = crypto.randomUUID();
       console.error("teeru_api_error", { requestId, error: error instanceof Error ? error.message : String(error) });
-      return withCors(json({ error: "API_REQUEST_FAILED", requestId }, 500), request);
+      const localWorker = new URL(request.url).hostname === "127.0.0.1" || new URL(request.url).hostname === "localhost";
+      return withCors(json({ error: "API_REQUEST_FAILED", requestId, ...(localWorker ? { details: error instanceof Error ? error.message : String(error), worker: "local-api" } : {}) }, 500), request);
     }
   },
 };
