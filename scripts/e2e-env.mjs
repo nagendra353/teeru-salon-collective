@@ -2,7 +2,8 @@ import net from 'node:net';
 import fs from 'node:fs';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-const run=randomBytes(4).toString('hex'), state=`.test-state/${run}`, kids=[];
+import path from 'node:path';
+const run=randomBytes(4).toString('hex'), state=path.resolve('.test-state', run), kids=[];
 const freePort=()=>new Promise((resolve,reject)=>{const s=net.createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p));});});
 const start=(cmd,args,name,extraEnv={})=>{fs.mkdirSync(state,{recursive:true});const log=fs.openSync(`${state}/${name}.log`,'a');const p=spawn(cmd,args,{stdio:['ignore',log,log],windowsHide:true,env:{...process.env,...extraEnv}});kids.push(p.pid);return p.pid;};
 const stop=()=>kids.forEach(pid=>{try{execFileSync('taskkill',['/PID',String(pid),'/T','/F'],{stdio:'ignore'});}catch{}});
@@ -19,7 +20,7 @@ try{
   fs.cpSync('.output/server','.output/public/server',{recursive:true});
   fs.copyFileSync('.output/server/index.mjs','.output/public/server/server.js');
   execFileSync(bin('wrangler'),['d1','migrations','apply','teeru_accounts','--local','--persist-to',state],{stdio:'inherit'});
-  start(bin('wrangler'),['dev','--config','wrangler.jsonc','--local','--ip','127.0.0.1','--port',String(api),'--persist-to',state,'--var',`BUILD_ID:${build}`,'--var',`RUN_TOKEN:${run}`],'api');
+  start(bin('wrangler'),['dev','--config','wrangler-api.jsonc','--local','--ip','127.0.0.1','--port',String(api),'--persist-to',state,'--var',`BUILD_ID:${build}`,'--var',`RUN_TOKEN:${run}`],'api');
   start(bin('vite'),['dev','--host','127.0.0.1','--port',String(web),'--strictPort'],'web',{VITE_LOCAL_API_URL:apiOrigin,TEST_API_PORT:String(api)});
   const health=await wait(`http://127.0.0.1:${api}/health`),ready=await wait(`http://127.0.0.1:${api}/ready`),front=await wait(`http://127.0.0.1:${web}/__build.json`);
   console.log(JSON.stringify({health,ready,front}));

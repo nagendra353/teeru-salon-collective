@@ -939,6 +939,11 @@ async function handleTeeruApiCore(
       const locationUrl =
         typeof settings.locationUrl === "string" ? settings.locationUrl.trim() : "";
       const isLive = settings.isLive === true ? 1 : 0;
+      console.log("[api] PATCH salon received", {
+        locationUrl,
+        isLive: Boolean(isLive),
+        businessId: business.id,
+      });
       if (locationUrl && !/^https:\/\/(www\.)?google\.[^/]+\/maps\//i.test(locationUrl))
         return json({ error: "Use a valid Google Maps URL." }, 400);
       await db
@@ -947,6 +952,7 @@ async function handleTeeruApiCore(
         )
         .bind(locationUrl, isLive, nowIso(), business.id)
         .run();
+      console.log("[api] PATCH salon database update completed", { businessId: business.id });
       return json({ saved: true, locationUrl, isLive: Boolean(isLive) });
     }
     const body = await readJson(request, 10 * 1024 * 1024);
@@ -1897,7 +1903,7 @@ export async function handleTeeruApi(
         "Access-Control-Allow-Origin": origin,
         "Access-Control-Allow-Credentials": "true",
         "Access-Control-Allow-Headers": "content-type",
-        "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,OPTIONS",
         Vary: "Origin",
       },
     });

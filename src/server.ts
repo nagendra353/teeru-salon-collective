@@ -15,7 +15,7 @@ type RuntimeOptions = {
   [key: string]: unknown;
 };
 
-function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
+function getRuntimeEnv(options: RuntimeOptions = {}): TeeruWorkerEnv {
   const globals = globalThis as typeof globalThis & {
     __CLOUDFLARE_ENV__?: TeeruWorkerEnv;
     __env__?: TeeruWorkerEnv;
@@ -40,13 +40,33 @@ function getRuntimeEnv(options: RuntimeOptions): TeeruWorkerEnv {
 }
 
 export default createServerEntry({
-  async fetch(request: Request, options: RuntimeOptions) {
+  async fetch(request: Request, options: RuntimeOptions = {}) {
     const env = getRuntimeEnv(options);
     // Nitro/TanStack does not consistently forward the Cloudflare runtime
     // context to route handlers. Keep one request-scoped-compatible fallback
     // for server modules that resolve the D1 binding outside the handler.
     (globalThis as { __CLOUDFLARE_ENV__?: TeeruWorkerEnv }).__CLOUDFLARE_ENV__ = env;
     const pathname = new URL(request.url).pathname.replace(/\/$/, "");
+    if (request.method === "GET" && pathname === "/health") {
+      return new Response(JSON.stringify({ ok: true, build: (env as any).BUILD_ID, token: (env as any).RUN_TOKEN }), {
+        status: 200,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
+    if (request.method === "GET" && pathname === "/ready") {
+      try {
+        await env.TEERU_DB?.prepare("SELECT 1").first();
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        });
+      } catch {
+        return new Response(JSON.stringify({ ok: false }), {
+          status: 503,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+    }
     if (pathname.startsWith("/api/teeru") || pathname.startsWith("/api/v1")) {
       const response = await handleTeeruApi(request, env);
       return response ?? new Response(JSON.stringify({ error: "Not found." }), {

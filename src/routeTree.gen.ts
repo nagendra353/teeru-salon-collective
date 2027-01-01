@@ -10,15 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AiPreviewRouteImport } from './routes/ai-preview'
 import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as HealthRouteImport } from './routes/health'
 import { Route as LocationRouteImport } from './routes/location'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as PriveRouteImport } from './routes/prive'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ReadyRouteImport } from './routes/ready'
 import { Route as ReferRouteImport } from './routes/refer'
 import { Route as SalonRouteImport } from './routes/salon'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -61,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiPreviewRoute = AiPreviewRouteImport.update({
   id: '/ai-preview',
   path: '/ai-preview',
@@ -79,6 +87,11 @@ const DiscoverRoute = DiscoverRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthRoute = HealthRouteImport.update({
+  id: '/health',
+  path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocationRoute = LocationRouteImport.update({
@@ -106,6 +119,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReadyRoute = ReadyRouteImport.update({
+  id: '/ready',
+  path: '/ready',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReferRoute = ReferRouteImport.update({
   id: '/refer',
   path: '/refer',
@@ -117,49 +135,49 @@ const SalonRoute = SalonRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminCreditsRoute = AdminCreditsRouteImport.update({
-  id: '/admin/credits',
-  path: '/admin/credits',
-  getParentRoute: () => rootRouteImport,
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminCustomersRoute = AdminCustomersRouteImport.update({
-  id: '/admin/customers',
-  path: '/admin/customers',
-  getParentRoute: () => rootRouteImport,
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
-  id: '/admin/dashboard',
-  path: '/admin/dashboard',
-  getParentRoute: () => rootRouteImport,
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
-  id: '/admin/login',
-  path: '/admin/login',
-  getParentRoute: () => rootRouteImport,
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminOperationsRoute = AdminOperationsRouteImport.update({
-  id: '/admin/operations',
-  path: '/admin/operations',
-  getParentRoute: () => rootRouteImport,
+  id: '/operations',
+  path: '/operations',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminProfileRoute = AdminProfileRouteImport.update({
-  id: '/admin/profile',
-  path: '/admin/profile',
-  getParentRoute: () => rootRouteImport,
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminSalesRoute = AdminSalesRouteImport.update({
-  id: '/admin/sales',
-  path: '/admin/sales',
-  getParentRoute: () => rootRouteImport,
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminSalonsRoute = AdminSalonsRouteImport.update({
-  id: '/admin/salons',
-  path: '/admin/salons',
-  getParentRoute: () => rootRouteImport,
+  id: '/salons',
+  path: '/salons',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
@@ -289,15 +307,18 @@ const ApiTeeruUsersMeLocationRoute = ApiTeeruUsersMeLocationRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/ai-preview': typeof AiPreviewRoute
   '/customer': typeof CustomerRouteWithChildren
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/health': typeof HealthRoute
   '/location': typeof LocationRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRouteWithChildren
   '/prive': typeof PriveRoute
   '/profile': typeof ProfileRoute
+  '/ready': typeof ReadyRoute
   '/refer': typeof ReferRoute
   '/salon': typeof SalonRoute
   '/admin/credits': typeof AdminCreditsRoute
@@ -341,10 +362,12 @@ export interface FileRoutesByTo {
   '/customer': typeof CustomerRouteWithChildren
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/health': typeof HealthRoute
   '/location': typeof LocationRoute
   '/login': typeof LoginRoute
   '/prive': typeof PriveRoute
   '/profile': typeof ProfileRoute
+  '/ready': typeof ReadyRoute
   '/refer': typeof ReferRoute
   '/salon': typeof SalonRoute
   '/admin/credits': typeof AdminCreditsRoute
@@ -385,15 +408,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/ai-preview': typeof AiPreviewRoute
   '/customer': typeof CustomerRouteWithChildren
   '/discover': typeof DiscoverRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/health': typeof HealthRoute
   '/location': typeof LocationRoute
   '/login': typeof LoginRoute
   '/owner': typeof OwnerRouteWithChildren
   '/prive': typeof PriveRoute
   '/profile': typeof ProfileRoute
+  '/ready': typeof ReadyRoute
   '/refer': typeof ReferRoute
   '/salon': typeof SalonRoute
   '/admin/credits': typeof AdminCreditsRoute
@@ -435,15 +461,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/ai-preview'
     | '/customer'
     | '/discover'
     | '/forgot-password'
+    | '/health'
     | '/location'
     | '/login'
     | '/owner'
     | '/prive'
     | '/profile'
+    | '/ready'
     | '/refer'
     | '/salon'
     | '/admin/credits'
@@ -487,10 +516,12 @@ export interface FileRouteTypes {
     | '/customer'
     | '/discover'
     | '/forgot-password'
+    | '/health'
     | '/location'
     | '/login'
     | '/prive'
     | '/profile'
+    | '/ready'
     | '/refer'
     | '/salon'
     | '/admin/credits'
@@ -530,15 +561,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/ai-preview'
     | '/customer'
     | '/discover'
     | '/forgot-password'
+    | '/health'
     | '/location'
     | '/login'
     | '/owner'
     | '/prive'
     | '/profile'
+    | '/ready'
     | '/refer'
     | '/salon'
     | '/admin/credits'
@@ -579,29 +613,23 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AiPreviewRoute: typeof AiPreviewRoute
   CustomerRoute: typeof CustomerRouteWithChildren
   DiscoverRoute: typeof DiscoverRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  HealthRoute: typeof HealthRoute
   LocationRoute: typeof LocationRoute
   LoginRoute: typeof LoginRoute
   OwnerRoute: typeof OwnerRouteWithChildren
   PriveRoute: typeof PriveRoute
   ProfileRoute: typeof ProfileRoute
+  ReadyRoute: typeof ReadyRoute
   ReferRoute: typeof ReferRoute
   SalonRoute: typeof SalonRoute
-  AdminCreditsRoute: typeof AdminCreditsRoute
-  AdminCustomersRoute: typeof AdminCustomersRoute
-  AdminDashboardRoute: typeof AdminDashboardRoute
-  AdminLoginRoute: typeof AdminLoginRoute
-  AdminOperationsRoute: typeof AdminOperationsRoute
-  AdminProfileRoute: typeof AdminProfileRoute
-  AdminSalesRoute: typeof AdminSalesRoute
-  AdminSalonsRoute: typeof AdminSalonsRoute
   ApiSplatRoute: typeof ApiSplatRoute
   BookSalonIdRoute: typeof BookSalonIdRoute
   SalonsSalonIdRoute: typeof SalonsSalonIdRoute
-  AdminIndexRoute: typeof AdminIndexRoute
   SalonsIndexRoute: typeof SalonsIndexRoute
   ApiTeeruAccountRoute: typeof ApiTeeruAccountRoute
   ApiTeeruBookingsRoute: typeof ApiTeeruBookingsRoute
@@ -621,6 +649,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai-preview': {
@@ -649,6 +684,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health': {
+      id: '/health'
+      path: '/health'
+      fullPath: '/health'
+      preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/location': {
@@ -686,6 +728,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ready': {
+      id: '/ready'
+      path: '/ready'
+      fullPath: '/ready'
+      preLoaderRoute: typeof ReadyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/refer': {
       id: '/refer'
       path: '/refer'
@@ -702,66 +751,66 @@ declare module '@tanstack/react-router' {
     }
     '/admin/': {
       id: '/admin/'
-      path: '/admin'
+      path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/credits': {
       id: '/admin/credits'
-      path: '/admin/credits'
+      path: '/credits'
       fullPath: '/admin/credits'
       preLoaderRoute: typeof AdminCreditsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/customers': {
       id: '/admin/customers'
-      path: '/admin/customers'
+      path: '/customers'
       fullPath: '/admin/customers'
       preLoaderRoute: typeof AdminCustomersRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/dashboard': {
       id: '/admin/dashboard'
-      path: '/admin/dashboard'
+      path: '/dashboard'
       fullPath: '/admin/dashboard'
       preLoaderRoute: typeof AdminDashboardRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/login': {
       id: '/admin/login'
-      path: '/admin/login'
+      path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminLoginRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/operations': {
       id: '/admin/operations'
-      path: '/admin/operations'
+      path: '/operations'
       fullPath: '/admin/operations'
       preLoaderRoute: typeof AdminOperationsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/profile': {
       id: '/admin/profile'
-      path: '/admin/profile'
+      path: '/profile'
       fullPath: '/admin/profile'
       preLoaderRoute: typeof AdminProfileRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/sales': {
       id: '/admin/sales'
-      path: '/admin/sales'
+      path: '/sales'
       fullPath: '/admin/sales'
       preLoaderRoute: typeof AdminSalesRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/salons': {
       id: '/admin/salons'
-      path: '/admin/salons'
+      path: '/salons'
       fullPath: '/admin/salons'
       preLoaderRoute: typeof AdminSalonsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/$': {
       id: '/api/$'
@@ -941,6 +990,32 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminCreditsRoute: typeof AdminCreditsRoute
+  AdminCustomersRoute: typeof AdminCustomersRoute
+  AdminDashboardRoute: typeof AdminDashboardRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminOperationsRoute: typeof AdminOperationsRoute
+  AdminProfileRoute: typeof AdminProfileRoute
+  AdminSalesRoute: typeof AdminSalesRoute
+  AdminSalonsRoute: typeof AdminSalonsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminCreditsRoute: AdminCreditsRoute,
+  AdminCustomersRoute: AdminCustomersRoute,
+  AdminDashboardRoute: AdminDashboardRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminOperationsRoute: AdminOperationsRoute,
+  AdminProfileRoute: AdminProfileRoute,
+  AdminSalesRoute: AdminSalesRoute,
+  AdminSalonsRoute: AdminSalonsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 interface CustomerRouteChildren {
   CustomerLoginRoute: typeof CustomerLoginRoute
   CustomerSignupRoute: typeof CustomerSignupRoute
@@ -995,29 +1070,23 @@ const ApiTeeruSalonsRouteWithChildren = ApiTeeruSalonsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   AiPreviewRoute: AiPreviewRoute,
   CustomerRoute: CustomerRouteWithChildren,
   DiscoverRoute: DiscoverRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  HealthRoute: HealthRoute,
   LocationRoute: LocationRoute,
   LoginRoute: LoginRoute,
   OwnerRoute: OwnerRouteWithChildren,
   PriveRoute: PriveRoute,
   ProfileRoute: ProfileRoute,
+  ReadyRoute: ReadyRoute,
   ReferRoute: ReferRoute,
   SalonRoute: SalonRoute,
-  AdminCreditsRoute: AdminCreditsRoute,
-  AdminCustomersRoute: AdminCustomersRoute,
-  AdminDashboardRoute: AdminDashboardRoute,
-  AdminLoginRoute: AdminLoginRoute,
-  AdminOperationsRoute: AdminOperationsRoute,
-  AdminProfileRoute: AdminProfileRoute,
-  AdminSalesRoute: AdminSalesRoute,
-  AdminSalonsRoute: AdminSalonsRoute,
   ApiSplatRoute: ApiSplatRoute,
   BookSalonIdRoute: BookSalonIdRoute,
   SalonsSalonIdRoute: SalonsSalonIdRoute,
-  AdminIndexRoute: AdminIndexRoute,
   SalonsIndexRoute: SalonsIndexRoute,
   ApiTeeruAccountRoute: ApiTeeruAccountRoute,
   ApiTeeruBookingsRoute: ApiTeeruBookingsRoute,

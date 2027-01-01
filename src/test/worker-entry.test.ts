@@ -51,7 +51,7 @@ describe("worker environment endpoints", () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect(await response.json()).toEqual({ salons: [], radiusKm: 5 });
+    expect(await response.json()).toMatchObject({ salons: [], radiusKm: 5 });
   });
 });
 

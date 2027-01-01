@@ -9,7 +9,7 @@ function withCors(response: Response, request: Request) {
     headers.set("vary", "Origin");
   }
   headers.set("access-control-allow-headers", "content-type");
-  headers.set("access-control-allow-methods", "GET,POST,PUT,OPTIONS");
+  headers.set("access-control-allow-methods", "GET,POST,PUT,PATCH,OPTIONS");
   headers.set("x-content-type-options", "nosniff");
   headers.set("x-frame-options", "DENY");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");

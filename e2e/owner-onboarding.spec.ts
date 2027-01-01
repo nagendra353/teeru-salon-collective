@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { waitForHydration } from "./helpers/hydration";
 
 test.describe("owner onboarding", () => {
   test("redirects unauthenticated owners to login", async ({ page }) => {
@@ -75,6 +76,7 @@ test.describe("owner onboarding", () => {
     });
     expect(save.ok(), await save.text()).toBeTruthy();
     await page.goto("/owner/dashboard");
+    await waitForHydration(page);
     await expect(page.getByLabel("Salon location URL")).toBeVisible();
     await expect(page.getByRole("button", { name: /Salon (live|offline)/ })).toBeEnabled();
     await page.getByLabel("Salon location URL").fill("https://www.google.com/maps/place/Teeru");
@@ -83,24 +85,33 @@ test.describe("owner onboarding", () => {
     await expect(page.getByLabel("Salon location URL")).toHaveValue(
       "https://www.google.com/maps/place/Teeru",
     );
-    const goOffline = page.waitForResponse(
+    const visibilityButton = page.getByRole("button", { name: /Salon (live|offline)/ });
+    await expect(visibilityButton).toBeEnabled();
+    const initialVisibility = await visibilityButton.innerText();
+    const expectedAfterFirstToggle = initialVisibility.includes("live")
+      ? "Salon offline"
+      : "Salon live";
+    const firstToggleResponsePromise = page.waitForResponse(
       (response) =>
         response.url().includes("/api/teeru/owner/salon") &&
         response.request().method() === "PATCH",
     );
-    await page.getByRole("button", { name: "Salon live" }).click();
-    const offlineResponse = await goOffline;
-    expect(offlineResponse.ok(), await offlineResponse.text()).toBeTruthy();
-    await expect(page.getByRole("button", { name: "Salon offline" })).toBeVisible();
-    const goLive = page.waitForResponse(
+    await visibilityButton.click();
+    const firstToggleResponse = await firstToggleResponsePromise;
+    expect(firstToggleResponse.ok(), await firstToggleResponse.text()).toBeTruthy();
+    await expect(page.getByRole("button", { name: expectedAfterFirstToggle })).toBeVisible();
+    const expectedAfterSecondToggle = initialVisibility.includes("live")
+      ? "Salon live"
+      : "Salon offline";
+    const secondToggleResponsePromise = page.waitForResponse(
       (response) =>
         response.url().includes("/api/teeru/owner/salon") &&
         response.request().method() === "PATCH",
     );
-    await page.getByRole("button", { name: "Salon offline" }).click();
-    const liveResponse = await goLive;
-    expect(liveResponse.ok(), await liveResponse.text()).toBeTruthy();
-    await expect(page.getByRole("button", { name: "Salon live" })).toBeVisible();
+    await page.getByRole("button", { name: expectedAfterFirstToggle }).click();
+    const secondToggleResponse = await secondToggleResponsePromise;
+    expect(secondToggleResponse.ok(), await secondToggleResponse.text()).toBeTruthy();
+    await expect(page.getByRole("button", { name: expectedAfterSecondToggle })).toBeVisible();
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/owner\/login/);
   });

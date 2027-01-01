@@ -1,9 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { clientApiOrigin } from "@/lib/client-api";
 
-export const Route = createFileRoute("/owner/sales")({ component: OwnerSales });
+export const Route = createFileRoute("/owner/sales")({ beforeLoad: async () => { if (typeof window === "undefined") return; const r = await fetch(clientApiOrigin() + "/api/teeru/account", { credentials: "include" }); const p = await r.json().catch(() => null) as { account?: { role?: string } } | null; if (!r.ok || p?.account?.role !== "salon_owner") throw redirect({ to: "/owner/login" }); }, component: OwnerSales });
 type Sale = { id: string; source: string; status: string; description: string; amountMinor: number; paymentMethod: string; staffName: string; transactionDate: string };
 type Branch = { id: string };
 

@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { RequireRole } from "@/components/auth/RequireRole";
 
 export const Route = createFileRoute("/owner")({
   beforeLoad: ({ location }) => {
@@ -8,4 +9,5 @@ export const Route = createFileRoute("/owner")({
       throw redirect({ to: "/owner/login" });
     }
   },
+  component: () => <RequireRole role="salon_owner" loginPath="/owner/login" publicPaths={["/owner/login", "/owner/signup", "/forgot-password"]} />,
 });

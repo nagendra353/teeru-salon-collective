@@ -8,13 +8,15 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Toaster } from "@/components/ui/sonner";
+import { clientApiOrigin } from "@/lib/client-api";
+import { HydrationMarker } from "@/components/system/HydrationMarker";
 
 function NotFoundComponent() {
   return (
@@ -41,7 +43,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
+  useLayoutEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
@@ -126,8 +128,27 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    const path = window.location.pathname;
+    const ownerProtected = path.startsWith("/owner/") && !["/owner/login", "/owner/signup"].includes(path);
+    const adminProtected = path.startsWith("/admin/") && path !== "/admin/login";
+    if (!ownerProtected && !adminProtected) return;
+    const target = ownerProtected ? "/owner/login" : "/admin/login";
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 2500);
+    fetch(clientApiOrigin() + "/api/teeru/account", { credentials: "include", signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null) as { account?: { role?: string } } | null;
+        const expected = ownerProtected ? "salon_owner" : "admin";
+        if (!response.ok || payload?.account?.role !== expected) window.location.replace(target);
+      })
+      .catch(() => window.location.replace(target));
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
+      <HydrationMarker />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
       <SiteHeader />

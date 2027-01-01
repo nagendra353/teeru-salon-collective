@@ -22,8 +22,12 @@ export function RoleAuth({ role, mode = "login", forceSignup = false }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const [signupMode, setSignupMode] = useState(forceSignup || mode === "signup");
-  const isSignup = forceSignup || signupMode;
+  // Admin accounts must be provisioned by the platform, never through a public form.
+  const adminLoginOnly = role === "admin";
+  const [signupMode, setSignupMode] = useState(
+    !adminLoginOnly && (forceSignup || mode === "signup"),
+  );
+  const isSignup = !adminLoginOnly && (forceSignup || signupMode);
   useEffect(() => setHydrated(true), []);
   const roleLabel =
     role === "owner" ? "Salon owner" : role === "admin" ? "Admin staff" : "Customer";

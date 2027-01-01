@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { clientApiOrigin } from "@/lib/client-api";
 
 export const Route = createFileRoute("/admin/login")({ component: AdminLogin });
 
@@ -14,7 +15,9 @@ function AdminLogin() {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
+      // Login and subsequent authorization checks must use the same origin so
+      // the HttpOnly session cookie is available to /api/teeru/account.
+      const api = clientApiOrigin();
       const response = await fetch(api + "/api/teeru/auth/login", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "Admin sign-in failed.");

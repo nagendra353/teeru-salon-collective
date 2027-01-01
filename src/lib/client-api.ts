@@ -4,6 +4,8 @@
  * Production keeps using the configured auth Worker origin.
  */
 export function clientApiOrigin() {
+  const explicitLocal = import.meta.env.VITE_LOCAL_API_URL as string | undefined;
+  if (explicitLocal) return explicitLocal;
   if (
     typeof window !== "undefined" &&
     /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
@@ -12,8 +14,6 @@ export function clientApiOrigin() {
     // to the local Wrangler worker, which owns the TEERU_DB binding.
     return `${window.location.protocol}//${window.location.hostname}:8788`;
   }
-  const explicitLocal = import.meta.env.VITE_LOCAL_API_URL as string | undefined;
-  if (explicitLocal) return explicitLocal;
   // Always use the browser origin. Vite proxies /api locally, and the Worker
   // serves the same origin in production. This keeps login preflight and the
   // HttpOnly session cookie on one origin.
