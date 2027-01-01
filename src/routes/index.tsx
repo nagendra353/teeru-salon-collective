@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function Hero() {
+export function ServiceFirstHero() {
   const navigate = useNavigate({ from: "/" });
   const [search, setSearch] = useState("");
   const reduce = useReducedMotion();
@@ -70,6 +70,13 @@ function Hero() {
 }
 
 const WALK_FILM = "/teeru-walkin.mp4";
+
+function Hero() {
+  const reduce = useReducedMotion();
+  const { scrollY } = useScroll();
+  const fade = (d: number) => ({ initial: reduce ? false : { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay: d, ease: [0.22, 1, 0.36, 1] as const } });
+  return <section className="relative flex min-h-[calc(100svh-4rem)] items-end overflow-hidden bg-espresso"><SalonWalkFilm /><div className="relative z-10 mx-auto grid w-full max-w-7xl items-end px-5 pb-10 pt-20 text-center md:px-8 md:pb-14 lg:pb-16"><div className="mx-auto max-w-5xl"><motion.div {...fade(0.3)} className="flex justify-center"><Button asChild variant="gold" size="xl"><Link to="/login">Get started <ArrowRight /></Link></Button></motion.div></div></div></section>;
+}
 
 function SalonWalkFilm() {
   const reduce = useReducedMotion();
