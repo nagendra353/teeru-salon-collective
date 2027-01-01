@@ -6,7 +6,19 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi", "teeru-dev"] },
+  {
+    // Archived copies and generated test scratch files are not application source.
+    // Keeping them outside the lint scope prevents old line endings from failing CI.
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      ".wrangler/**",
+      "teeru-dev",
+      "teeru-dev-archive/**",
+      ".vitest-temp/**",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -34,6 +46,10 @@ export default tseslint.config(
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // Existing Worker and route adapters consume platform-provided values whose
+      // generated types are not available to the client build. Track these as
+      // warnings while the adapters are migrated to shared runtime types.
+      "@typescript-eslint/no-explicit-any": "warn",
     },
   },
   eslintPluginPrettier,

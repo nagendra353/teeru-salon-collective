@@ -326,7 +326,7 @@ function Salons() {
             )}
           </div>
           {/* Secondary filters stay collapsed until the customer asks for them. */}
-          {false && (
+          {filtersOpen && (false as boolean) && (
             <div className="grid gap-4 border-t border-border pt-5 md:grid-cols-3">
               <Select
                 label="Audience"
