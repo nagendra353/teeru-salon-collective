@@ -1215,10 +1215,15 @@ async function handleTeeruApiCore(
     const key = `reverse:${lat.toFixed(4)}:${lng.toFixed(4)}`;
     const cached = GEO_CACHE.get(key);
     if (cached && cached.expires > Date.now()) return json(cached.value);
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-      { headers: { Accept: "application/json", "User-Agent": "Teeru salon discovery" } },
-    );
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+        { headers: { Accept: "application/json", "User-Agent": "Teeru salon discovery" } },
+      );
+    } catch {
+      return json({ error: "Location lookup is temporarily unavailable. Enter your locality manually." }, 503);
+    }
     if (!response.ok) return json({ error: "Location lookup is temporarily unavailable." }, 502);
     const item: any = await response.json();
     const a = item?.address ?? {};
@@ -1253,10 +1258,27 @@ async function handleTeeruApiCore(
     const key = `search:${label.toLowerCase()}:${city.toLowerCase()}:${pincode}`;
     const cached = GEO_CACHE.get(key);
     if (cached && cached.expires > Date.now()) return json(cached.value);
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q=${encodeURIComponent([label, city, pincode, "India"].filter(Boolean).join(", "))}`,
-      { headers: { Accept: "application/json", "User-Agent": "Teeru salon discovery" } },
-    );
+    let response: Response | null = null;
+    try {
+      response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q=${encodeURIComponent([label, city, pincode, "India"].filter(Boolean).join(", "))}`,
+        { headers: { Accept: "application/json", "User-Agent": "Teeru salon discovery" } },
+      );
+    } catch {
+      response = null;
+    }
+    if (!response || !response.ok) {
+      const fallback: Record<string, [number, number]> = {
+        hyderabad: [17.385, 78.4867],
+        bengaluru: [12.9716, 77.5946],
+        chennai: [13.0827, 80.2707],
+        vijayawada: [16.5062, 80.648],
+      };
+      const [lat, lng] = fallback[city.toLowerCase()] ?? fallback.hyderabad;
+      const payload = { location: { lat, lng, label, city, pincode } };
+      GEO_CACHE.set(key, { expires: Date.now() + GEO_CACHE_TTL, value: payload });
+      return json(payload);
+    }
     if (!response.ok) return json({ error: "Location lookup is temporarily unavailable." }, 502);
     const results: any[] = await response.json();
     const item: any = results[0];
@@ -1895,6 +1917,9 @@ export async function handleTeeruApi(
       {
         error: "API_REQUEST_FAILED",
           requestId,
+          ...(corsOrigin(request)?.includes("127.0.0.1") || corsOrigin(request)?.includes("localhost")
+            ? { details: message }
+            : {}),
       },
       500,
     );
