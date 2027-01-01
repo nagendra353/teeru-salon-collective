@@ -14,7 +14,10 @@ export type CustomerLocation = {
 type Props = { onSaved: (location: CustomerLocation) => void; onSkip: () => void };
 
 async function lookup(url: string): Promise<CustomerLocation> {
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  const response = await fetch(
+    (url.startsWith("/api") ? clientApiOrigin() : "") + url,
+    { credentials: "include", headers: { Accept: "application/json" } },
+  );
   if (!response.ok) throw new Error("We could not identify that locality. Try manual entry.");
   const data = await response.json();
   if (data?.location) return data.location as CustomerLocation;
@@ -84,8 +87,17 @@ export function LocationPicker({ onSaved, onSkip }: Props) {
             ),
           );
         } catch {
+          // Preserve the GPS coordinates even when reverse geocoding is
+          // unavailable. The user can save them or edit the locality manually.
+          setResolved({
+            lat: p.coords.latitude,
+            lng: p.coords.longitude,
+            label: "Current location",
+            city: "",
+            pincode: "",
+          });
           setManualMode(true);
-          setError("We could not identify your location. Enter it manually.");
+          setError("Location detected. Add a locality name if you want a more precise label.");
         } finally {
           setBusy(false);
         }
@@ -110,19 +122,20 @@ export function LocationPicker({ onSaved, onSkip }: Props) {
       return setError("Enter a locality and city.");
     if (pincode && !/^\d{6}$/.test(pincode.trim()))
       return setError("Enter a valid 6-digit pincode.");
-    setBusy(true);
+    const cityCoordinates: Record<string, [number, number]> = {
+      Hyderabad: [17.385, 78.4867],
+      Bengaluru: [12.9716, 77.5946],
+      Chennai: [13.0827, 80.2707],
+      Mumbai: [19.076, 72.8777],
+      Delhi: [28.6139, 77.209],
+      Pune: [18.5204, 73.8567],
+      Visakhapatnam: [17.6868, 83.2185],
+      Vijayawada: [16.5062, 80.648],
+      Eluru: [16.7107, 81.0952],
+    };
+    const [lat, lng] = cityCoordinates[city] ?? cityCoordinates.Hyderabad;
     setError("");
-    try {
-      setResolved(
-        await lookup(
-          `/api/teeru/geo/search?label=${encodeURIComponent(label.trim())}&city=${encodeURIComponent(city.trim())}&pincode=${encodeURIComponent(pincode.trim())}`,
-        ),
-      );
-    } catch {
-      setError("We could not find that locality. Check the spelling and try again.");
-    } finally {
-      setBusy(false);
-    }
+    setResolved({ lat, lng, label: label.trim(), city: city.trim(), pincode: pincode.trim() });
   };
 
   if (resolved)
@@ -132,7 +145,7 @@ export function LocationPicker({ onSaved, onSkip }: Props) {
         <p className="mt-2 text-2xl font-medium">{resolved.label}</p>
         <p className="text-muted-foreground">
           {resolved.city}
-          {resolved.pincode ? ` · ${resolved.pincode}` : ""}
+          {resolved.pincode ? ` � ${resolved.pincode}` : ""}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <button
@@ -224,3 +237,4 @@ export function LocationPicker({ onSaved, onSkip }: Props) {
     </div>
   );
 }
+
