@@ -8,7 +8,9 @@ export function clientApiOrigin() {
     typeof window !== "undefined" &&
     /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
   ) {
-    return window.location.origin;
+    // The Vite/TanStack SSR server has no D1 binding. Send API calls directly
+    // to the local Wrangler worker, which owns the TEERU_DB binding.
+    return `${window.location.protocol}//${window.location.hostname}:8788`;
   }
   const explicitLocal = import.meta.env.VITE_LOCAL_API_URL as string | undefined;
   if (explicitLocal) return explicitLocal;
