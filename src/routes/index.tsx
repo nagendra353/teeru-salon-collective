@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, CalendarCheck, Camera, CheckCircle2, Crown, DoorOpen, MapPin, Scissors, Search, ShieldCheck, Sparkles, Star, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Hero() {
+  const navigate = useNavigate({ from: "/" });
+  const [search, setSearch] = useState("");
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const y1 = useTransform(scrollY, [0, 600], [0, reduce ? 0 : -60]);
@@ -28,16 +30,40 @@ function Hero() {
   const y3 = useTransform(scrollY, [0, 600], [0, reduce ? 0 : -30]);
   const fade = (d: number) => ({ initial: reduce ? false : { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay: d, ease: [0.22, 1, 0.36, 1] as const } });
 
-  return (
-    <section className="relative flex min-h-[calc(100svh-4rem)] items-end overflow-hidden bg-espresso">
-      <SalonWalkFilm />
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-end px-5 pb-10 pt-20 text-center md:px-8 md:pb-14 lg:pb-16">
-        <div className="mx-auto max-w-5xl">
-          <motion.div {...fade(0.3)} className="flex justify-center">
-            <Button asChild variant="gold" size="xl"><Link to="/login">Get started <ArrowRight /></Link></Button>
-          </motion.div>
-        </div>
+  const services = ["Haircut", "Hair colour", "Hair spa", "Bridal"];
+  const serviceCategory = (value: string) => value === "Hair colour" ? "Colour" : value === "Hair spa" ? "Spa & Skin" : value;
 
+  return (
+    <section className="relative overflow-hidden bg-espresso">
+      <SalonWalkFilm />
+      <div className="relative z-10 mx-auto grid min-h-[calc(100svh-4rem)] max-w-7xl items-center gap-12 px-5 py-20 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
+        <motion.div {...fade(0.2)} className="max-w-2xl">
+          <p className="eyebrow">Hyderabad salon discovery</p>
+          <h1 className="mt-5 font-display text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">Your next look starts <em className="text-gold">here.</em></h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">Find the right salon, service and time without scrolling through endless listings.</p>
+          <form className="mt-8 flex max-w-xl flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); navigate({ to: "/salons" }); }}>
+            <div className="flex flex-1 items-center rounded-full border border-border bg-background/80 px-5 py-1 shadow-xl backdrop-blur-sm">
+              <Search className="mr-3 size-5 shrink-0 text-primary" />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground" placeholder="Search a salon or service" aria-label="Search a salon or service" />
+            </div>
+            <Button type="submit" variant="gold" size="xl">Search <ArrowRight /></Button>
+          </form>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs uppercase tracking-[0.18em] text-muted-foreground">Popular</span>
+            {services.map((service) => <Link key={service} to="/salons" search={{ category: serviceCategory(service) }} className="chip px-4 py-2 text-xs">{service}</Link>)}
+          </div>
+          <Button asChild variant="outline" size="lg" className="mt-8"><Link to="/salons">Explore salons <ArrowRight /></Link></Button>
+        </motion.div>
+        <motion.div {...fade(0.45)} className="hidden lg:block">
+          <div className="relative overflow-hidden rounded-[2rem] border border-primary/40 shadow-gold">
+            <img src={images.salon1} alt="Featured salon interior" className="aspect-[4/5] w-full object-cover" />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background via-background/80 to-transparent p-7 pt-24">
+              <p className="eyebrow">Featured salon</p>
+              <h2 className="mt-2 font-display text-3xl">Maison Noir</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Gachibowli · 4.9 ★ · Colour studio</p>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
