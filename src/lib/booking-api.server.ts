@@ -61,19 +61,23 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   if (!user) return json({error:"Sign in to manage bookings."},401);
   if (path === "/api/teeru/bookings" && request.method === "POST") {
     if (user.role !== "customer") return json({ error: "Only customer accounts can create bookings." }, 403);
-    const body = await readJson(request, 16_000);
+    const body = await readJson(request, 32_000);
     const branchId=typeof body.branchId==="string"?body.branchId:"", serviceId=typeof body.serviceId==="string"?body.serviceId:"", stylistId=typeof body.stylistId==="string"?body.stylistId:null, bookingDate=typeof body.bookingDate==="string"?body.bookingDate:"", bookingTime=typeof body.bookingTime==="string"?body.bookingTime:"";
     if (!branchId||!serviceId||!bookingDate||!bookingTime) return json({error:"Branch, service, date and time are required."},400);
-    const service=await db.prepare("SELECT s.id,s.name,s.price_minor,b.id AS branch_id,b.hours FROM services s JOIN branches b ON b.id=s.branch_id WHERE s.id=? AND s.branch_id=? AND s.status='active' AND b.status='approved' LIMIT 1").bind(serviceId,branchId).first<{id:string;name:string;price_minor:number;branch_id:string;hours:string}>();
+    const rawMembers = Array.isArray(body.members) ? body.members : [];
+    const members = rawMembers.slice(0, 19).map((m) => ({ name: typeof (m as any)?.name === "string" ? (m as any).name.trim() : "", phone: typeof (m as any)?.phone === "string" ? (m as any).phone.trim() : "" })).filter((m) => m.name.length >= 2);
+    const memberCount = members.length + 1;
+    const service=await db.prepare("SELECT s.id,s.name,s.price_minor,b.id AS branch_id,b.hours,COALESCE(b.chair_capacity,2) AS chair_capacity FROM services s JOIN branches b ON b.id=s.branch_id WHERE s.id=? AND s.branch_id=? AND s.status='active' AND b.status='approved' LIMIT 1").bind(serviceId,branchId).first<{id:string;name:string;price_minor:number;branch_id:string;hours:string;chair_capacity:number}>();
     if (!service) return json({error:"Service is not available."},400);
     if (!withinOpeningHours(service.hours, bookingDate, bookingTime)) return json({error:"That time is outside the salon opening hours."},400);
-    const existing = await db.prepare("SELECT id FROM bookings WHERE branch_id=? AND booking_date=? AND booking_time=? AND status IN ('requested','confirmed') LIMIT 1").bind(branchId,bookingDate,bookingTime).first();
-    if (existing) return json({error:"That time slot is already requested. Choose another time."},409);
+    const occupied = await db.prepare("SELECT COUNT(*) AS n FROM booking_chairs WHERE branch_id=? AND booking_date=? AND booking_time=? AND booking_id IN (SELECT id FROM bookings WHERE status IN ('requested','confirmed'))").bind(branchId,bookingDate,bookingTime).first<{n:number}>();
+    if ((occupied?.n ?? 0) + memberCount > service.chair_capacity) return json({error:"Not enough chairs are available for this time."},409);
     if (stylistId) { const st=await db.prepare("SELECT id FROM stylists WHERE id=? AND branch_id=? AND status='active'").bind(stylistId,branchId).first(); if (!st) return json({error:"Stylist is not available."},400); }
     const id=crypto.randomUUID(), ref=reference(), time=nowIso();
     try {
       await db.batch([
-        db.prepare("INSERT INTO bookings(id,reference,customer_user_id,branch_id,service_id,service_name_snapshot,service_price_minor_snapshot,stylist_id,booking_date,booking_time,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,? ,?,'requested',?,?)").bind(id,ref,user.id,branchId,service.id,service.name,service.price_minor,stylistId,bookingDate,bookingTime,time,time),
+        db.prepare("INSERT INTO bookings(id,reference,customer_user_id,branch_id,service_id,service_name_snapshot,service_price_minor_snapshot,stylist_id,booking_date,booking_time,status,member_count,members_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'requested',?,?,?,?)").bind(id,ref,user.id,branchId,service.id,service.name,service.price_minor,stylistId,bookingDate,bookingTime,memberCount,JSON.stringify(members),time,time),
+        ...Array.from({ length: memberCount }, (_, i) => db.prepare("INSERT INTO booking_chairs(booking_id,branch_id,booking_date,booking_time,chair_number) VALUES(?,?,?,?,?)").bind(id,branchId,bookingDate,bookingTime,i + 1)),
         db.prepare("INSERT INTO booking_events(id,booking_id,from_status,to_status,actor_type,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,null,"requested","customer",user.id,null,time),
         db.prepare("INSERT INTO notifications(id,booking_id,event,channel,recipient,payload_json,created_at) SELECT ?,?,?,'email',u.email,?,? FROM members m JOIN users u ON u.id=m.user_id WHERE m.business_id=(SELECT business_id FROM branches WHERE id=?) AND (m.branch_id IS NULL OR m.branch_id=?)").bind(crypto.randomUUID(),id,"booking_requested","{}",time,branchId,branchId)
       ]);
@@ -117,4 +121,5 @@ export async function handleBookingApi(request: Request, env: Env, db: D1Databas
   }
   return null;
 }
+
 
