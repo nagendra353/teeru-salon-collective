@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 export const Route = createFileRoute("/forgot-password")({ component: ForgotPasswordPage });
 
 function ForgotPasswordPage() {
+  const navigate = useNavigate();
   const api = (import.meta.env.VITE_AUTH_API_URL as string | undefined) ?? "https://teeru-auth-api.gullapudinagendra.workers.dev";
   const [step, setStep] = useState<"email" | "code" | "password">("email");
   const [email, setEmail] = useState(""); const [code, setCode] = useState(""); const [password, setPassword] = useState(""); const [confirm, setConfirm] = useState(""); const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [error, setError] = useState("");
@@ -17,7 +18,7 @@ function ForgotPasswordPage() {
   }
   async function resetPassword(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); if (password.length < 12 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) { setError("Password must be 12+ characters with a letter and number."); setBusy(false); return; } if (password !== confirm) { setError("Passwords do not match."); setBusy(false); return; }
-    try { const r = await fetch(api + "/api/teeru/auth/reset-password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, code, password }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error ?? "Unable to reset password."); setMessage("Password updated. You can now sign in."); setStep("email"); setCode(""); setPassword(""); setConfirm(""); } catch (e) { setError(e instanceof Error ? e.message : "Unable to reset password."); } finally { setBusy(false); }
+    try { const r = await fetch(api + "/api/teeru/auth/reset-password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, code, password }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error ?? "Unable to reset password."); setMessage("Password updated. Redirecting to sign in."); setCode(""); setPassword(""); setConfirm(""); window.setTimeout(() => navigate({ to: "/login" }), 900); } catch (e) { setError(e instanceof Error ? e.message : "Unable to reset password."); } finally { setBusy(false); }
   }
 
   return <main className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-xl items-center px-5 py-16"><section className="surface w-full p-7 md:p-10"><p className="eyebrow">Account recovery</p><h1 className="mt-3 font-display text-4xl">Reset your password</h1><p className="mt-3 text-sm text-muted-foreground">We’ll send a one-time code to your account email. Codes expire shortly and can only be used once.</p>
