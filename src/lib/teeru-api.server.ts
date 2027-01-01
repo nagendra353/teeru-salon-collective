@@ -1386,8 +1386,30 @@ async function handleTeeruApiCore(
           .bind(email)
           .first<{ id: string; email: string }>()
       : null;
-    if (user && actualEnv?.BREVO_API_KEY && actualEnv?.EMAIL_FROM) {
+    if (user) {
+      if (!actualEnv?.BREVO_API_KEY || !actualEnv?.EMAIL_FROM) {
+        return json(
+          { error: "Password reset email is not configured. Please contact support." },
+          503,
+        );
+      }
       const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      const delivery = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": actualEnv.BREVO_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({
+          sender: { email: actualEnv.EMAIL_FROM },
+          to: [{ email: user.email }],
+          subject: "Your Teeru password reset code",
+          htmlContent: `<p>Your Teeru password reset code is:</p><p style="font-size:24px"><strong>${code}</strong></p><p>This code expires in 10 minutes.</p>`,
+        }),
+      });
+      if (!delivery.ok) {
+        return json(
+          { error: "The reset email could not be delivered. Please try again later." },
+          502,
+        );
+      }
       await db
         .prepare("DELETE FROM password_reset_codes WHERE user_id=? AND used_at IS NULL")
         .bind(user.id)
@@ -1404,16 +1426,6 @@ async function handleTeeruApiCore(
           nowIso(),
         )
         .run();
-      await fetch("https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
-        headers: { "api-key": actualEnv.BREVO_API_KEY, "content-type": "application/json" },
-        body: JSON.stringify({
-          sender: { email: actualEnv.EMAIL_FROM },
-          to: [{ email: user.email }],
-          subject: "Your Teeru password reset code",
-          htmlContent: `<p>Your Teeru password reset code is:</p><p style="font-size:24px"><strong>${code}</strong></p><p>This code expires in 10 minutes.</p>`,
-        }),
-      });
     }
     return json({ message: "If an account exists for this email, a reset code has been sent." });
   }
