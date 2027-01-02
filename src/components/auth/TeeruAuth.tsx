@@ -107,7 +107,7 @@ export function RoleAuth({ role, mode = "login", forceSignup = false }: Props) {
       }
       const destination =
         payload.redirectTo === "/customer" || payload.redirectTo === "/customer/login"
-          ? "/salons"
+          ? "/discover"
           : payload.redirectTo === "/salon" || payload.redirectTo === "/owner/login"
             ? "/owner/pending"
             : (payload.redirectTo ??
@@ -115,9 +115,9 @@ export function RoleAuth({ role, mode = "login", forceSignup = false }: Props) {
                 ? "/owner/pending"
                 : role === "admin"
                   ? "/admin/salons"
-                  : "/salons"));
+                : "/discover"));
       if (isSignup && role === "customer")
-        navigate({ to: "/salons", search: { locationPrompt: "1" } });
+        navigate({ to: "/discover" });
       else navigate({ to: isSignup && role === "owner" ? "/owner/onboarding" : destination });
     } catch {
       setError("Unable to reach the authentication service. Please try again.");

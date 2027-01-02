@@ -1,5 +1,6 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { CustomerDiscoveryHome } from "@/components/customer-home/CustomerDiscoveryHome";
 
 export const Route = createFileRoute("/discover")({
-  beforeLoad: () => { throw redirect({ to: "/salons/" }); },
+  component: CustomerDiscoveryHome,
 });
