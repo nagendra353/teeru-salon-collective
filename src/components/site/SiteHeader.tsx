@@ -64,8 +64,7 @@ export function SiteHeader() {
   ] as const;
   const landingNav = [
     { to: "/salons", label: "Discover" },
-    { to: "/ai-preview", label: "AI styles" },
-    { to: "/profile", hash: "bookings", label: "My bookings" },
+    { to: "/ai-preview", label: "AI hairstyle" },
     { to: "/login", label: "Account" },
   ] as const;
   const isPublicHome = location.pathname === "/";

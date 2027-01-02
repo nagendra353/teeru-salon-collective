@@ -82,17 +82,12 @@ function SalonWalkFilm() {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (reduce) return;
-    const timer = window.setTimeout(() => {
-      const video = videoRef.current;
-      if (!video || video.src) return;
-      video.src = WALK_FILM;
-      video.load();
-      void video.play().catch(() => undefined);
-    }, 500);
-    return () => window.clearTimeout(timer);
+    const video = videoRef.current;
+    if (!video) return;
+    void video.play().catch(() => undefined);
   }, [reduce]);
   return <div className="pointer-events-none absolute inset-0" aria-label="Teeru salon walk-in film">
-    <video ref={videoRef} className="absolute inset-0 size-full object-cover object-[56%_50%] md:object-[54%_50%]" muted playsInline loop preload="none" aria-hidden="true" />
+    <video ref={videoRef} src={WALK_FILM} className="absolute inset-0 size-full object-cover object-[56%_50%] md:object-[54%_50%]" muted playsInline loop preload="metadata" aria-hidden="true" />
     <div className="absolute inset-0 bg-gradient-to-r from-background via-background/65 to-background/20" aria-hidden="true" />
     <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-background/25" aria-hidden="true" />
   </div>;
