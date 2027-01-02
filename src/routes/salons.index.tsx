@@ -7,7 +7,6 @@ import { CATEGORIES, LOCALITIES, images } from "@/data/teeru";
 import { salonMapsUrl } from "@/lib/maps";
 import { LocationPicker, type CustomerLocation } from "@/components/location/LocationPicker";
 import { clientApiOrigin } from "@/lib/client-api";
-import { ServiceFirstHero } from "./index";
 
 type Search = { locality?: string; category?: string; locationPrompt?: string };
 type Hour = { day: string; is_open: number; opens_at?: string | null; closes_at?: string | null };
@@ -199,7 +198,6 @@ function Salons() {
   };
   return (
     <main className="mx-auto max-w-[1400px] px-4 py-5 md:px-8 md:py-7">
-      <ServiceFirstHero />
       {promptOpen && !accountLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
           <section

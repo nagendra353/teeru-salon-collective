@@ -101,7 +101,7 @@ function SalonWalkFilm() {
 function Home() {
   return (
     <>
-      <Hero />
+      <ServiceFirstHero />
       <SalonJourney />
       <section className="border-y border-border bg-espresso/60">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 py-8 md:grid-cols-4 md:px-8">
