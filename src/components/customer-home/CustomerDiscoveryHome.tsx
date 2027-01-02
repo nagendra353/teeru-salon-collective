@@ -27,9 +27,9 @@ export function CustomerDiscoveryHome() {
           {services.map((item) => <button key={item} onClick={() => setService(item)} className="chip shrink-0 px-4 py-2 text-sm" data-active={service === item}>{item}</button>)}
         </div>
 
-        <div className="mt-4 grid gap-4 lg:h-[min(440px,calc(100svh-300px))] lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <article className="overflow-hidden rounded-3xl border border-primary/30 bg-card shadow-gold">
-            <img src={featured.images?.[0] ?? images.salon1} alt={`${featured.name} salon interior`} className="h-48 w-full object-cover" />
+            <img src={featured.images?.[0] ?? images.salon1} alt={`${featured.name} salon interior`} className="aspect-[16/7] w-full object-cover" />
             <div className="p-5">
               <div className="flex items-start justify-between gap-4"><div><span className="eyebrow">Featured partner</span><h1 className="mt-2 font-display text-3xl">{featured.name}</h1><p className="mt-1 text-sm text-muted-foreground">{featured.locality} · Luxury treatments and master stylists</p></div><strong className="text-primary">{featured.rating} ★</strong></div>
               <div className="mt-4 flex flex-wrap items-center gap-2"><span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">Available today</span>{["14:30", "16:00", "17:30"].map((slot) => <span key={slot} className="rounded-full border border-border px-3 py-1 text-xs">{slot}</span>)}</div>
