@@ -27,19 +27,19 @@ export function CustomerDiscoveryHome() {
           {services.map((item) => <button key={item} onClick={() => setService(item)} className="chip shrink-0 px-4 py-2 text-sm" data-active={service === item}>{item}</button>)}
         </div>
 
-        <div className="mt-4 grid gap-4 lg:h-[460px] lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mt-4 grid gap-4 lg:h-[min(440px,calc(100svh-300px))] lg:grid-cols-[1.1fr_0.9fr]">
           <article className="overflow-hidden rounded-3xl border border-primary/30 bg-card shadow-gold">
-            <img src={featured.images?.[0] ?? images.salon1} alt={`${featured.name} salon interior`} className="h-56 w-full object-cover" />
-            <div className="p-5 md:p-7">
+            <img src={featured.images?.[0] ?? images.salon1} alt={`${featured.name} salon interior`} className="h-48 w-full object-cover" />
+            <div className="p-5">
               <div className="flex items-start justify-between gap-4"><div><span className="eyebrow">Featured partner</span><h1 className="mt-2 font-display text-3xl">{featured.name}</h1><p className="mt-1 text-sm text-muted-foreground">{featured.locality} · Luxury treatments and master stylists</p></div><strong className="text-primary">{featured.rating} ★</strong></div>
-              <div className="mt-5 flex flex-wrap items-center gap-2"><span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">Available today</span>{["14:30", "16:00", "17:30"].map((slot) => <span key={slot} className="rounded-full border border-border px-3 py-1 text-xs">{slot}</span>)}</div>
-              <Link to={`/salons/${featured.id}`} className="mt-5 inline-flex rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Instant book</Link>
+              <div className="mt-4 flex flex-wrap items-center gap-2"><span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">Available today</span>{["14:30", "16:00", "17:30"].map((slot) => <span key={slot} className="rounded-full border border-border px-3 py-1 text-xs">{slot}</span>)}</div>
+              <Link to={`/salons/${featured.id}`} className="mt-4 inline-flex rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Instant book</Link>
             </div>
           </article>
 
-          <div className="space-y-6">
-            <Link to="/ai-preview" className="block rounded-3xl border border-primary/40 bg-gradient-to-br from-card to-plum p-6 shadow-gold"><Sparkles className="size-5 text-primary" /><h2 className="mt-4 font-display text-3xl">Try AI hairstyle</h2><p className="mt-2 text-sm text-muted-foreground">Preview your virtual makeover before booking.</p><span className="mt-5 inline-flex rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Try AI hairstyle</span></Link>
-            <section className="rounded-3xl border border-border bg-card p-6"><div className="flex items-center justify-between"><h2 className="font-display text-2xl">Nearby luxury salons</h2><Link to="/salons" className="text-sm text-primary">See all</Link></div><div className="mt-4 divide-y divide-border">{nearby.map((salon) => <Link key={salon.id} to={`/salons/${salon.id}`} className="flex items-center gap-3 py-3"><img src={salon.images?.[0] ?? images.salon2} alt="" className="size-12 rounded-xl object-cover" /><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{salon.name}</strong><small className="text-muted-foreground">{salon.locality}</small></span><ChevronRight className="size-4 text-muted-foreground" /></Link>)}</div></section>
+          <div className="space-y-4">
+            <Link to="/ai-preview" className="block rounded-3xl border border-primary/40 bg-gradient-to-br from-card to-plum p-5 shadow-gold"><Sparkles className="size-5 text-primary" /><h2 className="mt-3 font-display text-2xl">Try AI hairstyle</h2><p className="mt-1 text-sm text-muted-foreground">Preview your virtual makeover before booking.</p><span className="mt-4 inline-flex rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Try AI hairstyle</span></Link>
+            <section className="rounded-3xl border border-border bg-card p-5"><div className="flex items-center justify-between"><h2 className="font-display text-2xl">Nearby luxury salons</h2><Link to="/salons" className="text-sm text-primary">See all</Link></div><div className="mt-3 divide-y divide-border">{nearby.map((salon) => <Link key={salon.id} to={`/salons/${salon.id}`} className="flex items-center gap-3 py-2.5"><img src={salon.images?.[0] ?? images.salon2} alt="" className="size-10 rounded-xl object-cover" /><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{salon.name}</strong><small className="text-muted-foreground">{salon.locality}</small></span><ChevronRight className="size-4 text-muted-foreground" /></Link>)}</div></section>
           </div>
         </div>
       </div>

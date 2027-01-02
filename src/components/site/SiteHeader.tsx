@@ -15,8 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "./Logo";
 
 const CUSTOMER_NAV = [
-  { to: "/salons", label: "Home" },
-  { to: "/ai-preview", label: "AI hairstyle" },
+  { to: "/salons", label: "Discover" },
+  { to: "/ai-preview", label: "AI styles" },
+  { to: "/profile", hash: "bookings", label: "My bookings" },
 ] as const;
 
 export function SiteHeader() {
@@ -63,7 +64,8 @@ export function SiteHeader() {
   ] as const;
   const landingNav = [
     { to: "/salons", label: "Discover" },
-    { to: "/ai-preview", label: "AI hairstyle" },
+    { to: "/ai-preview", label: "AI styles" },
+    { to: "/profile", hash: "bookings", label: "My bookings" },
     { to: "/login", label: "Account" },
   ] as const;
   const isPublicHome = location.pathname === "/";
