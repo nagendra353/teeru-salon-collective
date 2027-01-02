@@ -64,7 +64,7 @@ export function SiteHeader() {
   const landingNav = [
     { to: "/salons", label: "Discover" },
     { to: "/ai-preview", label: "AI hairstyle" },
-    { to: "/login", label: "Sign up" },
+    { to: "/login", label: "Account" },
   ] as const;
   const isPublicHome = location.pathname === "/";
   const visibleRole = isPublicHome ? null : role;
