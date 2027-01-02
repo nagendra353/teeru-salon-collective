@@ -83,7 +83,7 @@ export function SiteHeader() {
   if (isOwner) return <OwnerHeader />;
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-5 md:px-8">
         <Logo />
         <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
           {nav.map((n) => (
