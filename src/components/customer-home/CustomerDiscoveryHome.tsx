@@ -12,20 +12,6 @@ export function CustomerDiscoveryHome() {
 
   return (
     <main className="min-h-screen bg-background">
-      <header className="border-b border-border bg-background/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-8">
-          <Link to="/" className="font-display text-2xl tracking-[0.28em] text-primary">TEERU<span className="text-gold">.</span></Link>
-          <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
-            <Link to="/" className="text-primary">Explore</Link>
-            <Link to="/ai-preview">AI Salon</Link>
-            <Link to="/salons">Partners</Link>
-            <Link to="/salons">Concierge</Link>
-            <Link to="/profile">Bookings</Link>
-          </nav>
-          <Link to="/profile" aria-label="Open profile" className="rounded-full border border-border p-2 text-primary"><UserRound className="size-4" /></Link>
-        </div>
-      </header>
-
       <div className="mx-auto max-w-7xl px-5 py-6 md:px-8 md:py-10">
         <div className="flex items-center justify-between gap-3">
           <button className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm"><MapPin className="size-4 text-primary" /> Hyderabad <ChevronRight className="size-4 rotate-90" /></button>
