@@ -11,7 +11,7 @@ export function CustomerDiscoveryHome() {
   const nearby = SALONS.slice(1, 4);
 
   return (
-    <main className="min-h-screen bg-background md:h-[calc(100svh-4rem)] md:overflow-hidden">
+    <main className="min-h-screen overflow-x-hidden bg-background">
       <div className="mx-auto max-w-7xl px-5 py-3 md:px-8 md:py-4">
         <div className="flex items-center justify-between gap-3">
           <button className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm"><MapPin className="size-4 text-primary" /> Hyderabad <ChevronRight className="size-4 rotate-90" /></button>
