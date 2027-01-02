@@ -11,25 +11,25 @@ export function CustomerDiscoveryHome() {
   const nearby = SALONS.slice(1, 4);
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-7xl px-5 py-6 md:px-8 md:py-10">
+    <main className="min-h-screen bg-background md:h-[calc(100svh-4rem)] md:overflow-hidden">
+      <div className="mx-auto max-w-7xl px-5 py-3 md:px-8 md:py-4">
         <div className="flex items-center justify-between gap-3">
           <button className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm"><MapPin className="size-4 text-primary" /> Hyderabad <ChevronRight className="size-4 rotate-90" /></button>
           <span className="hidden text-sm text-muted-foreground sm:block">Discover your next look</span>
         </div>
 
-        <div className="mt-6 flex items-center rounded-full border border-border bg-card px-5 py-1">
+        <div className="mt-3 flex items-center rounded-full border border-border bg-card px-5 py-1">
           <Search className="mr-3 size-5 text-primary" />
           <input className="w-full bg-transparent py-3 text-sm outline-none" placeholder="Search luxury salons, treatments, master stylists..." aria-label="Search salons, treatments and stylists" />
         </div>
 
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-2" aria-label="Service categories">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Service categories">
           {services.map((item) => <button key={item} onClick={() => setService(item)} className="chip shrink-0 px-4 py-2 text-sm" data-active={service === item}>{item}</button>)}
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <article className="overflow-hidden rounded-3xl border border-primary/30 bg-card shadow-gold">
-            <img src={featured.images?.[0] ?? images.salon1} alt={`${featured.name} salon interior`} className="aspect-[16/8] w-full object-cover" />
+            <img src={featured.images?.[0] ?? images.salon1} alt={`${featured.name} salon interior`} className="aspect-[16/7] w-full object-cover" />
             <div className="p-5 md:p-7">
               <div className="flex items-start justify-between gap-4"><div><span className="eyebrow">Featured partner</span><h1 className="mt-2 font-display text-3xl">{featured.name}</h1><p className="mt-1 text-sm text-muted-foreground">{featured.locality} · Luxury treatments and master stylists</p></div><strong className="text-primary">{featured.rating} ★</strong></div>
               <div className="mt-5 flex flex-wrap items-center gap-2"><span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs text-emerald-300">Available today</span>{["14:30", "16:00", "17:30"].map((slot) => <span key={slot} className="rounded-full border border-border px-3 py-1 text-xs">{slot}</span>)}</div>
